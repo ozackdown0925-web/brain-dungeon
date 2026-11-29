@@ -204,3 +204,48 @@
 .sd-box.caret::before, .hs-cell.caret::before { border: 3px solid #d9480f; background: rgba(255,212,59,0.35); }
 .dg-say { background: #d9480f; color: #ffffff; }
 .hs-keys .dg-padt { grid-column: 1 / -1; min-height: 32px; font-size: 0.85rem; }
+
+/* スマホの横向き（低くて横に広い画面。2026-11-29 保護者の感想：字が大きくてほとんど使えない）：
+   紙を少し広げ、左に図、右に数字のボタンをならべる。字とボタンを小さく */
+@media (max-height: 500px) and (min-width: 600px) {
+  .hissan { width: 66vw; max-width: none; top: 4px; bottom: 4px; display: grid; grid-template-columns: minmax(0, 1fr) 228px; grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .hissan > .hs-tabs { grid-column: 1 / -1; grid-row: 1; }
+  .hissan > .hs-bar:not(.hs-tabs) { grid-column: 1; grid-row: 2; }
+  .hissan > .dg-guide { grid-column: 1; grid-row: 3; }
+  .hissan > .hs-area { grid-column: 1; grid-row: 4; }
+  .hissan > .hs-kwrap { grid-column: 2; grid-row: 2 / -1; border-top: none; border-left: 1px solid var(--rule); overflow: auto; padding: 4px; }
+  .hs-bar { flex-wrap: nowrap; overflow-x: auto; padding: 3px 5px; gap: 3px; }
+  .hs-b { min-height: 28px; font-size: 0.72rem; padding: 0 7px; }
+  .hs-tabs .hs-b { font-size: 0.75rem; padding: 0 7px; }
+  .hs-op { min-width: 28px; font-size: 0.9rem; }
+  .hs-opw { font-size: 0.72rem; }
+  .dg-guide { font-size: 0.68rem; padding: 2px 84px 3px 6px; max-height: 64px; }
+  .dg-guide li.now { font-size: 0.72rem; padding: 1px 6px; }
+  .dg-guide .dg-gt { top: 2px; min-height: 22px; font-size: 0.65rem; }
+  .dg-say { font-size: 0.68rem; padding: 2px 6px; margin-top: 2px; }
+  .hs-now { display: none; }
+  .hs-keys, .hissan .hs-keys { grid-template-columns: repeat(6, 1fr); gap: 3px; }
+  .hissan .hs-keys .hs-b { order: 0; min-height: 30px; font-size: 0.95rem; padding: 0; border-radius: 8px; }
+  .hissan .hs-keys .dg-sm, .hissan .hs-keys .hs-fix, .hissan .hs-keys .hs-clear, .hissan .hs-keys .hs-shift { font-size: 0.62rem; line-height: 1.05; white-space: normal; }
+  .hissan .hs-keys .hs-next { font-size: 0.75rem; }
+  .hissan .hs-keys .dg-pages .hs-b, .hissan .hs-keys .dg-padt { min-height: 24px; font-size: 0.62rem; }
+  .dg-kbd input { font-size: 0.85rem; padding: 3px 6px; }
+  .hissan .hs-keys .dg-kbd .hs-b { padding: 0 6px; font-size: 0.72rem; }
+  .hs-area { padding: 4px; }
+  /* 紙の字 */
+  .hs-sheet { --cw: 26px; --ch: 32px; }
+  .hs-cell { font-size: 1.2rem; }
+  .sd-box { height: 32px; line-height: 32px; font-size: 1.15rem; min-width: 46px; padding: 0 5px; }
+  .sd-box.sd-d { min-width: 40px; padding-right: 14px; }
+  .sd-box.sd-d.brk::after { font-size: 1.6rem; }
+  .sd-box.sd-a { min-width: 120px; font-size: 1rem; }
+  .sd-wrap { gap: 6px; }
+  .mm-line { min-height: 34px; padding-bottom: 10px; }
+  .mm-t { font-size: 1.15rem; line-height: 30px; }
+  .mm-t.w { font-size: 0.9rem; }
+  .mm-rank { top: 24px; }
+  .mm-caret { height: 22px; }
+  .sb-sheet { gap: 16px; padding-top: 20px; }
+  .sb-name { width: 44px; font-size: 0.9rem; }
+  .jk-node { font-size: 1.1rem; }
+}
