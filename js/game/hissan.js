@@ -24,7 +24,7 @@ var Hissan = (function () {
   var st = null, side = "right", panel = null, openers = [];
   // 道具（2026-11-28 保護者の希望）：筆算のほかに、連除法と樹形図（js/game/dogu.js）。上のタブで切りかえる
   var TOOLS = [{ key: "memo", name: "式メモ" }, { key: "hissan", name: "筆算" }, { key: "sudare", name: "連除法" }, { key: "jukei", name: "樹形図" }, { key: "senbun", name: "線分図" }];
-  var tool = "hissan";
+  var tool = "memo";   // はじめは式メモ
   function other() { return tool !== "hissan" && typeof KeisanDogu !== "undefined" ? KeisanDogu.get(tool) : null; }   // はじめは右（左の問いが見えるように）
   // mk[箱][列]＝右上の小さい数（ななめの線つき）、ca[箱][列]＝左上の小さい数（くり上がり。線なし）、mark＝いま小さい数を入れている所 { t: "mk"|"ca", key, col }
   function fresh(op) { st = { op: op || (st ? st.op : "add"), v: {}, pos: {}, cur: "", steps: 1, mk: {}, ca: {}, mark: null, pend: null }; st.cur = order()[0]; }
