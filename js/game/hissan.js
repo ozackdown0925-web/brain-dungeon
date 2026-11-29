@@ -246,6 +246,7 @@ var Hissan = (function () {
     if (k === "close") { close(); return; }
     if (k === "side") { side = side === "left" ? "right" : "left"; render(); return; }
     if (k.indexOf("tool:") === 0) { tool = k.slice(5); render(); return; }
+    if (k === "guide") { if (typeof KeisanDogu !== "undefined") KeisanDogu.toggleGuide(); render(); return; }
     if (other()) { other().act(k); render(); return; }
     if (k.indexOf("op:") === 0) { fresh(k.slice(3)); render(); return; }
     if (k === "new") { fresh(st.op); render(); return; }

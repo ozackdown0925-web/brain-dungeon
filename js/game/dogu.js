@@ -11,9 +11,16 @@ var KeisanDogu = (function () {
   function pressed(b, on) { b.setAttribute("aria-pressed", String(!!on)); return b; }
   // 書く順番の手引き（2026-11-28 保護者の希望：道具を使うことで、正しい計算の順・書く順を学べるように）。
   // list＝手順、at＝いまの手順（太字）。say＝順番や書き方の声かけ（答え合わせではない）
+  // ふだんは、いまの手順の1行だけ（図が見えるように。2026-11-29 保護者の感想）。「手順を全部」で全部の手順
+  var guideOpen = false;
   function guide(list, at, say) {
-    var g = el("div", "dg-guide"), ol = el("ol");
-    list.forEach(function (t, i) { var li = el("li", i === at ? "now" : i < at ? "done" : "", t); ol.appendChild(li); });
+    var g = el("div", "dg-guide" + (guideOpen ? " open" : "")), ol = el("ol");
+    list.forEach(function (t, i) {
+      if (!guideOpen && i !== at) return;
+      var li = el("li", i === at ? "now" : i < at ? "done" : "", t); li.value = i + 1; ol.appendChild(li);
+    });
+    var tg = btn(guideOpen ? "たたむ ▲" : "手順を全部 ▼", "guide", "dg-gt");
+    g.appendChild(tg);
     g.appendChild(ol);
     if (say) g.appendChild(el("p", "dg-say", say));
     return g;
@@ -483,7 +490,7 @@ var KeisanDogu = (function () {
           if (i === L.length) break;
           var t = el("span", "mm-t" + (/^[＋－×÷＝()]$/.test(L[i]) ? " op" : "") + (/^\d|^\.$/.test(L[i]) ? "" : L[i].length > 1 ? " w" : ""), L[i]);
           t.setAttribute("data-k", "mt:" + li + ":" + (i + 1));
-          if (rank[i]) t.appendChild(el("span", "mm-rank", CIRC[rank[i]] || String(rank[i])));
+          if (rank[i]) t.appendChild(el("span", "mm-rank", String(rank[i])));
           cells.appendChild(t);
         }
         row.appendChild(cells);
@@ -531,6 +538,7 @@ var KeisanDogu = (function () {
       s.say = "";
       if (k === "new") { fresh(); return; }
       if (k.indexOf("pg:") === 0) { s.page = k.slice(3); return; }
+      if (k === "pad") { s.pad = !s.pad; return; }
       if (k.indexOf("sb:") === 0) { var p = k.split(":"); s.sel = { r: +p[1], s: +p[2] }; if (+p[2] < 0 && +p[1] >= 0) s.page = "word"; else if (s.page === "word") s.page = "num"; return; }
       var seg = selSeg(), r = s.rows[s.sel.r];
       if (k === "longer" && seg) { if (rowLen(r) < MAXLEN * 2 && seg.len < MAXLEN) seg.len++; return; }
@@ -623,7 +631,8 @@ var KeisanDogu = (function () {
     }
     function keys(kp) {
       textRow(kp, s.sel.r < 0 ? "合計を文字で（例：1000円）" : s.sel.s < 0 ? "名前を文字で（例：太郎・A町）" : "文字で（例：200円・□cm）", "書く");
-      tokenPad(kp, s.page === "kbd" ? "num" : s.page, true);
+      // 数・記号のボタンは、ふだんはたたんでおく（線分図が見えるように。2026-11-29 保護者の感想）
+      if (s.pad) tokenPad(kp, s.page === "kbd" ? "num" : s.page, true);
       var seg = selSeg();
       var a = btn("◀ 短く", "shorter", "hs-shift dg-sm"), b2 = btn("長く ▶", "longer", "hs-shift dg-sm"), d = pressed(btn("点線", "dash", "hs-fix"), seg && seg.dash);
       if (!seg) { a.disabled = true; b2.disabled = true; d.disabled = true; }
@@ -631,6 +640,7 @@ var KeisanDogu = (function () {
       kp.appendChild(btn("⌫", "back", "hs-back"));
       kp.appendChild(btn(s.sel.s >= 0 && s.sel.r >= 0 ? "区切りを消す" : "行を消す", "delrow", "hs-clear dg-sm"));
       kp.appendChild(btn("つぎへ ↵", "next", "hs-next"));
+      kp.appendChild(pressed(btn(s.pad ? "数・記号のボタンをたたむ ▼" : "数・記号のボタンを出す ▲", "pad", "dg-padt"), s.pad));
     }
     return { fresh: fresh, act: act, bar: bar, sheet: sheet, hint: hint, keys: keys, steps: steps, ready: function () { return !!s; } };
   })();
@@ -640,5 +650,5 @@ var KeisanDogu = (function () {
   // 新しい試練・書庫をひらいたとき：メモは問いごとにとっておくので、ここでは全部白紙にする
   function reset() { Sudare.fresh(); Jukei.fresh(); Senbun.fresh(); memoStore(); }
   function memoStore() { Memo.reset(); }
-  return { get: get, reset: reset, memoKey: function (k) { Memo.setKey(k); } };
+  return { toggleGuide: function () { guideOpen = !guideOpen; }, get: get, reset: reset, memoKey: function (k) { Memo.setKey(k); } };
 })();

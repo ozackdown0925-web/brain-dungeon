@@ -184,3 +184,23 @@
 .jk-node { white-space: nowrap; }
 .jk-node.long { font-size: 0.95rem; }
 .hs-keys > .dg-kbd { margin-bottom: 2px; }
+
+/* 光る所をはっきりさせる（2026-11-29 保護者の感想：光りが文字の色と近くてわからない）。
+   明るい画面・暗い画面のどちらでも見えるように、光る所は字の色も決める */
+.dg-guide { position: relative; padding-right: 96px; }
+.dg-guide ol { list-style: decimal; }
+.dg-guide li.now { color: #ffffff; background: #d9480f; border-radius: 6px; padding: 2px 8px; margin-left: -4px; font-size: 0.85rem; }
+.dg-guide.open li.now { margin: 2px 0 2px -4px; }
+.dg-guide .dg-gt { position: absolute; right: 8px; top: 4px; min-height: 26px; font-size: 0.72rem; padding: 0 8px; }
+.sd-box.hl, .jk-node.hl { background: #ffb020; color: #1d2733; box-shadow: 0 0 0 3px #d9480f; border-radius: 8px; }
+.sd-box.sd-d.hl { color: #1d2733; }
+.jk-node.sel { background: #ffd43b; color: #1d2733; box-shadow: 0 0 0 3px #d9480f; }
+.jk-root.sel { background: #ffd43b; box-shadow: 0 0 0 3px #d9480f; }
+.hs-row.cur .hs-cells { background: rgba(42,100,201,0.16); }
+.mm-line.cur { background: rgba(42,100,201,0.16); }
+.mm-rank { top: 30px; min-width: 17px; height: 17px; line-height: 17px; border-radius: 50%; background: #d9480f; color: #ffffff; font-size: 0.72rem; font-weight: 700; text-align: center; }
+.sb-seg.sel { background: #ffd43b; box-shadow: 0 0 0 3px #d9480f; }
+.sb-name.caret, .sb-total.caret { outline: 3px solid #d9480f; background: #ffd43b; color: #1d2733; }
+.sd-box.caret::before, .hs-cell.caret::before { border: 3px solid #d9480f; background: rgba(255,212,59,0.35); }
+.dg-say { background: #d9480f; color: #ffffff; }
+.hs-keys .dg-padt { grid-column: 1 / -1; min-height: 32px; font-size: 0.85rem; }
