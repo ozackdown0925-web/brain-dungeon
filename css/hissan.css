@@ -249,3 +249,7 @@
   .sb-name { width: 44px; font-size: 0.9rem; }
   .jk-node { font-size: 1.1rem; }
 }
+/* プルダウン（2026-11-29） */
+.dg-sel { font: inherit; font-size: 0.95rem; font-weight: 700; min-height: 36px; padding: 2px 8px; border: 2px solid var(--math); border-radius: 10px; background: var(--paper); color: var(--ink); max-width: 70%; }
+.dg-tname { font-weight: 700; color: var(--ink-soft); font-size: 0.9rem; padding-left: 4px; }
+@media (max-height: 500px) and (min-width: 600px) { .dg-sel { min-height: 28px; font-size: 0.75rem; } }

@@ -298,6 +298,10 @@ var Hissan = (function () {
       if (!t || t === panel) return;
       act(t.getAttribute("data-k"));
     });
+    panel.addEventListener("change", function (e) {   // プルダウン
+      var t = e.target;
+      if (t && t.tagName === "SELECT" && t.getAttribute("data-pre")) act(t.getAttribute("data-pre") + t.value);
+    });
     document.addEventListener("keydown", function (e) {   // PC で試すとき用
       if (!panel || panel.hidden) return;
       var tg = e.target && e.target.tagName;
@@ -337,10 +341,9 @@ var Hissan = (function () {
       if (oc && oc.scrollIntoView) { try { oc.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) { /* 古い Safari */ } }
       return;
     }
-    OPS.forEach(function (x) {
-      var b = btn(x.sign, "op:" + x.key, "hs-op"); b.setAttribute("aria-label", x.name);
-      b.setAttribute("aria-pressed", String(x.key === st.op)); bar.appendChild(b);
-    });
+    var sl = el("select", "dg-sel"); sl.setAttribute("data-pre", "op:"); sl.setAttribute("aria-label", "計算");   // プルダウン（2026-11-29）
+    OPS.forEach(function (x) { var o = el("option", null, x.sign + "　" + x.name); o.value = x.key; if (x.key === st.op) o.selected = true; sl.appendChild(o); });
+    bar.appendChild(sl);
     bar.appendChild(el("span", "hs-sep"));
     bar.appendChild(btn("あたらしく", "new"));
     panel.appendChild(bar);

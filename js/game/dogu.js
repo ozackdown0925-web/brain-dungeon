@@ -8,6 +8,12 @@
 var KeisanDogu = (function () {
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(text, k, cls) { var b = el("button", "hs-b" + (cls ? " " + cls : ""), text); b.type = "button"; b.setAttribute("data-k", k); return b; }
+  // プルダウン（2026-11-29 保護者の希望：えらぶボタンがせまいので）。えらぶと act(pre + 値)
+  function pick(pre, opts, cur, label) {
+    var sl = el("select", "dg-sel"); sl.setAttribute("data-pre", pre); if (label) sl.setAttribute("aria-label", label);
+    opts.forEach(function (o) { var op = el("option", null, o[1]); op.value = String(o[0]); if (String(o[0]) === String(cur)) op.selected = true; sl.appendChild(op); });
+    return sl;
+  }
   function pressed(b, on) { b.setAttribute("aria-pressed", String(!!on)); return b; }
   // 書く順番の手引き（2026-11-28 保護者の希望：道具を使うことで、正しい計算の順・書く順を学べるように）。
   // list＝手順、at＝いまの手順（太字）。say＝順番や書き方の声かけ（答え合わせではない）
@@ -88,7 +94,7 @@ var KeisanDogu = (function () {
     }
 
     function bar(box) {
-      [1, 2, 3].forEach(function (n) { box.appendChild(pressed(btn(n + "つの数", "sdn:" + n, "hs-op hs-opw"), s.n === n)); });
+      box.appendChild(pick("sdn:", [[2, "2つの数（最大公約数・最小公倍数）"], [3, "3つの数"], [1, "1つの数（素因数分解）"]], s.n, "数の数"));
       box.appendChild(el("span", "hs-sep"));
       box.appendChild(btn("あたらしく", "new"));
     }
@@ -213,6 +219,7 @@ var KeisanDogu = (function () {
       s.say = "";
       if (k === "new") { fresh(true); return; }
       if (k.indexOf("jset:") === 0) { s.set = k.slice(5); return; }
+      if (k.indexOf("jpick:") === 0) { var pp = k.slice(6).split("/"); s.set = pp[0]; act("jdep:" + pp[1]); return; }
       if (k.indexOf("jdep:") === 0) {
         s.depth = +k.slice(5);
         if (depthOf(s.sel) > s.depth) s.sel = s.root;
@@ -318,9 +325,11 @@ var KeisanDogu = (function () {
       return wrap;
     }
     function bar(box) {
-      SETS.forEach(function (x) { box.appendChild(pressed(btn(x.name, "jset:" + x.key, "hs-op hs-opw"), s.set === x.key)); });
+      // 1つのプルダウンで、ならべるものと段の数をえらぶ
+      var opts = [];
+      SETS.forEach(function (x) { [2, 3, 4].forEach(function (d) { opts.push([x.key + "/" + d, x.name + "　" + d + "だん"]); }); });
+      box.appendChild(pick("jpick:", opts, s.set + "/" + s.depth, "ならべるものと段の数"));
       box.appendChild(el("span", "hs-sep"));
-      [2, 3, 4].forEach(function (d) { box.appendChild(pressed(btn(d + "だん", "jdep:" + d, "hs-op hs-opw"), s.depth === d)); });
       box.appendChild(btn("あたらしく", "new"));
     }
     function steps() {
@@ -444,14 +453,14 @@ var KeisanDogu = (function () {
     // 書き方の声かけ
     function check() {
       for (var li = 0; li < s.lines.length && !s.say; li++) {
-        var L = s.lines[li], i, eq = 0, opAfterEq = false, depth = 0, head = s.lines.length > 1 ? (li + 1) + "行目：" : "";
+        // 書き方（2026-11-29 保護者の考え）：1行目に式、2行目からは行のはじめに「＝」を書いて、1か所ずつ計算した式を続ける
+        var L = s.lines[li], i, midEq = false, depth = 0, head = s.lines.length > 1 ? (li + 1) + "行目：" : "";
         for (i = 0; i < L.length; i++) {
-          if (L[i] === "＝") eq++;
-          else if (eq && /^[＋－×÷]$/.test(L[i])) opAfterEq = true;
+          if (L[i] === "＝" && i > 0 && i < L.length - 1) midEq = true;   // 行のとちゅうの ＝（そのあとにも書いてある）
           if (L[i] === "(") depth++; if (L[i] === ")") depth--;
           if (depth < 0) break;
         }
-        if (eq >= 2 && opAfterEq) s.say = head + "＝ のあとに続けて計算しないで、行を分けて書こう（「＝」の左と右は同じ大きさ）";
+        if (midEq) s.say = head + "＝ は行のはじめに書こう（改行してから「＝」、そのあとに続きの式）";
         else if (depth < 0) s.say = head + "「)」が「(」より先にあるよ";
         else if (depth > 0 && li !== s.line) s.say = head + "かっこが閉じていないよ";
       }
@@ -505,8 +514,8 @@ var KeisanDogu = (function () {
     }
     function steps() {
       s.say = ""; check();   // 書き方の声かけは、いまの行を見て毎回出す
-      return guide(["わかっていることを、1行に1つずつ式にする（単位もつける）", "1行に「＝」は1つ。続けるときは行を分ける", "「計算の順を見る」で、かっこ → ×÷ → ＋－ の順をたしかめる", "最後の行に「答え」"],
-        s.order ? 2 : s.lines.length > 1 ? 1 : 0, s.say);
+      return guide(["1行目に式を書く（単位もつける）", "「計算の順を見る」で、かっこ → ×÷ → ＋－ のどこから計算するかをたしかめる", "改行して、行のはじめに「＝」。①の所だけを計算した式を書く", "同じように、1行に1か所ずつ計算を進める", "最後の行に「答え」"],
+        s.order && s.lines.length === 1 ? 1 : s.lines.length === 1 ? 0 : s.lines.length === 2 ? 2 : 3, s.say);
     }
     function hint() { return "◀ ▶ で書く場所を動かす。字をタップしてもよい"; }
     function keys(kp) {
@@ -615,8 +624,8 @@ var KeisanDogu = (function () {
       return wrap;
     }
     function bar(box) {
-      box.appendChild(btn("＋ 区切り", "addseg", "hs-op hs-opw"));
-      box.appendChild(btn("＋ 行", "addrow", "hs-op hs-opw"));
+      // ＋ 区切り・＋ 行 は下のボタンへ（上の行は あたらしく だけ）
+      box.appendChild(el("span", "dg-tname", "線分図"));
       box.appendChild(el("span", "hs-sep"));
       box.appendChild(btn("あたらしく", "new"));
     }
@@ -640,6 +649,8 @@ var KeisanDogu = (function () {
       kp.appendChild(btn("⌫", "back", "hs-back"));
       kp.appendChild(btn(s.sel.s >= 0 && s.sel.r >= 0 ? "区切りを消す" : "行を消す", "delrow", "hs-clear dg-sm"));
       kp.appendChild(btn("つぎへ ↵", "next", "hs-next"));
+      kp.appendChild(btn("＋ 区切りを足す", "addseg", "hs-w3 dg-sm"));
+      kp.appendChild(btn("＋ 行を足す", "addrow", "hs-w3 dg-sm"));
       kp.appendChild(pressed(btn(s.pad ? "数・記号のボタンをたたむ ▼" : "数・記号のボタンを出す ▲", "pad", "dg-padt"), s.pad));
     }
     return { fresh: fresh, act: act, bar: bar, sheet: sheet, hint: hint, keys: keys, steps: steps, ready: function () { return !!s; } };
