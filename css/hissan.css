@@ -79,7 +79,7 @@
   .hs-keys .hs-next { order: 5; grid-column: span 1; font-size: 0.75rem; min-height: 34px; white-space: normal; line-height: 1.1; }
 }
 
-/* 道具のタブ（筆算・すだれ算・樹形図。js/game/dogu.js。2026-11-28） */
+/* 道具のタブ（筆算・連除法・樹形図。js/game/dogu.js。2026-11-28） */
 .hs-tabs { padding-bottom: 4px; }
 .hs-tab { border-radius: 10px; font-weight: 700; }
 .hs-tab[aria-pressed="true"] { background: var(--math); border-color: var(--math); color: var(--sheet); }
@@ -91,7 +91,7 @@
 .hs-keys .hs-b:disabled { opacity: 0.3; }
 .hs-bar { flex-wrap: wrap; }
 
-/* すだれ算 */
+/* 連除法 */
 .sd-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .sd-grid { display: grid; align-items: end; }
 .sd-box { position: relative; display: block; min-width: 64px; height: 46px; line-height: 46px; padding: 0 8px; box-sizing: border-box; text-align: right;
@@ -180,3 +180,7 @@
 .sb-total { position: absolute; top: 50%; transform: translateY(-30%); font-weight: 700; font-size: 1.05rem; color: var(--math); cursor: pointer; padding: 2px 4px; white-space: nowrap; }
 .hs-tabs { gap: 4px; }
 .hs-tabs .hs-b { padding: 2px 8px; font-size: 0.85rem; }
+/* 文字で入れた枝は、長さに合わせて広げる（2026-11-29） */
+.jk-node { white-space: nowrap; }
+.jk-node.long { font-size: 0.95rem; }
+.hs-keys > .dg-kbd { margin-bottom: 2px; }

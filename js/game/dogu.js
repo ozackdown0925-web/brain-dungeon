@@ -1,9 +1,9 @@
 // 計算の道具（2026-11-28 保護者の希望）：筆算パッド（hissan.js）の紙に、ほかの道具を足す。
-//   すだれ算（連除法）：最大公約数・最小公倍数を出すときの、数をわっていく L 字の形。1つの数なら素因数分解にも使える。
+//   連除法：最大公約数・最小公倍数を出すときの、数をわっていく L 字の形。1つの数なら素因数分解にも使える。
 //   樹形図：場合の数で、ならべ方・組み合わせを枝分かれで書いていく。
 // 筆算と同じ決まり：手書きなし・数字（や文字）のボタンで入れる・答え合わせはしない（電卓にしない）・記録は送らない。
 // わる数・商・枝を書くのは自分。道具は「書く場所をそろえる」ことだけをする。
-// 筆算パッドの紙（Hissan）の上の「筆算／すだれ算／樹形図」で切りかえる。ボタン・色は css/hissan.css をつかう。
+// 筆算パッドの紙（Hissan）の上の「筆算／連除法／樹形図」で切りかえる。ボタン・色は css/hissan.css をつかう。
 // iPadOS 16 の Safari で動くように、新しい構文（?. や ?? など）は使わない。
 var KeisanDogu = (function () {
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -22,7 +22,7 @@ var KeisanDogu = (function () {
   function smallFactor(n) { for (var i = 2; i * i <= n; i++) if (n % i === 0) return i; return n; }
 
   // =====================================================================
-  // すだれ算（連除法）
+  // 連除法
   //   2 ) 12  18      ← いちばん上に問題の数（1〜3こ）。左に「わる数」を自分で書く
   //   3 )  6   9      ← その下に、わった答え（商）を自分で書く。また左にわる数…
   //        2   3      ← わる数を書かずに「つぎへ」で、下の答えの欄へ
@@ -197,7 +197,8 @@ var KeisanDogu = (function () {
       var items = setOf().items, i, up;
       var ord = function (c) { return s.set === "num" ? +c : items.indexOf(c); };
       for (i = 0; i < n.kids.length; i++) if (n.kids[i].ch === ch) { s.say = "「" + ch + "」はもうこの枝に書いてあるよ（重なり）"; break; }
-      if (!s.say && n.kids.length && ord(ch) < ord(n.kids[n.kids.length - 1].ch)) s.say = "小さい順（" + items.slice().sort(function (a, b) { return ord(a) - ord(b); }).slice(0, 3).join("→") + "…）に書くと、もれや重なりに気づきやすいよ";
+      var o1 = ord(ch), o0 = n.kids.length ? ord(n.kids[n.kids.length - 1].ch) : -1;   // 文字で入れた枝（ボタンにないもの）は順をくらべない
+      if (!s.say && o1 >= 0 && o0 >= 0 && o1 < o0) s.say = "小さい順（" + items.slice().sort(function (a, b) { return ord(a) - ord(b); }).slice(0, 3).join("→") + "…）に書くと、もれや重なりに気づきやすいよ";
       if (!s.say && s.set !== "coin") for (up = n; up && up.up; up = up.up) if (up.ch === ch) { s.say = "「" + ch + "」はもう上で使っているよ。同じものを2回使える問題かな？"; break; }
       n.kids.push(node(ch, n));
     }
@@ -221,6 +222,7 @@ var KeisanDogu = (function () {
         return;
       }
       if (k === "next") { next(); return; }
+      if (k === "kbdok") { var kv = kbdValue(); if (kv) addKid(kv.slice(0, 4)); return; }   // 文字で入れた枝
       if (k === "x") { if (s.sel.up) s.sel.x = !s.sel.x; return; }
       if (k === "back") {   // 最後に足した枝を消す（枝がなければ、えらんでいる所を消す）
         var n = s.sel;
@@ -237,6 +239,9 @@ var KeisanDogu = (function () {
     // ---------- 図をかく ----------
     var COLW = 58, ROWH = 38, NODE = 32, PADX = 10, PADY = 26;
     function sheet() {
+      // 文字で入れた長い枝があるときは、段のはばを広げる
+      var ml = 1; preorder(s.root, []).forEach(function (n) { if (n.ch.length > ml) ml = n.ch.length; });
+      COLW = 58 + (ml - 1) * 16; NODE = 32 + (ml - 1) * 16;
       // まだ書いていない所（えらんでいる所の次の枝）は、点線のわくで見せる
       var ghost = null;
       if (s.focus === "tree" && canGrow(s.sel) && s.sel.kids.length < MAXKIDS) ghost = { id: 0, ch: "", kids: [], up: s.sel, ghost: true };
@@ -286,12 +291,12 @@ var KeisanDogu = (function () {
           b.style.left = (cx(p) - 9) + "px"; b.style.top = (cy(p) - 9) + "px";
         } else if (n.ghost) {
           b = el("span", "jk-node ghost", "");
-          b.style.left = (cx(p) - NODE / 2) + "px"; b.style.top = (cy(p) - NODE / 2) + "px";
+          b.style.left = (cx(p) - NODE / 2) + "px"; b.style.top = (cy(p) - 16) + "px"; b.style.width = NODE + "px";
         } else {
           var leaf = s.focus === "ans" && !n.kids.length && depthOf(n) === s.depth && !struck(n);   // 数えるのは、いちばん右の列
-          b = el("span", "jk-node" + (s.sel === n && s.focus === "tree" ? " sel" : "") + (n.x ? " x" : "") + (struck(n) && !n.x ? " dead" : "") + (leaf ? " hl" : ""), n.ch);
+          b = el("span", "jk-node" + (s.sel === n && s.focus === "tree" ? " sel" : "") + (n.x ? " x" : "") + (struck(n) && !n.x ? " dead" : "") + (leaf ? " hl" : "") + (n.ch.length > 1 ? " long" : ""), n.ch);
           b.setAttribute("data-k", "jn:" + n.id);
-          b.style.left = (cx(p) - NODE / 2) + "px"; b.style.top = (cy(p) - NODE / 2) + "px";
+          b.style.left = (cx(p) - NODE / 2) + "px"; b.style.top = (cy(p) - 16) + "px"; b.style.width = NODE + "px";
         }
         box.appendChild(b);
       });
@@ -331,6 +336,7 @@ var KeisanDogu = (function () {
         return;
       }
       var items = setOf().items;
+      textRow(kp, "文字で枝を足す（例：赤・太郎・10）", "枝を足す");
       if (s.set === "num") {
         ["1", "2", "3", "4", "5", "back", "6", "7", "8", "9", "0", "x"].forEach(function (k) {
           kp.appendChild(btn(k === "back" ? "⌫" : k === "x" ? "✕" : k, k, k === "back" ? "hs-back" : k === "x" ? "hs-fix" : ""));
@@ -361,9 +367,17 @@ var KeisanDogu = (function () {
     word: ["A", "B", "C", "D", "ア", "イ", "ウ", "エ", "兄", "弟", "姉", "妹", "父", "母", "子", "全体", "差", "和", "答え", "式", "→", "？", "：", "、"]
   };
   var PAGE_NAMES = [["num", "数・記号"], ["unit", "単位"], ["word", "文字"], ["kbd", "キーボード"]];
-  function tokenPad(kp, page) {
+  // 文字で入れる欄（2026-11-29 保護者の希望：えらぶほかに、iPad のキーボードでも入れられるように）
+  function textRow(kp, ph, okText) {
+    var row = el("div", "dg-kbd"), inp = el("input");
+    inp.type = "text"; inp.id = "dgKbdInput"; inp.maxLength = 12; inp.placeholder = ph;
+    inp.setAttribute("autocomplete", "off");
+    row.appendChild(inp); row.appendChild(btn(okText, "kbdok", "hs-next"));
+    kp.appendChild(row);
+  }
+  function tokenPad(kp, page, noKbd) {
     var tabs = el("div", "dg-pages");
-    PAGE_NAMES.forEach(function (x) { tabs.appendChild(pressed(btn(x[1], "pg:" + x[0], "dg-pg"), page === x[0])); });
+    PAGE_NAMES.forEach(function (x) { if (noKbd && x[0] === "kbd") return; tabs.appendChild(pressed(btn(x[1], "pg:" + x[0], "dg-pg"), page === x[0])); });
     kp.appendChild(tabs);
     if (page === "kbd") {
       var row = el("div", "dg-kbd"), inp = el("input");
@@ -555,7 +569,8 @@ var KeisanDogu = (function () {
       var x = getText();
       if (k === "back") { setText(x.slice(0, -1)); return; }
       if (k === "clear") { setText(""); return; }
-      var t = k.indexOf("t:") === 0 ? k.slice(2) : /^\d$/.test(k) ? k : k === "kbdok" ? kbdValue() : "";
+      if (k === "kbdok") { var kv = kbdValue(); if (kv) setText(kv); return; }   // 文字で入れたときは、書きかえる
+      var t = k.indexOf("t:") === 0 ? k.slice(2) : /^\d$/.test(k) ? k : "";
       if (t && x.length + t.length <= 12) setText(x + t);
     }
     function rowLen(r) { var n = 0; r.segs.forEach(function (g) { n += g.len; }); return n; }
@@ -607,7 +622,8 @@ var KeisanDogu = (function () {
       return s.sel.s < 0 ? "行の名前を書く" : "えらんだ区切りの上に数を書く。◀ ▶ で長さをかえる";
     }
     function keys(kp) {
-      tokenPad(kp, s.page);
+      textRow(kp, s.sel.r < 0 ? "合計を文字で（例：1000円）" : s.sel.s < 0 ? "名前を文字で（例：太郎・A町）" : "文字で（例：200円・□cm）", "書く");
+      tokenPad(kp, s.page === "kbd" ? "num" : s.page, true);
       var seg = selSeg();
       var a = btn("◀ 短く", "shorter", "hs-shift dg-sm"), b2 = btn("長く ▶", "longer", "hs-shift dg-sm"), d = pressed(btn("点線", "dash", "hs-fix"), seg && seg.dash);
       if (!seg) { a.disabled = true; b2.disabled = true; d.disabled = true; }
