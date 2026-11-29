@@ -559,6 +559,7 @@ var Trial = (function () {
   function showMemo(subject) {
     if (screen.hidden) return;
     SUBJECTS.forEach(function (s) { var c = canvases[s.key] || makeCanvas(s.key); c.hidden = s.key !== subject; });
+    Hissan.memoKey("trial:" + subject);   // 式メモも教科ごとに1枚（2026-11-29）
     fit(canvases[subject]);
   }
   function setTool(which) {

@@ -463,6 +463,7 @@ var Shelf = (function () {
     }
     done.hidden = true; card.hidden = false; ans.hidden = false;
     var it = queue[pos], q = it.q;
+    Hissan.memoKey("shelf:" + q.id);   // 式メモは問いごとに1枚（2026-11-29）
     var WHY = { retry: "（前にまちがえた問題）", "new": "（はじめての問題）", check: "（たしかめ）", spot: "（「思い出せた」のたしかめ・4つから選ぶ）" };
     $("shelfProgress").textContent = "今日の分 " + (pos + 1) + " / " + queue.length + WHY[it.why];
     screen.dataset.s = q.subject; card.dataset.s = q.subject; ans.dataset.s = q.subject;

@@ -21,7 +21,11 @@ var Hissan = (function () {
 
   // 状態。v[箱]＝{ d: 数字の列（左から。" " は空き）, dot: 小数点の左にある数字の数（-1 はなし） }
   // pos[箱]＝入れる場所。右から入る箱は右から数えて何番目、左から入る箱は左から数えて何番目
-  var st = null, side = "right", panel = null, openers = [];   // はじめは右（左の問いが見えるように）
+  var st = null, side = "right", panel = null, openers = [];
+  // 道具（2026-11-28 保護者の希望）：筆算のほかに、連除法と樹形図（js/game/dogu.js）。上のタブで切りかえる
+  var TOOLS = [{ key: "memo", name: "式メモ" }, { key: "hissan", name: "筆算" }, { key: "sudare", name: "連除法" }, { key: "jukei", name: "樹形図" }, { key: "senbun", name: "線分図" }];
+  var tool = "memo";   // はじめは式メモ
+  function other() { return tool !== "hissan" && typeof KeisanDogu !== "undefined" ? KeisanDogu.get(tool) : null; }   // はじめは右（左の問いが見えるように）
   // mk[箱][列]＝右上の小さい数（ななめの線つき）、ca[箱][列]＝左上の小さい数（くり上がり。線なし）、mark＝いま小さい数を入れている所 { t: "mk"|"ca", key, col }
   function fresh(op) { st = { op: op || (st ? st.op : "add"), v: {}, pos: {}, cur: "", steps: 1, mk: {}, ca: {}, mark: null, pend: null }; st.cur = order()[0]; }
   function val(k) { if (!st.v[k]) st.v[k] = { d: [], dot: -1 }; return st.v[k]; }
@@ -103,7 +107,11 @@ var Hissan = (function () {
       }
       var q = add(placeStart("q", qs));
       var nr = add(placeEnd("n", last)); nr.top = true;
-      var dp = placeEnd("d", -2); nr.divisor = dp.cells; nr.dstart = dp.start;
+      // わる数はかっこの左。入れているあいだは、右はしに入れる場所（わく）を出す（2026-11-29 保護者の感想：わる数の場所が見えない）
+      var dEdit = st.cur === "d" && (st.pos.d || 0) >= val("d").d.length;
+      var dp = placeEnd("d", dEdit ? -3 : -2); nr.divisor = dp.cells; nr.dstart = dp.start;
+      nr.dcaret = st.cur === "d" ? (dEdit ? -2 : dp.start + (st.pos.d || 0)) : null;
+      if (nr.dcaret != null && nr.dcaret < nr.dstart) nr.dstart = nr.dcaret;
       // 商を1けたずつ書きながら進めても、先に全部書いてもそろうように（2026-11-28 保護者の感想）：
       //  1番目の「ひく数」は商のはじめの数字の列（わる数以上になるところ）の下で右はしをそろえる。
       //  「のこり」（引き算の答え）はひく数の真下。その右に、わられる数の次の数字を自分で「おろす」（おろす数の箱 o。2026-11-28 保護者の希望。
@@ -241,6 +249,9 @@ var Hissan = (function () {
     var pend = st.pend; if (k !== "side") st.pend = null;   // いちばん上のけたのくり上がりは、すぐ次の数字のときだけ
     if (k === "close") { close(); return; }
     if (k === "side") { side = side === "left" ? "right" : "left"; render(); return; }
+    if (k.indexOf("tool:") === 0) { tool = k.slice(5); render(); return; }
+    if (k === "guide") { if (typeof KeisanDogu !== "undefined") KeisanDogu.toggleGuide(); render(); return; }
+    if (other()) { other().act(k); render(); return; }
     if (k.indexOf("op:") === 0) { fresh(k.slice(3)); render(); return; }
     if (k === "new") { fresh(st.op); render(); return; }
     if (k.indexOf("box:") === 0) { dropEmptyCarry(); st.cur = k.slice(4); st.mark = null; render(); return; }
@@ -291,11 +302,16 @@ var Hissan = (function () {
       if (!t || t === panel) return;
       act(t.getAttribute("data-k"));
     });
+    panel.addEventListener("change", function (e) {   // プルダウン
+      var t = e.target;
+      if (t && t.tagName === "SELECT" && t.getAttribute("data-pre")) act(t.getAttribute("data-pre") + t.value);
+    });
     document.addEventListener("keydown", function (e) {   // PC で試すとき用
       if (!panel || panel.hidden) return;
       var tg = e.target && e.target.tagName;
+      if (e.target && e.target.id === "dgKbdInput" && e.key === "Enter") { e.preventDefault(); act("kbdok"); return; }   // 文字の欄で改行＝入れる
       if ((tg === "INPUT" || tg === "TEXTAREA") && !e.target.readOnly) return;
-      var map = { Backspace: "back", Delete: "clear", ".": "dot", Enter: "next", ArrowLeft: "left", ArrowRight: "right", Escape: "close" };
+      var map = { Backspace: "back", Delete: "clear", ".": "dot", Enter: "next", ArrowLeft: "left", ArrowRight: "right", Escape: "close", "*": "times", "=": "eq", x: "x", "(": "t:(", ")": "t:)", "+": "t:＋", "-": "t:－", "/": "t:÷" };
       var k = /^\d$/.test(e.key) ? e.key : map[e.key];
       if (!k) return;
       e.preventDefault(); e.stopPropagation();
@@ -307,16 +323,35 @@ var Hissan = (function () {
     if (!panel) return;
     panel.className = "hissan " + side;
     panel.textContent = "";
-    var bar = el("div", "hs-bar");
-    OPS.forEach(function (x) {
-      var b = btn(x.sign, "op:" + x.key, "hs-op"); b.setAttribute("aria-label", x.name);
-      b.setAttribute("aria-pressed", String(x.key === st.op)); bar.appendChild(b);
+    var tabs = el("div", "hs-bar hs-tabs"), ot = other();
+    // 道具のタブは、道具（js/game/dogu.js）を読みこんでいるときだけ出す
+    if (typeof KeisanDogu !== "undefined") TOOLS.forEach(function (x) {
+      var b = btn(x.name, "tool:" + x.key, "hs-tab"); b.setAttribute("aria-pressed", String(x.key === tool)); tabs.appendChild(b);
     });
+    tabs.appendChild(el("span", "hs-sep"));
+    var sd = btn(side === "left" ? "▶" : "◀", "side"); sd.setAttribute("aria-label", side === "left" ? "右へうごかす" : "左へうごかす");
+    tabs.appendChild(sd);
+    tabs.appendChild(btn("とじる", "close", "hs-close"));
+    if (typeof KeisanDogu !== "undefined") panel.appendChild(tabs);
+    var bar = el("div", "hs-bar");
+    if (ot) {   // 連除法・樹形図
+      ot.bar(bar);
+      panel.appendChild(bar);
+      if (ot.steps) panel.appendChild(ot.steps());   // 書く順番の手引き
+      var oa = el("div", "hs-area hs-" + tool); oa.appendChild(ot.sheet()); panel.appendChild(oa);
+      var ow = el("div", "hs-kwrap"), okp = el("div", "hs-keys");
+      ow.appendChild(el("p", "hs-now", ot.hint())); ot.keys(okp); ow.appendChild(okp);
+      panel.appendChild(ow);
+      var oc = oa.querySelector(".caret, .sel");
+      if (oc && oc.scrollIntoView) { try { oc.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) { /* 古い Safari */ } }
+      return;
+    }
+    var sl = el("select", "dg-sel"); sl.setAttribute("data-pre", "op:"); sl.setAttribute("aria-label", "計算");   // プルダウン（2026-11-29）
+    OPS.forEach(function (x) { var o = el("option", null, x.sign + "　" + x.name); o.value = x.key; if (x.key === st.op) o.selected = true; sl.appendChild(o); });
+    bar.appendChild(sl);
     bar.appendChild(el("span", "hs-sep"));
     bar.appendChild(btn("あたらしく", "new"));
-    var sd = btn(side === "left" ? "▶" : "◀", "side"); sd.setAttribute("aria-label", side === "left" ? "右へうごかす" : "左へうごかす");
-    bar.appendChild(sd);
-    bar.appendChild(btn("とじる", "close", "hs-close"));
+    if (typeof KeisanDogu === "undefined") { bar.appendChild(sd); bar.appendChild(btn("とじる", "close", "hs-close")); }   // 道具のタブがないときは、この行に
     panel.appendChild(bar);
 
     var area = el("div", "hs-area");
@@ -346,9 +381,9 @@ var Hissan = (function () {
       var mks = st.mk[r.key] || {}, cas = st.ca[r.key] || {}, hasMk = false;
       for (var mm in mks) hasMk = true;
       for (mm in cas) hasMk = true;
-      var line = el("div", "hs-row" + (cur || oCur ? " cur" : "") + (r.free ? " free" : "") + (hasMk ? " mk" : ""));
+      var line = el("div", "hs-row" + (cur || oCur || (r.divisor && st.cur === "d") ? " cur" : "") + (r.free ? " free" : "") + (hasMk ? " mk" : ""));
       line.setAttribute("data-k", "box:" + r.key);
-      line.appendChild(el("span", "hs-lab", label(r.key)));
+      line.appendChild(el("span", "hs-lab", r.divisor ? (st.cur === "d" ? "わる数" : "わる数）わられる数") : label(r.key)));
       var cellsBox = el("span", "hs-cells");
       if (r.free) {   // あまり：左から
         var v = val(r.key), p = st.pos[r.key] || 0;
@@ -362,7 +397,13 @@ var Hissan = (function () {
           var x = r.cells[c], d;
           if (r.sign && c === signCol) { d = cellEl(r.sign, false, false); d.className += " sign"; }
           else if (r.divisor && c === -1) { d = cellEl(")", false, false); d.className += " brk"; }
-          else if (r.divisor && r.divisor[c]) d = cellEl(r.divisor[c].ch, r.divisor[c].dot, false);
+          else if (r.divisor && (r.divisor[c] || c === r.dcaret || (c === -2 && !val("d").d.length))) {
+            var dc = r.divisor[c];
+            d = cellEl(dc ? dc.ch : "", dc && dc.dot, st.cur === "d");
+            if (c === r.dcaret) d.className += " caret";
+            else if (!dc) d.className += " ph";   // まだ書いていないわる数の場所
+            d.setAttribute("data-k", "box:d");
+          }
           else {
             var inO = !!(r.o && c >= r.o.start && (c <= r.o.end || c === r.o.caret));
             d = cellEl(x ? x.ch : "", x && x.dot, inO ? oCur : cur);
@@ -425,7 +466,7 @@ var Hissan = (function () {
   }
   function toggle() { if (panel && !panel.hidden) close(); else open(); }
   // 新しい試練・書庫をひらいたときに白紙にもどす
-  function reset() { close(); st = null; }
+  function reset() { close(); st = null; if (typeof KeisanDogu !== "undefined") KeisanDogu.reset(); }
   // 画面の「筆算」ボタンをつなぐ
   function attach(id) {
     var b = $(id); if (!b) return;
@@ -434,5 +475,7 @@ var Hissan = (function () {
     b.addEventListener("click", toggle);
   }
 
-  return { open: open, close: close, reset: reset, attach: attach };
+  // メモは問いごとに1枚（key＝問いを見分ける文字。試練なら教科、書庫なら問いの id）
+  function memoKey(k) { if (typeof KeisanDogu !== "undefined") KeisanDogu.memoKey(k); if (panel && !panel.hidden && tool === "memo") render(); }
+  return { open: open, close: close, reset: reset, attach: attach, memoKey: memoKey };
 })();
