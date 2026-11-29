@@ -253,3 +253,5 @@
 .dg-sel { font: inherit; font-size: 0.95rem; font-weight: 700; min-height: 36px; padding: 2px 8px; border: 2px solid var(--math); border-radius: 10px; background: var(--paper); color: var(--ink); max-width: 70%; }
 .dg-tname { font-weight: 700; color: var(--ink-soft); font-size: 0.9rem; padding-left: 4px; }
 @media (max-height: 500px) and (min-width: 600px) { .dg-sel { min-height: 28px; font-size: 0.75rem; } }
+/* わる数の場所（まだ書いていないとき。2026-11-29） */
+.hs-cell.ph::before { content: ""; position: absolute; left: 6px; right: 6px; top: 6px; bottom: 6px; border: 2px dashed var(--ink-soft); border-radius: 6px; opacity: 0.6; }

@@ -107,7 +107,11 @@ var Hissan = (function () {
       }
       var q = add(placeStart("q", qs));
       var nr = add(placeEnd("n", last)); nr.top = true;
-      var dp = placeEnd("d", -2); nr.divisor = dp.cells; nr.dstart = dp.start;
+      // わる数はかっこの左。入れているあいだは、右はしに入れる場所（わく）を出す（2026-11-29 保護者の感想：わる数の場所が見えない）
+      var dEdit = st.cur === "d" && (st.pos.d || 0) >= val("d").d.length;
+      var dp = placeEnd("d", dEdit ? -3 : -2); nr.divisor = dp.cells; nr.dstart = dp.start;
+      nr.dcaret = st.cur === "d" ? (dEdit ? -2 : dp.start + (st.pos.d || 0)) : null;
+      if (nr.dcaret != null && nr.dcaret < nr.dstart) nr.dstart = nr.dcaret;
       // 商を1けたずつ書きながら進めても、先に全部書いてもそろうように（2026-11-28 保護者の感想）：
       //  1番目の「ひく数」は商のはじめの数字の列（わる数以上になるところ）の下で右はしをそろえる。
       //  「のこり」（引き算の答え）はひく数の真下。その右に、わられる数の次の数字を自分で「おろす」（おろす数の箱 o。2026-11-28 保護者の希望。
@@ -375,9 +379,9 @@ var Hissan = (function () {
       var mks = st.mk[r.key] || {}, cas = st.ca[r.key] || {}, hasMk = false;
       for (var mm in mks) hasMk = true;
       for (mm in cas) hasMk = true;
-      var line = el("div", "hs-row" + (cur || oCur ? " cur" : "") + (r.free ? " free" : "") + (hasMk ? " mk" : ""));
+      var line = el("div", "hs-row" + (cur || oCur || (r.divisor && st.cur === "d") ? " cur" : "") + (r.free ? " free" : "") + (hasMk ? " mk" : ""));
       line.setAttribute("data-k", "box:" + r.key);
-      line.appendChild(el("span", "hs-lab", label(r.key)));
+      line.appendChild(el("span", "hs-lab", r.divisor ? (st.cur === "d" ? "わる数" : "わる数）わられる数") : label(r.key)));
       var cellsBox = el("span", "hs-cells");
       if (r.free) {   // あまり：左から
         var v = val(r.key), p = st.pos[r.key] || 0;
@@ -391,7 +395,13 @@ var Hissan = (function () {
           var x = r.cells[c], d;
           if (r.sign && c === signCol) { d = cellEl(r.sign, false, false); d.className += " sign"; }
           else if (r.divisor && c === -1) { d = cellEl(")", false, false); d.className += " brk"; }
-          else if (r.divisor && r.divisor[c]) d = cellEl(r.divisor[c].ch, r.divisor[c].dot, false);
+          else if (r.divisor && (r.divisor[c] || c === r.dcaret || (c === -2 && !val("d").d.length))) {
+            var dc = r.divisor[c];
+            d = cellEl(dc ? dc.ch : "", dc && dc.dot, st.cur === "d");
+            if (c === r.dcaret) d.className += " caret";
+            else if (!dc) d.className += " ph";   // まだ書いていないわる数の場所
+            d.setAttribute("data-k", "box:d");
+          }
           else {
             var inO = !!(r.o && c >= r.o.start && (c <= r.o.end || c === r.o.caret));
             d = cellEl(x ? x.ch : "", x && x.dot, inO ? oCur : cur);
