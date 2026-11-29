@@ -324,14 +324,15 @@ var Hissan = (function () {
     panel.className = "hissan " + side;
     panel.textContent = "";
     var tabs = el("div", "hs-bar hs-tabs"), ot = other();
-    TOOLS.forEach(function (x) {
+    // 道具のタブは、道具（js/game/dogu.js）を読みこんでいるときだけ出す
+    if (typeof KeisanDogu !== "undefined") TOOLS.forEach(function (x) {
       var b = btn(x.name, "tool:" + x.key, "hs-tab"); b.setAttribute("aria-pressed", String(x.key === tool)); tabs.appendChild(b);
     });
     tabs.appendChild(el("span", "hs-sep"));
     var sd = btn(side === "left" ? "▶" : "◀", "side"); sd.setAttribute("aria-label", side === "left" ? "右へうごかす" : "左へうごかす");
     tabs.appendChild(sd);
     tabs.appendChild(btn("とじる", "close", "hs-close"));
-    panel.appendChild(tabs);
+    if (typeof KeisanDogu !== "undefined") panel.appendChild(tabs);
     var bar = el("div", "hs-bar");
     if (ot) {   // 連除法・樹形図
       ot.bar(bar);
@@ -350,6 +351,7 @@ var Hissan = (function () {
     bar.appendChild(sl);
     bar.appendChild(el("span", "hs-sep"));
     bar.appendChild(btn("あたらしく", "new"));
+    if (typeof KeisanDogu === "undefined") { bar.appendChild(sd); bar.appendChild(btn("とじる", "close", "hs-close")); }   // 道具のタブがないときは、この行に
     panel.appendChild(bar);
 
     var area = el("div", "hs-area");

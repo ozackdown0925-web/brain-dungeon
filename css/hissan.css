@@ -234,6 +234,7 @@
   .hs-area { padding: 4px; }
   /* 紙の字 */
   .hs-sheet { --cw: 26px; --ch: 32px; }
+  .hs-lab { font-size: 0.58rem; max-width: 52px; white-space: normal; line-height: 1.1; padding-right: 4px; }
   .hs-cell { font-size: 1.2rem; }
   .sd-box { height: 32px; line-height: 32px; font-size: 1.15rem; min-width: 46px; padding: 0 5px; }
   .sd-box.sd-d { min-width: 40px; padding-right: 14px; }
