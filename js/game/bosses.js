@@ -2266,25 +2266,6 @@ var Bosses = (function () {
       ctx.restore();
     }
   }
-  // 召喚士のヨルムンガンド（2026-12-01）：予告は地面のひびの線。本番は、頭が線の上を走り、うしろに体の節が地面から出てくる
-  function drawSerpentLine(ctx, h, cam, glow) {
-    var x0 = h.x0 - cam.x, y0 = h.y0 - cam.y, x1 = h.x1 - cam.x, y1 = h.y1 - cam.y;
-    if (h.t < h.warn) {
-      ctx.strokeStyle = "rgba(160,120,70," + (0.3 + 0.4 * h.t / h.warn).toFixed(2) + ")"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      return;
-    }
-    var q = Math.min(1, (h.t - h.warn) / h.life), hx = x0 + (x1 - x0) * Math.min(1, q * 1.4), hy = y0 + (y1 - y0) * Math.min(1, q * 1.4);
-    var dx = x1 - x0, dy = y1 - y0, dl = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / dl, uy = dy / dl, fade = q > 0.75 ? (1 - q) / 0.25 : 1;
-    ctx.globalAlpha = fade;
-    for (var i = 14; i >= 1; i--) {   // 体：頭のうしろに節（地面から出る）
-      var sx = hx - ux * i * 9 - uy * Math.sin(i * 0.7 + glow * 8) * 4, sy = hy - uy * i * 9 + ux * Math.sin(i * 0.7 + glow * 8) * 4;
-      if ((sx - x0) * ux + (sy - y0) * uy < 0) continue;
-      Monsters.drawBoss(ctx, { def: { kind: "jormun_gj" }, face: { x: 0, y: 1 }, flash: 0 }, sx, sy + 9, i > 10 ? "segS" : "seg");
-    }
-    Monsters.drawBoss(ctx, { def: { kind: "jormun_gj" }, face: { x: 0, y: 1 }, flash: 0 }, hx, hy + 18, "open");
-    ctx.globalAlpha = 1;
-  }
   // 召喚士のフェニックスが横切る（2026-12-01）：予告はうすい火の線。本番は、火の鳥（少し小さく）と、うしろに火の尾
   function drawPass(ctx, h, cam, glow) {
     var y = h.y - cam.y;
@@ -3020,11 +3001,6 @@ var Bosses = (function () {
         if (updateWave(h, dt, p, hurt, room) || h.from.dead) hazards.splice(i, 1);
         continue;
       }
-      if (h.kind === "serpent") {   // 召喚士のヨルムンガンド：地中から一直線（2026-12-01。味方だけ）
-        if (h.t >= h.warn) h.allyMove(h, dt);
-        if (h.t >= h.warn + h.life) hazards.splice(i, 1);
-        continue;
-      }
       if (h.kind === "pass") {   // 召喚士のフェニックス：火の鳥が横切る（2026-12-01。味方だけ）
         if (h.t >= h.warn) h.allyMove(h, dt);
         if (h.t >= h.warn + h.life) hazards.splice(i, 1);
@@ -3097,7 +3073,7 @@ var Bosses = (function () {
           : h.kind === "circle"
           ? (p.x - h.x) * (p.x - h.x) + (p.y - h.y) * (p.y - h.y) < (h.r + p.r) * (h.r + p.r)
           : p.x > h.x && p.x < h.x + h.w && p.y > h.y && p.y < h.y + h.h;
-        if (h.ally) h.ally(h);   // 魔物使いが呼んだ主の大技（2026-10-26）：プレイヤーではなく敵に当たる
+        if (h.ally) h.ally(h);   // 召喚士の地割れ（kind fissure）もここで当てる。魔物使いが呼んだ主の大技（2026-10-26）：プレイヤーではなく敵に当たる
         else if (!p.down && inside && !h.from.dead) hurt(h.from, p.x, p.y - 8, h.opts || { mult: h.from.def.rootMult, big: true });
       }
       if (h.t >= h.warn + h.erupt) hazards.splice(i, 1);
@@ -3150,7 +3126,6 @@ var Bosses = (function () {
       if (h.kind === "tornado") { drawTornado(ctx, h, cam, glow); return; }
       if (h.kind === "vortex") { drawVortex(ctx, h, cam, glow); return; }
       if (h.kind === "pass") { drawPass(ctx, h, cam, glow); return; }
-      if (h.kind === "serpent") { drawSerpentLine(ctx, h, cam, glow); return; }
       if (h.kind === "fissure") {   // 地割れ：線のまんなか（主人公のいた所）を中心に回して、横向きの帯としてかく。部屋の外にははみ出さない
         ctx.save();
         ctx.beginPath(); ctx.rect(-Math.round(cam.x), -Math.round(cam.y), h.rw, h.rh); ctx.clip();
@@ -3483,24 +3458,31 @@ var Bosses = (function () {
       for (var k2 = bot.length - 1; k2 >= 0; k2--) ctx.lineTo(bot[k2][0], bot[k2][1]);
       ctx.closePath();
     }
+    // 色は黄色く光る地割れ（2026-12-01 保護者の希望）：予告は黄色い帯とひび、本番は地面の下から黄色い光がふき出す
     if (h.t < h.warn) {
-      var k = h.t / h.warn, a = 0.10 + 0.25 * k + 0.08 * Math.sin(glow * 18);
+      var k = h.t / h.warn, a = 0.12 + 0.30 * k + 0.08 * Math.sin(glow * 18);
       var g = ctx.createLinearGradient(0, y, 0, y + bh);
-      g.addColorStop(0, "rgba(170,90,220,0)"); g.addColorStop(0.5, "rgba(190,110,240," + a.toFixed(2) + ")"); g.addColorStop(1, "rgba(170,90,220,0)");
+      g.addColorStop(0, "rgba(255,220,80,0)"); g.addColorStop(0.5, "rgba(255,226,90," + a.toFixed(2) + ")"); g.addColorStop(1, "rgba(255,220,80,0)");
       ctx.fillStyle = g; ctx.fillRect(x, y, bw, bh);
-      crack(0.5 + 2.5 * k, 0.4);   // ひびがだんだん開く
-      ctx.fillStyle = "rgba(30,16,30," + (0.5 + 0.4 * k).toFixed(2) + ")"; ctx.fill();
-      ctx.strokeStyle = "rgba(210,150,255," + (0.3 + 0.5 * k).toFixed(2) + ")"; ctx.lineWidth = 1; ctx.stroke();
+      crack(0.5 + 2.5 * k, 0.4);   // ひびがだんだん開く。中から光がもれる
+      ctx.fillStyle = "rgba(60,36,10," + (0.55 + 0.35 * k).toFixed(2) + ")"; ctx.fill();
+      ctx.strokeStyle = "rgba(255,236,120," + (0.4 + 0.5 * k).toFixed(2) + ")"; ctx.lineWidth = 1 + k; ctx.stroke();
+      crack(0.3 + 0.8 * k, 0.4);
+      ctx.fillStyle = "rgba(255,250,200," + (0.3 + 0.6 * k).toFixed(2) + ")"; ctx.fill();
       return;
     }
     var q = (h.t - h.warn) / h.erupt, open = q < 0.25 ? q / 0.25 : q > 0.7 ? Math.max(0, (1 - q) / 0.3) : 1;
-    ctx.fillStyle = "rgba(40,28,14," + (0.35 * open).toFixed(2) + ")"; ctx.fillRect(x, y, bw, bh);
+    var g2 = ctx.createLinearGradient(0, y - thick, 0, y + bh + thick);   // まわりの光
+    g2.addColorStop(0, "rgba(255,210,60,0)"); g2.addColorStop(0.5, "rgba(255,220,80," + (0.45 * open).toFixed(2) + ")"); g2.addColorStop(1, "rgba(255,210,60,0)");
+    ctx.fillStyle = g2; ctx.fillRect(x, y - thick, bw, bh + thick * 2);
     crack(3 + thick * 0.4 * open, 0.4);   // 大きくさけた穴
-    ctx.fillStyle = "#120a14"; ctx.fill();
+    ctx.fillStyle = "#3a2408"; ctx.fill();
     ctx.strokeStyle = "#5a4430"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.strokeStyle = "rgba(150,230,90," + (0.7 * open).toFixed(2) + ")"; ctx.lineWidth = 1; ctx.stroke();
-    crack(1 + thick * 0.12 * open, 0.4);   // 底からのぼる毒の光
-    ctx.fillStyle = "rgba(140,220,80," + (0.55 * open).toFixed(2) + ")"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,200,60," + (0.9 * open).toFixed(2) + ")"; ctx.lineWidth = 1.5; ctx.stroke();
+    crack(2 + thick * 0.25 * open, 0.4);   // 底からふき出す黄色い光
+    ctx.fillStyle = "rgba(255,214,70," + (0.85 * open).toFixed(2) + ")"; ctx.fill();
+    crack(0.5 + thick * 0.08 * open, 0.4);
+    ctx.fillStyle = "rgba(255,255,225," + (0.95 * open).toFixed(2) + ")"; ctx.fill();
     ctx.fillStyle = "#6a5440";   // 岩のとげがつき出る
     for (var s2 = 10; s2 < len; s2 += 22) {
       var j2 = (rnd(h.seed + Math.floor(s2 / 8)) - 0.5) * thick * 0.4, side = rnd(h.seed + s2) > 0.5 ? 1 : -1, tl = (6 + 6 * rnd(h.seed + s2 * 3)) * open;
