@@ -844,14 +844,19 @@ var GameData = (function () {
       every: 4.5, first: 1.5, roomMax: 5, total: 10
     },
     // ---- 訓練場の像（2026-10-21 保護者の案）。ゴブリンの剣士の形と強さで、深さ trainDepth のときと同じ。
+    //   2026-11-30（保護者「弱すぎる」）：trainHp・trainAtk で HP と攻撃を上のせ。その深さのダンジョンのふつうの敵には foeHp（×1.9〜2.3）が
+    //   かかるのに、像にはかかっていなかった。今は「その階のふつうの敵より少し強い」くらい（core.js の spawnStatue）。
+    //   プラチナ（湖底神殿 1階）・黒曜（火山 1階）・ダイヤ（魔王城くらい）を足した（鉄・鋼・ミスリルは 2026-11-09）
     // 弱点・攻撃してくるかは、宿屋の訓練場で選ぶ。training：図鑑には出さない ----
-    statue_wood:   { name: "木像", training: true, trainDepth: 1,  kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#a87a4a" },
-    statue_stone:  { name: "石像", training: true, trainDepth: 8,  kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#8595a1" },
-    statue_bronze: { name: "銅像", training: true, trainDepth: 15, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#c08440" },
-    // 2026-11-09 足した像：各ダンジョンの1階くらい（装備の段の名前にそろえる）
-    statue_iron:    { name: "鉄像", training: true, trainDepth: 25, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#6e7482" },
-    statue_steel:   { name: "鋼像", training: true, trainDepth: 40, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#8ea4bc" },
-    statue_mithril: { name: "ミスリル像", training: true, trainDepth: 52, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#a0e0e8" },
+    statue_wood:     { name: "木像", training: true, trainDepth: 1, trainHp: 1.5, trainAtk: 1.2, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#a87a4a" },
+    statue_stone:    { name: "石像", training: true, trainDepth: 8, trainHp: 1.6, trainAtk: 1.2, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#8595a1" },
+    statue_bronze:   { name: "銅像", training: true, trainDepth: 15, trainHp: 1.8, trainAtk: 1.2, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#c08440" },
+    statue_iron:     { name: "鉄像", training: true, trainDepth: 25, trainHp: 2.3, trainAtk: 1.3, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#6e7482" },
+    statue_steel:    { name: "鋼像", training: true, trainDepth: 40, trainHp: 2.2, trainAtk: 1.3, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#8ea4bc" },
+    statue_mithril:  { name: "ミスリル像", training: true, trainDepth: 52, trainHp: 2.2, trainAtk: 1.3, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#a0e0e8" },
+    statue_platinum: { name: "プラチナ像", training: true, trainDepth: 86, trainHp: 2.2, trainAtk: 1.3, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#e6e8f0" },
+    statue_obsidian: { name: "黒曜像", training: true, trainDepth: 98, trainHp: 2.3, trainAtk: 1.35, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#3a2a3e" },
+    statue_diamond:  { name: "ダイヤ像", training: true, trainDepth: 112, trainHp: 2.5, trainAtk: 1.4, kind: "melee", hp: 40, patk: 8, pdef: 5, mdef: 2, res: {}, speed: 24, r: 6, reach: 14, windup: 0.35, cooldown: 1.1, lunge: 6, color: "#bff4ff" },
     // 大オオカミが遠ぼえで呼ぶ。速いが弱い
     wolf_pup: {
       name: "子オオカミ", kind: "melee", hp: 20, patk: 6, pdef: 2, mdef: 1,

@@ -1535,7 +1535,11 @@
     training.total = 0; training.mp = 0; training.kills = 0; training.lastKill = null; training.log = []; training.firstHit = null; training.spawnHit = null;
   }
   function spawnStatue(slot) {
-    var e = Enemies.spawn(slot.type, slot.x, slot.y, GameData.ENEMIES[slot.type].trainDepth);
+    var sd = GameData.ENEMIES[slot.type];
+    var e = Enemies.spawn(slot.type, slot.x, slot.y, sd.trainDepth);
+    // HP と攻撃の上のせ（2026-11-30。その階のふつうの敵の foeHp・foeAtk にあたる分。data.js の trainHp・trainAtk）
+    if (sd.trainHp) { e.maxHp = Math.round(e.maxHp * sd.trainHp); e.hp = e.maxHp; }
+    if (sd.trainAtk) e.patk = Math.round(e.patk * sd.trainAtk * 10) / 10;
     var res = {}; Object.keys(training.res).forEach(function (k) { res[k] = training.res[k]; });
     e.res = res;
     e.face = { x: 0, y: 1 };
