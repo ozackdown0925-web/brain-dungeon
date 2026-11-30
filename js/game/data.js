@@ -509,8 +509,8 @@ var GameData = (function () {
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "garuda_gj", stat: "best", color: "#b47aff", mult: 2.3, elem: "dark" }] },
     { id: "sm.levia", job: "summoner", star: 4, name: "よびだし：リヴァイアサン", desc: "ためてから、幻獣リヴァイアサンを呼ぶ。敵がいちばん集まっているところに大渦を起こし、まわりの敵を引きよせながら、何回もダメージを与える（1体に当たるのは0.5秒に1回。水）。リヴァイアサンの祠でリヴァイアサンをたおしていると覚える。", short: "リヴァイア", boss: "levia_gj", cond: { line: "summoner" }, mp: 60, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "levia_gj", stat: "best", color: "#5aa9ff", mult: 1.2, elem: "water" }] },
-    { id: "sm.phoenix", job: "summoner", star: 5, name: "よびだし：フェニックス", desc: "ためてから、幻獣フェニックスを呼ぶ。火の鳥が敵の上を3回横切って焼き（1回ごとに1体に1回。火）、横切るたびに仲間みんなのHPが少し回復する。フェニックスの祠でフェニックスをたおしていると覚える。", short: "フェニックス", boss: "phoenix_gj", cond: { line: "summoner" }, mp: 65, ct: 60,
-      fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "phoenix_gj", stat: "best", color: "#ff8a3d", mult: 2.0, elem: "fire", heal: 0.08 }] },
+    { id: "sm.phoenix", job: "summoner", star: 5, name: "よびだし：フェニックス", desc: "ためてから、幻獣フェニックスを呼ぶ。火の鳥が敵の上を3回横切って焼き（1回ごとに1体に1回。火）、たおれていない仲間みんなに「不死鳥の加護」をつける（その階のあいだ、HPが0になったとき1回だけ、HP 1/4 でよみがえる）。フェニックスの祠でフェニックスをたおしていると覚える。", short: "フェニックス", boss: "phoenix_gj", cond: { line: "summoner" }, mp: 65, ct: 60,
+      fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "phoenix_gj", stat: "best", color: "#ff8a3d", mult: 2.0, elem: "fire" }] },
     { id: "sm.jormun", job: "summoner", star: 6, name: "ヨルムンガンド", desc: "幻獣ヨルムンガンドを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ヨルムン", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
     { id: "sm.gaia",  job: "summoner", star: 7, name: "ガイア", desc: "幻獣ガイアを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ガイア", future: true, cond: { only: "summoner" }, mp: 0, ct: 0, fx: [] }
   ];

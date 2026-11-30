@@ -1159,7 +1159,8 @@ var Combat = (function () {
     };
     Bosses.addAlly(h);
   }
-  // 召喚士の幻獣フェニックス（2026-12-01）：火の鳥が、近くの敵のいる高さを n 回横切る（行ったり来たり）。1回ごとに1体に1回当たり、仲間みんなの HP が heal の割合だけ回復する
+  // 召喚士の幻獣フェニックス（2026-12-01）：火の鳥が、近くの敵のいる高さを n 回横切る（行ったり来たり）。1回ごとに1体に1回当たる。
+  // 1回目で、たおれていない仲間みんなに「不死鳥の加護」（2026-12-01 保護者：全員に1回のよみがえり。HP 1/4。その階のあいだ。重ねがけはしない）
   var PPASS = { n: 3, every: 0.55, warn: 0.15, life: 0.5, band: 22, reach: 300, span: 230 };
   function summonPhoenix(c, spec, a, s, f) {
     var room = hooks.room;
@@ -1176,14 +1177,10 @@ var Combat = (function () {
         var h = { kind: "pass", x: x0, y: y, x0: x0, x1: x1, dir: dir, warn: PPASS.warn, life: PPASS.life, ally: true };
         h.allyMove = function (hz, dt) {
           var q = Math.min(1, (hz.t - hz.warn) / hz.life);
-          if (!hz.healed) {   // 横切りはじめに、仲間みんなを少し回復
-            hz.healed = true; Sound.play("skill");
-            Party.members().forEach(function (m) {
-              if (m.down) return;
-              var amt = Math.round(m.stats.hp * (f.heal || 0));
-              m.hp = Math.min(m.stats.hp, m.hp + amt);
-              if (m === Party.current() && amt > 0) Battle.pop(a.x, a.y - 20, "+" + amt, "#6fd08c", 10);
-            });
+          if (!hz.blessed && k2 === 0) {   // 1回目の横切りで、たおれていない仲間みんなに「不死鳥の加護」（HP が0になったとき1回だけ、HP 1/4 でよみがえる。その階のあいだ）
+            hz.blessed = true; Sound.play("skill");
+            Party.members().forEach(function (m) { if (!m.down) m.phoenix = true; });
+            Battle.pop(a.x, a.y - 30, "不死鳥の加護！", "#ffb030", 10);
           }
           hz.x = hz.x0 + (hz.x1 - hz.x0) * q;
           Enemies.hostile().forEach(function (e) {

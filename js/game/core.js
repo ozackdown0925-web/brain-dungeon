@@ -1185,6 +1185,7 @@
       .concat(c.buffs.map(function (b) { return buffName(b); }));
     if (c.enchant) tags.push(GameData.ELEMENTS[c.enchant.elem] + "の剣");   // 魔法剣士（2026-10-20）
     if (c.guts > 0) tags.push("不屈");
+    if (c.phoenix) tags.push("不死鳥の加護");   // 召喚士のフェニックス（2026-12-01）
     if (A.hidden > 0) tags.push("かくれている");
     if (tags.length) Render.text(tags.join(" "), 8, 29, { size: 6, color: "#ffe7a0" });
 
