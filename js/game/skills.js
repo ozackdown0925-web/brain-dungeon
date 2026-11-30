@@ -921,7 +921,7 @@ var Combat = (function () {
     a.busy = Math.max(a.busy, SUMMON.stand * k);
     var fx = a.face.x, fy = a.face.y;
     var sx = a.x - fx * 20 + (Math.abs(fy) > 0.5 ? 18 : 0), sy = a.y - fy * 14;   // 仲間の少し後ろ（たてを向いているときは横）
-    var s = { kind: f.boss, x: sx, y: sy, t: 0, max: SUMMON.stay + (f.boss === "elf_boss" ? ELF_ORB.gather + ELF_ORB.orbit + ELF_ORB.n * ELF_ORB.gap : 0), face: { x: fx >= 0 ? 1 : -1, y: 0 } };
+    var s = { kind: f.boss, x: sx, y: sy, t: 0, max: SUMMON.stay + (f.boss === "garuda_gj" ? GTHUNDER.n * GTHUNDER.every : 0) + (f.boss === "elf_boss" ? ELF_ORB.gather + ELF_ORB.orbit + ELF_ORB.n * ELF_ORB.gap : 0), face: { x: fx >= 0 ? 1 : -1, y: 0 } };
     if (f.boss === "elf_boss") {
       s.orbN = ELF_ORB.n; s.slots = []; for (var o = 0; o < ELF_ORB.n; o++) s.slots.push(o); s.ang = Math.random() * Math.PI * 2;
       s.c = c; s.touch = { stat: f.stat, mult: f.touch, elem: f.elem, push: 3 }; s.hitT = [];
@@ -936,6 +936,7 @@ var Combat = (function () {
       else if (f.boss === "roc_boss") summonTornado(c, spec, a);
       else if (f.boss === "icefang_boss") summonIcicles(c, spec, a);
       else if (f.boss === "cerberus_gj") summonHellBreath(c, spec, a, s);
+      else if (f.boss === "garuda_gj") summonThunder(c, spec, a, s);
       else if (f.boss === "elf_boss") {
         for (var n = 0; n < ELF_ORB.n; n++) later(ELF_ORB.gather + ELF_ORB.orbit + n * ELF_ORB.gap, (function (k) { return function () { summonOrbShot(c, spec, s, k); }; })(n));
       }
@@ -1126,6 +1127,34 @@ var Combat = (function () {
         Sound.play("skill");
       });
     })(v);
+  }
+  // 召喚士の幻獣ガルーダ（2026-11-30）：近くの敵に、黒い雷を次々に落とす（every 秒おきに n 回。近い敵から順にねらい、1体に当たるのは max 回まで）
+  var GTHUNDER = { n: 8, every: 0.18, warn: 0.3, r: 20, max: 2, reach: 260 };
+  function summonThunder(c, spec, a, s) {
+    var count = [];   // [敵, 当たった回数]
+    function hits(e) { for (var i = 0; i < count.length; i++) if (count[i][0] === e) return count[i]; var r = [e, 0]; count.push(r); return r; }
+    s.frame = "down";
+    for (var k = 0; k < GTHUNDER.n; k++) (function (k2) {
+      later(k2 * GTHUNDER.every, function () {
+        var list = Enemies.hostile().filter(function (e) {
+          var dx = e.x - a.x, dy = e.y - a.y;
+          return dx * dx + dy * dy < GTHUNDER.reach * GTHUNDER.reach && hits(e)[1] < GTHUNDER.max;
+        }).sort(function (p, q) { return hits(p)[1] - hits(q)[1] || ((p.x - a.x) * (p.x - a.x) + (p.y - a.y) * (p.y - a.y)) - ((q.x - a.x) * (q.x - a.x) + (q.y - a.y) * (q.y - a.y)); });
+        var t = list[0], x = t ? t.x : a.x + a.face.x * 60 + (Math.random() - 0.5) * 40, y = t ? t.y : a.y + a.face.y * 60 + (Math.random() - 0.5) * 30;
+        if (t) hits(t)[1] += 0.001;   // 同じ瞬間に2本が同じ敵へ行かないように（当たるまでの予約）
+        var h = { kind: "circle", look: "bolt", x: x, y: y, r: GTHUNDER.r, warn: GTHUNDER.warn, erupt: 0.3, track: t || null };
+        h.ally = function (hz) {
+          Sound.play("hit");
+          Enemies.hostile().forEach(function (e) {
+            var dx = e.x - hz.x, dy = e.y - hz.y, rec = hits(e);
+            if (Math.floor(rec[1]) >= GTHUNDER.max) return;
+            if (dx * dx + dy * dy < (hz.r + e.r) * (hz.r + e.r)) { rec[1] = Math.floor(rec[1]) + 1; hitEnemy(e, c, spec, hz.x, hz.y); }
+          });
+        };
+        Bosses.addAlly(h);
+        s.face = { x: x >= s.x ? 1 : -1, y: 0 };
+      });
+    })(k);
   }
   function summonPillars(c, spec, a) {
     var list = Enemies.hostile().slice().sort(function (p, q) {

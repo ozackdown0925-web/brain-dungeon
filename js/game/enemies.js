@@ -308,6 +308,12 @@ var Enemies = (function () {
           hz.push({ kind: "circle", look: "icicle", from: e, x: pp.x + Math.cos(ia) * ir, y: pp.y + Math.sin(ia) * ir * 0.8, r: 22, t: 0, warn: 0.8 + ii * 0.14, erupt: 0.45, hit: false,
                     seed: Math.random() * 100, opts: ii === 0 ? o : { atk: o.atk, mult: o.mult * 0.5, magic: o.magic, status: o.status } });
         }
+      } else if (f.boss === "garuda_gj") {   // 召喚士のガルーダ：こちらのまわりに、黒い雷を順に落とす（2026-11-30）
+        for (var gi = 0; gi < 5; gi++) {
+          var ga = Math.random() * Math.PI * 2, gr = gi === 0 ? 0 : 24 + Math.random() * 40;
+          hz.push({ kind: "circle", look: "bolt", from: e, x: pp.x + Math.cos(ga) * gr, y: pp.y + Math.sin(ga) * gr * 0.8, r: 20, t: 0, warn: 0.7 + gi * 0.18, erupt: 0.3, hit: false,
+                    seed: Math.random() * 100, opts: { atk: o.atk, mult: o.mult * 0.5, magic: o.magic } });
+        }
       } else if (f.boss === "cerberus_gj") {   // 召喚士のケルベロス：まんなかの1発がこちらをねらい、その上下に1発ずつ。これを3回（2026-11-22）
         for (var cv = 0; cv < 3; cv++) (function (k2) {
           rivalLater.push({ t: k2 * 0.45, fn: function (p2) {
@@ -1213,6 +1219,17 @@ var Enemies = (function () {
       }
       if (a.opts && a.opts.skillShot) {   // 闘技場の相手のスキルの玉（呼び出しなど）：スキルの色に光る
         Combat.glowDot(ctx, x, y, a.opts.size + 4, "#ffffff", a.opts.color, 0.9);
+        return;
+      }
+      if (a.opts && a.opts.feather) {   // ガルーダの黒い羽根の矢（2026-11-30）：進む向きに長い黒むらさきの羽根、先が赤い
+        var fl = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1, fux = a.vx / fl, fuy = a.vy / fl, fnx = -fuy, fny = fux;
+        Render.rect(Math.round(x) - 3, Math.round(y) + 10, 6, 2, "rgba(0,0,0,0.25)");
+        ctx.fillStyle = "#140a1c";
+        ctx.beginPath(); ctx.moveTo(x + fux * 5, y + fuy * 5); ctx.lineTo(x - fux * 4 + fnx * 3, y - fuy * 4 + fny * 3); ctx.lineTo(x - fux * 10, y - fuy * 10); ctx.lineTo(x - fux * 4 - fnx * 3, y - fuy * 4 - fny * 3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#6a3482";
+        ctx.beginPath(); ctx.moveTo(x + fux * 3, y + fuy * 3); ctx.lineTo(x - fux * 4 + fnx * 2, y - fuy * 4 + fny * 2); ctx.lineTo(x - fux * 8, y - fuy * 8); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#e0d0f0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + fux * 4, y + fuy * 4); ctx.lineTo(x - fux * 11, y - fuy * 11); ctx.stroke();
+        Render.rect(Math.round(x + fux * 5) - 1, Math.round(y + fuy * 5) - 1, 2, 2, "#ff3a2a");
         return;
       }
       if (a.opts && a.opts.wind) {   // 風の精の風の刃：進む向きに対して横に開いた、白と緑の三日月

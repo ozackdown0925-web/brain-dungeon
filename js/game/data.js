@@ -505,7 +505,8 @@ var GameData = (function () {
     // 幻獣を呼ぶ（2026-11-22 から1体ずつ）：魔物使いの呼び出しと同じ形（ため・その幻獣を祠でたおしていると覚える）。魔物使いより一段強く、MP も多い
     { id: "sm.cerberus", job: "summoner", star: 2, name: "よびだし：ケルベロス", desc: "ためてから、幻獣ケルベロスを呼ぶ。特大の火球を、まんなかの1発が近くの敵をねらい、その上下に1発ずつ。これを3回撃つ。火球は敵をつらぬく（1回の3発で1体に当たるのは1回だけ。火）。ケルベロスの祠でケルベロスをたおしていると覚える。", short: "ケルベロス", boss: "cerberus_gj", cond: { line: "summoner" }, mp: 50, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "cerberus_gj", stat: "best", color: "#ffa030", mult: 4.2, elem: "fire" }] },
-    { id: "sm.garuda", job: "summoner", star: 3, name: "ガルーダ", desc: "幻獣ガルーダを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ガルーダ", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
+    { id: "sm.garuda", job: "summoner", star: 3, name: "よびだし：ガルーダ", desc: "ためてから、幻獣ガルーダを呼ぶ。近くの敵に、黒い雷を次々に落とす（8回。1体に当たるのは2回まで。闇）。ガルーダの祠でガルーダをたおしていると覚える。", short: "ガルーダ", boss: "garuda_gj", cond: { line: "summoner" }, mp: 55, ct: 60,
+      fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "garuda_gj", stat: "best", color: "#b47aff", mult: 2.3, elem: "dark" }] },
     { id: "sm.levia", job: "summoner", star: 4, name: "リヴァイアサン", desc: "幻獣リヴァイアサンを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "リヴァイア", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
     { id: "sm.phoenix", job: "summoner", star: 5, name: "フェニックス", desc: "幻獣フェニックスを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "フェニックス", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
     { id: "sm.jormun", job: "summoner", star: 6, name: "ヨルムンガンド", desc: "幻獣ヨルムンガンドを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ヨルムン", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
@@ -1128,6 +1129,23 @@ var GameData = (function () {
   //   地獄の炎（hellEvery 秒ごと）：ほえると、床のあちこち（2組）が順に光って火柱が立つ。1組目が終わると2組目。光っていない場所へ動けばよけられる。
   //     終わると、つかれて少し動かない（すきあり）。HP 半分から3組。
   //   水が弱点、火は効かない。
+  // ガルーダ（召喚士の幻獣・2体目。2026-11-30 保護者：大怪鳥を悪い感じにして）：黒い羽・角・赤い目の大怪鳥。いつも少し浮いている。
+  //   かぎづめ：近くにいると、ひっかく。
+  //   黒い羽根の矢（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ羽根を扇に飛ばす（HP 半分から7本）。
+  //   雷の急降下（gdiveEvery 秒ごと）：大怪鳥と同じく赤い線で予告して突っこむ。通ったあとに、少しおくれて黒い雷が順に落ちる（boltWarn 秒の輪）。
+  //   大技「暴風」（galeEvery 秒ごと）：部屋の上へ飛び、galeTime 秒のあいだ、上から下へ強い風（galePush ドット/秒でプレイヤーを下へ押す）。
+  //     風の中で、上から羽根の矢がふってくる。部屋の下のはしには黒い雷の帯（ふれると 0.6 秒ごとにダメージ）。
+  //     石柱のすぐ下（風上に柱がある）にいると、風も羽根もとどかない（柱のかげでしのぐ）。終わると下りてきて、少しつかれる（すきあり）。
+  //   光が弱点、闇は効かない。
+  ENEMIES.garuda_gj = {
+    name: "ガルーダ", kind: "garuda_gj", boss: true, genju: true, fly: true, hp: 26000, patk: 145, matk: 0, pdef: 13, mdef: 13,
+    res: { light: 1.3, dark: 0 }, speed: 48, r: 16, color: "#2e1a40",
+    clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
+    featherFirst: 2, featherEvery: 3.2, featherEveryHalf: 2.6, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
+    gdiveFirst: 6, gdiveEvery: 8, gdiveEveryHalf: 6.5, diveWarn: 0.8, diveSpeed: 340, diveMult: 1.7, diveMax: 300,
+    boltGap: 34, boltR: 20, boltWarn: 0.45, boltStep: 0.07, boltMult: 1.4,
+    galeFirst: 14, galeEvery: 22, galeEveryHalf: 18, galeTime: 5, galeTimeHalf: 6.5, galePush: 62, galeRain: 0.28, galeRainHalf: 0.2, galeBand: 40, galeBandMult: 0.9, tired: 2.5
+  };
   ENEMIES.cerberus_gj = {
     name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 24000, patk: 140, matk: 0, pdef: 13, mdef: 12,
     res: { water: 1.3, fire: 0 }, speed: 34, speedHalf: 40, r: 18, color: "#3a3250",
@@ -1467,6 +1485,17 @@ var GameData = (function () {
         1: { enemy: "cerberus_gj", title: "地獄の番犬をしずめし者", room: "shrine",
              before: ["祠の奥の広間に、黒い大きな犬がねそべっている。", "3つの首が、いっせいにこちらを向いた！", "ケルベロスが、炎をまとって立ち上がった！"],
              after: ["ケルベロスは、しずかに頭を下げた。", "3つの首が、こちらを主とみとめたように見つめている……。"] }
+      }
+    },
+    // ガルーダの祠（2体目。2026-11-30）：魔王城8階の主をたおすと開く。広間は柱の多い「嵐の広間」（暴風を柱のかげでしのぐ）
+    gj_garuda: {
+      id: "gj_garuda", shrine: true, genju: "garuda_gj", castle: 8, tagline: "黒い嵐の鳥がねむる祠。", intro: ["風の音がやまない、高い石の祠。", "ここには、黒い羽の大きな鳥がすんでいるという。"],
+      region: "noctgard", name: "ガルーダの祠", short: "ガルーダ", floors: 1, needs: null, depthBase: 116, theme: "temple", tier: 4,
+      foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
+      bosses: {
+        1: { enemy: "garuda_gj", title: "黒き嵐をしずめし者", room: "gale",
+             before: ["広間の天井から、黒い羽がまいおちてくる。", "赤い目が、上からこちらを見下ろしている！", "ガルーダが、つばさを大きく広げた！"],
+             after: ["ガルーダは、ゆっくりとつばさをたたんだ。", "黒い羽が1まい、手もとにまいおりた……。"] }
       }
     }
   };

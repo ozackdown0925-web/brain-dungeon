@@ -37,7 +37,8 @@ var Bosses = (function () {
              jet: d.jetFirst || 0, wave: d.waveFirst || 0,
              stomp: d.stompEvery ? 5 : 0, ball: d.ballFirst || 0, flame: d.flameFirst || 0,
              fbreath: d.fbreathFirst || 0, erupt: d.eruptFirst || 0, soar: d.soarFirst || 0,
-             tbreath: d.tbreathFirst || 0, hell: d.hellFirst || 0 };
+             tbreath: d.tbreathFirst || 0, hell: d.hellFirst || 0,
+             feather: d.featherFirst || 0, gdive: d.gdiveFirst || 0, gale: d.galeFirst || 0 };
   }
 
   // 眠り・しびれで大技が止まったとき
@@ -69,6 +70,7 @@ var Bosses = (function () {
       if (e.state === "fbreathWarn") { e.state = "recover"; e.t = 0.4; }
       for (var fj = hazards.length - 1; fj >= 0; fj--) if (hazards[fj].from === e && hazards[fj].kind === "cone" && hazards[fj].t < hazards[fj].warn) hazards.splice(fj, 1);
     }
+    if (e.def.kind === "garuda_gj" && (e.state === "windup" || e.state === "flap")) { e.state = "recover"; e.t = 0.4; }   // ガルーダ：かぎづめ・羽ばたきの構えなら、やめる
     if (e.def.kind === "cerberus_gj" && (e.state === "tbreathWarn" || e.state === "hellHowl" || e.state === "bite")) {   // ケルベロス：火球をためている・ほえている・かみついている途中なら、やめる
       e.state = "recover"; e.t = 0.4;
     }
@@ -88,7 +90,7 @@ var Bosses = (function () {
     var ux = dx / dist, uy = dy / dist, gap = dist - e.r - p.r;
     var d = e.def;
     e.cd = Math.max(0, e.cd - dt);
-    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
+    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "gale"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
     if (d.kind === "wolf_boss") wolf(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "icefang_boss") iceFang(e, dt, room, p, hurt, api, ux, uy, gap, dist);   // 氷牙獣は大オオカミがもと
     else if (d.kind === "frog_boss") frogBoss(e, dt, room, p, hurt, api, ux, uy, gap, dist);
@@ -106,6 +108,7 @@ var Bosses = (function () {
     else if (d.kind === "raff_boss") raff(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "roc_boss") roc(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "cerberus_gj") cerberus(e, dt, room, p, hurt, api, ux, uy, gap, dist);
+    else if (d.kind === "garuda_gj") garuda(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else tree(e, dt, room, p, hurt, api, ux, uy, gap, dist);
   }
 
@@ -1718,6 +1721,132 @@ var Bosses = (function () {
     for (var k = 0; k < n; k++) api.addArrow(e, a0 + (k - (n - 1) / 2) * d.bladeSpread, d.bladeSpeed, { wind: true, mult: d.bladeMult, dy: -8, life: 3 });
     e.flapFx = 0.3;
   }
+  // ---------- ガルーダ（召喚士の幻獣・2体目。2026-11-30） ----------
+  // 大怪鳥を悪い感じにした鳥。いつも少し浮いている（e.alt は絵だけ）。羽根の矢・雷の急降下・大技「暴風」。くわしくは data.js の ENEMIES.garuda_gj
+  function garuda(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
+    var d = e.def, half = e.hp <= e.maxHp / 2;
+    e.slashT = Math.max(0, (e.slashT || 0) - dt);
+    e.rw = room.pxW; e.rh = room.pxH;   // 暴風の絵（部屋のはしの雷の帯）に使う
+    var altTo = e.state === "rise" ? 26 : e.state === "swoop" ? 3 : e.state === "gale" ? 18 : e.state === "tired" ? 4 : 10;
+    e.alt = (e.alt === undefined ? 10 : e.alt) + (altTo - (e.alt === undefined ? 10 : e.alt)) * Math.min(1, dt * 6);
+    if (e.state === "windup") {   // かぎづめ
+      e.t -= dt;
+      if (e.t <= 0) {
+        if (!p.down && gap <= d.clawReach + 2) hurt(e, p.x, p.y - 8, { mult: d.clawMult });
+        e.slashT = 0.25; Sound.play("swing");
+        e.state = "recover"; e.t = 0.45; e.cd = half ? d.cooldownHalf : d.cooldown;
+      }
+      return;
+    }
+    if (e.state === "flap") {   // 黒い羽根の矢：羽ばたいて、こちらへ扇に
+      e.face = { x: ux, y: uy };
+      e.t -= dt;
+      if (e.t <= 0) {
+        var n = half ? d.feathersHalf : d.feathers, a0 = Math.atan2(uy, ux);
+        for (var k = 0; k < n; k++) api.addArrow(e, a0 + (k - (n - 1) / 2) * d.featherSpread, d.featherSpeed, { feather: true, mult: d.featherMult, dy: -10, life: 3 });
+        e.flapFx = 0.3; Sound.play("swing");
+        e.state = "recover"; e.t = 0.5;
+      }
+      return;
+    }
+    if (e.state === "rise") {   // 雷の急降下の構え（大怪鳥と同じ。0.3 秒前まで向きを合わせ直す）
+      e.t -= dt;
+      if (e.t > 0.3 && !p.down && e.chargeLine) {
+        e.aim = { x: ux, y: uy }; e.face = { x: ux, y: uy };
+        e.chargeLen = Math.min(d.diveMax, Math.max(dist + 40, 120));
+        e.chargeLine.x2 = e.x + ux * e.chargeLen; e.chargeLine.y2 = e.y + uy * e.chargeLen;
+      }
+      if (e.t <= 0) { e.state = "swoop"; e.travel = 0; e.hitDone = false; e.boltNext = 0; e.boltN = 0; Sound.play("swing"); }
+      return;
+    }
+    if (e.state === "swoop") {   // 突っこみながら、通ったあとに雷の輪を置いていく
+      var step = d.diveSpeed * dt, bx = e.x, by = e.y;
+      room.move(e, e.aim.x * step, e.aim.y * step);
+      var moved = Math.abs(e.x - bx) + Math.abs(e.y - by);
+      e.travel += step;
+      if (e.travel >= e.boltNext) {
+        hazards.push({ kind: "circle", look: "bolt", from: e, x: e.x, y: e.y, r: d.boltR, t: 0, warn: d.boltWarn + e.boltN * d.boltStep, erupt: 0.3, hit: false,
+                       seed: Math.random() * 100, opts: { mult: d.boltMult, magic: true } });
+        e.boltN++; e.boltNext += d.boltGap;
+      }
+      var px = p.x - e.x, py = p.y - e.y;
+      if (!e.hitDone && !p.down && px * px + py * py < (e.r + p.r + 4) * (e.r + p.r + 4)) { e.hitDone = true; hurt(e, p.x, p.y - 8, { mult: d.diveMult, big: true }); }
+      if (moved < step * 0.4 || e.travel >= e.chargeLen) {
+        e.state = "recover"; e.t = 0.9; addDust(e.x, e.y + 6); shake(1, 0.15);
+        removeLines(e);
+      }
+      return;
+    }
+    if (e.state === "galeUp" || e.state === "galeDown") {   // 暴風の前後：部屋の上のまんなかへ飛ぶ・もどる（壁は気にせず、まっすぐ）
+      var gx = e.goal.x - e.x, gy = e.goal.y - e.y, gl = Math.sqrt(gx * gx + gy * gy);
+      var sp = 160 * dt;
+      if (gl <= sp) {
+        e.x = e.goal.x; e.y = e.goal.y;
+        if (e.state === "galeUp") {
+          e.state = "gale"; e.t = half ? d.galeTimeHalf : d.galeTime; e.rainT = 0.6; e.bandT = 0;
+          Battle.pop(e.x, e.y - 40, "暴風！ 柱のかげへ！", "#ef5b5b", 10); shake(1, 0.3);
+        } else { e.state = "tired"; e.t = d.tired; }
+      } else { e.x += gx / gl * sp; e.y += gy / gl * sp; }
+      return;
+    }
+    if (e.state === "gale") {   // 暴風：上から外へ強い風。柱のかげなら風も羽根もとどかない
+      e.face = { x: 0, y: 1 };
+      e.t -= dt; e.rainT -= dt; e.bandT -= dt;
+      e.galeFx = (e.galeFx || 0) + dt;
+      if (!p.down) {
+        var wx = p.x - e.x, wy = p.y - e.y, wl = Math.sqrt(wx * wx + wy * wy) || 1;
+        p.sheltered = galeShelter(room, p, e);
+        if (!p.sheltered) room.move(p, wx / wl * d.galePush * dt, wy / wl * d.galePush * dt);
+        // 部屋のはし（下・左右）の黒い雷の帯：ふれると 0.6 秒ごとにダメージ
+        if (inGaleBand(room, p, d) && e.bandT <= 0) { hurt(e, p.x, p.y - 8, { mult: d.galeBandMult, magic: true }); e.bandT = 0.6; }
+      }
+      if (e.rainT <= 0) {   // 羽根の矢が、ガルーダから下の方へばらばらに
+        var ra = Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+        if (Math.random() < 0.35 && !p.down) ra = Math.atan2(p.y - e.y, p.x - e.x) + (Math.random() - 0.5) * 0.2;   // ときどき、こちらをねらう
+        api.addArrow(e, ra, d.featherSpeed, { feather: true, mult: d.featherMult, dy: -10, life: 3.5 });
+        e.rainT = half ? d.galeRainHalf : d.galeRain;
+      }
+      if (e.t <= 0) {
+        e.state = "galeDown"; p.sheltered = false;
+        e.goal = { x: Math.max(80, Math.min(room.pxW - 80, p.x)), y: Math.max(90, Math.min(room.pxH - 90, p.y - 60)) };
+      }
+      return;
+    }
+    if (e.state === "tired" || e.state === "recover") { e.t -= dt; if (e.t <= 0) { e.state = "chase"; } return; }
+    if (p.down) return;
+    if (e.ai.gale <= 0) {
+      e.ai.gale = half ? d.galeEveryHalf : d.galeEvery;
+      e.ai.gdive = Math.max(e.ai.gdive, 4);
+      e.state = "galeUp"; e.goal = { x: room.pxW / 2, y: 4 * TILE };
+      Battle.pop(e.x, e.y - 40, "ガルーダが舞い上がった！", "#ffd24a", 9);
+      return;
+    }
+    if (e.ai.gdive <= 0) {
+      e.ai.gdive = (half ? d.gdiveEveryHalf : d.gdiveEvery) + Math.random() * 1.5;
+      e.aim = { x: ux, y: uy }; e.face = { x: ux, y: uy };
+      e.chargeLen = Math.min(d.diveMax, Math.max(dist + 40, 120));
+      e.chargeLine = { kind: "line", from: e, x1: e.x, y1: e.y, x2: e.x + ux * e.chargeLen, y2: e.y + uy * e.chargeLen, w: e.r * 2 + 2, t: 0, warn: d.diveWarn };
+      hazards.push(e.chargeLine);
+      e.state = "rise"; e.t = d.diveWarn;
+      Battle.pop(e.x, e.y - 40, "雷の急降下！", "#ef5b5b", 9);
+      return;
+    }
+    e.face = { x: ux, y: uy };
+    if (e.cd <= 0 && gap <= d.clawReach) { e.state = "windup"; e.t = d.windup; return; }
+    if (e.ai.feather <= 0 && gap > 40) { e.ai.feather = half ? d.featherEveryHalf : d.featherEvery; e.state = "flap"; e.t = 0.45; return; }
+    if (gap > d.clawReach - 4 && !e.status.para) room.move(e, ux * d.speed * dt, uy * d.speed * dt);
+  }
+  // 柱のかげか：プレイヤーからガルーダの方へ 10〜70 ドットのあいだに石柱がある
+  function galeShelter(room, p, e) {
+    var dx = e.x - p.x, dy = e.y - p.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
+    for (var s = 10; s <= Math.min(70, l - 10); s += 4) {
+      if (room.tile(Math.floor((p.x + dx / l * s) / TILE), Math.floor((p.y - 4 + dy / l * s) / TILE)) === "I") return true;
+    }
+    return false;
+  }
+  function inGaleBand(room, p, d) {
+    return p.y > room.pxH - TILE - d.galeBand || p.x < TILE + d.galeBand * 0.6 || p.x > room.pxW - TILE - d.galeBand * 0.6;
+  }
   // 竜巻：1つめはプレイヤーの近く、ほかは部屋のどこか（床の上）
   function addTornado(boss, room, p, k) {
     var d = boss.def, x = p.x, y = p.y;
@@ -2451,6 +2580,7 @@ var Bosses = (function () {
         }
         if (h.look === "flamering") shake(2, 0.15);
         if (h.look === "quake") shake(1, 0.06);
+        if (h.look === "bolt") { shake(1, 0.08); Sound.play("hit"); }
         if (h.look === "icicle") {   // つららがささる：ずしん。大きな氷のかけらが飛びちる
           shake(2, 0.12);
           for (var ic = 0; ic < 12; ic++) {
@@ -2581,6 +2711,7 @@ var Bosses = (function () {
     if (h.look === "leap") { drawLeapMark(ctx, h, x, y, glow); return; }
     if (h.look === "spike") { drawSpike(ctx, h, x, y, glow); return; }
     if (h.look === "icicle") { drawIcicleDrop(ctx, h, x, y, glow); return; }
+    if (h.look === "bolt") { drawBolt(ctx, h, x, y, glow); return; }
     if (h.t < h.warn) {
       ctx.fillStyle = c(0.10 + 0.25 * k + 0.05 * Math.sin(glow * 16));
       ctx.beginPath(); if (ctx.ellipse) ctx.ellipse(x, y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); else ctx.arc(x, y, h.r, 0, Math.PI * 2); ctx.fill();
@@ -2994,6 +3125,30 @@ var Bosses = (function () {
     });
   }
   // 大遠ぼえのつらら：予告は地面の影（だんだん濃く）と、上から落ちてくるつらら。本番は、くだけて氷のかけらが飛びちる
+  // ガルーダの黒い雷（2026-11-30）：予告はむらさきの輪（ちぢむ輪が0になると落ちる。最後は赤）。落ちると、空からぎざぎざの雷
+  function drawBolt(ctx, h, x, y, glow) {
+    if (h.t < h.warn) {
+      var k = Math.min(1, h.t / h.warn), last = h.warn - h.t < 0.15;
+      ctx.fillStyle = "rgba(120,60,200," + (0.10 + 0.25 * k).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = last ? "rgba(255,70,60,0.9)" : "rgba(190,140,255," + (0.5 + 0.4 * k).toFixed(2) + ")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
+      var rr = h.r * (1 - k) + 2;
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
+      return;
+    }
+    var q = (h.t - h.warn) / h.erupt, fade = Math.max(0, 1 - q);
+    ctx.fillStyle = "rgba(200,160,255," + (0.45 * fade).toFixed(2) + ")";
+    ctx.beginPath(); ctx.ellipse(x, y, h.r * (1 + q * 0.4), h.r * 0.7 * (1 + q * 0.4), 0, 0, Math.PI * 2); ctx.fill();
+    var pts = [], yy = y - 200, xx = x, sd = h.seed;
+    while (yy < y) { pts.push([xx, yy]); yy += 14 + (sd * 7 % 6); sd += 1.37; xx = x + Math.sin(sd * 3.1) * 9 * (1 - (yy - (y - 200)) / 260); }
+    pts.push([x, y]);
+    [[6, "rgba(90,30,160," + (0.6 * fade).toFixed(2) + ")"], [3, "rgba(190,130,255," + (0.9 * fade).toFixed(2) + ")"], [1, "rgba(255,255,255," + fade.toFixed(2) + ")"]].forEach(function (L) {
+      ctx.strokeStyle = L[1]; ctx.lineWidth = L[0]; ctx.beginPath();
+      pts.forEach(function (pt, i) { if (i) ctx.lineTo(pt[0], pt[1]); else ctx.moveTo(pt[0], pt[1]); });
+      ctx.stroke();
+    });
+  }
   function drawIcicleDrop(ctx, h, x, y, glow) {
     var img = icicleImg();
     if (h.t < h.warn) {
@@ -3556,6 +3711,51 @@ var Bosses = (function () {
         for (var cl = -1; cl <= 1; cl++) { ctx.beginPath(); ctx.moveTo(fx3 - 7 + cl * 3, fy3 - 7); ctx.lineTo(fx3 + 7 + cl * 3, fy3 + 7); ctx.stroke(); }
       }
       if (e.state === "windup" || e.state === "rise") Render.text("！", x, y - alt - 34, { size: 11, align: "center", bold: true, color: e.state === "windup" ? "#ffd24a" : "#ef5b5b" });
+    } else if (d.kind === "garuda_gj") {
+      // ガルーダ（大怪鳥と同じ形・72×50。2026-11-30）：絵は e.alt だけ上に描く
+      var galt = Math.round(e.alt || 10) + Math.round(Math.sin(glow * 4) * 2);
+      if (e.state === "gale" && e.rw) {   // 暴風：部屋のはし（下・左右）に黒い雷の帯、ガルーダから外へ風の線
+        var ox = x - e.x, oy = y - e.y, bd = d.galeBand, fl = 0.35 + 0.25 * Math.abs(Math.sin(glow * 23));
+        ctx.fillStyle = "rgba(110,50,190," + (fl * 0.6).toFixed(2) + ")";
+        ctx.fillRect(ox + TILE, oy + e.rh - TILE - bd, e.rw - TILE * 2, bd);
+        ctx.fillRect(ox + TILE, oy + TILE, bd * 0.6, e.rh - TILE * 2 - bd);
+        ctx.fillRect(ox + e.rw - TILE - bd * 0.6, oy + TILE, bd * 0.6, e.rh - TILE * 2 - bd);
+        ctx.strokeStyle = "rgba(220,190,255," + fl.toFixed(2) + ")"; ctx.lineWidth = 1;
+        for (var gb = 0; gb < 14; gb++) {   // 帯の中を走る小さな雷
+          var bx0 = ox + TILE + ((gb * 53 + Math.floor(glow * 12) * 17) % (e.rw - TILE * 2)), by0 = oy + e.rh - TILE - bd + 4;
+          ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx0 + 5, by0 + bd * 0.4); ctx.lineTo(bx0 - 3, by0 + bd * 0.6); ctx.lineTo(bx0 + 3, by0 + bd - 4); ctx.stroke();
+        }
+        ctx.lineWidth = 2;
+        for (var ws = 0; ws < 40; ws++) {   // 風の線（ガルーダから外へ流れる）
+          var wa = Math.PI / 2 + ((ws * 0.618) % 1 - 0.5) * 2.8, wk = (glow * 1.1 + ws * 0.071) % 1, wr0 = 24 + wk * 380;
+          var wx0 = x + Math.cos(wa) * wr0, wy0 = y - galt + Math.sin(wa) * wr0;
+          ctx.strokeStyle = "rgba(235,225,255," + (0.6 * (1 - wk)).toFixed(2) + ")";
+          ctx.beginPath(); ctx.moveTo(wx0, wy0); ctx.lineTo(wx0 + Math.cos(wa) * 22, wy0 + Math.sin(wa) * 22); ctx.stroke();
+        }
+        ctx.lineWidth = 1;
+      }
+      Render.rect(x - 13, y + 6, 26, 5, "rgba(0,0,0,0.3)");
+      if (e.state === "windup") {
+        var gk = 1 - Math.max(0, e.t) / d.windup;
+        ctx.strokeStyle = "rgba(255,210,74," + (0.3 + 0.5 * gk).toFixed(2) + ")"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(x, y + 4, d.clawReach + e.r, (d.clawReach + e.r) * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      var gfr = e.state === "swoop" ? "dive" : (e.state === "rise" || e.state === "flap" || e.flapFx > 0 || Math.floor(glow * (e.state === "gale" || e.state === "galeUp" || e.state === "galeDown" ? 9 : 5)) % 2) ? "down" : "up";
+      if (e.flapFx > 0) e.flapFx -= 1 / 60;
+      var gtk = e.state === "tired" ? Math.round(Math.sin(glow * 20)) : 0;
+      Monsters.drawBoss(ctx, e, x + gtk, y + 12 - galt, gfr);
+      if (e.slashT > 0) {
+        var gks = 1 - e.slashT / 0.25, gfx = x + e.face.x * 18, gfy = y - 4 + e.face.y * 12;
+        ctx.strokeStyle = "rgba(220,180,255," + (1 - gks).toFixed(2) + ")"; ctx.lineWidth = 1;
+        for (var gcl = -1; gcl <= 1; gcl++) { ctx.beginPath(); ctx.moveTo(gfx - 7 + gcl * 3, gfy - 7); ctx.lineTo(gfx + 7 + gcl * 3, gfy + 7); ctx.stroke(); }
+      }
+      if (e.state === "tired") {
+        for (var gs = 0; gs < 3; gs++) {
+          var gta = glow * 4 + gs * 2.1, gsx = Math.round(x + Math.cos(gta) * 14), gsy = Math.round(y - 44 + Math.sin(gta) * 3);
+          Render.rect(gsx, gsy - 1, 1, 3, "#ffe066"); Render.rect(gsx - 1, gsy, 3, 1, "#ffe066");
+        }
+      }
+      if (e.state === "windup" || e.state === "rise") Render.text("！", x, y - galt - 34, { size: 11, align: "center", bold: true, color: e.state === "windup" ? "#ffd24a" : "#ef5b5b" });
     } else if (d.kind === "elf_boss") {
       // ダークエルフ（34×48）：足もとは y＋14。宙返りのときは、とび上がりながら1回転する
       var hop = 0, rot = 0;

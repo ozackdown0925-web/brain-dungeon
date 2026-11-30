@@ -108,7 +108,8 @@ var Loot = (function () {
   var LEGENDS = {
     elder: { slot: "weapon", base: "staff", name: "エルダースタッフ", from: "fdragon_boss", buff: ["matk", "mp"], fx: { mpOnKill: 0.02 }, sp: "敵をたおすとMPが2%回復" },
     // 幻獣がくれる最強の防具（2026-11-22 から。武器と同じく UR 固定・強化なし・魔王城の階で育つ）。名前と効き目は仮（保護者があとで直す）
-    cerb: { slot: "armor", base: "light", name: "番犬の黒毛皮", from: "cerberus_gj", buff: ["pdef", "hp"], fx: { dodge: 0.08 }, sp: "8%の確率で敵の攻撃をよける" }
+    cerb: { slot: "armor", base: "light", name: "番犬の黒毛皮", from: "cerberus_gj", buff: ["pdef", "hp"], fx: { dodge: 0.08 }, sp: "8%の確率で敵の攻撃をよける" },
+    garu: { slot: "armor", base: "magic", name: "嵐の黒羽衣", from: "garuda_gj", buff: ["mdef", "mp"], fx: { darkCut: 0.12 }, sp: "魔法のダメージを12%へらす" }
   };
   var LEGEND_DEPTH = 109;   // 紅蓮の火山 12階の深さ。魔王城の1階ごとに＋1
   function legendGrow(item, floor) {
