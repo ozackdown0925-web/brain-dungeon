@@ -921,7 +921,7 @@ var Combat = (function () {
     a.busy = Math.max(a.busy, SUMMON.stand * k);
     var fx = a.face.x, fy = a.face.y;
     var sx = a.x - fx * 20 + (Math.abs(fy) > 0.5 ? 18 : 0), sy = a.y - fy * 14;   // 仲間の少し後ろ（たてを向いているときは横）
-    var s = { kind: f.boss, x: sx, y: sy, t: 0, max: SUMMON.stay + (f.boss === "garuda_gj" ? GTHUNDER.n * GTHUNDER.every : 0) + (f.boss === "elf_boss" ? ELF_ORB.gather + ELF_ORB.orbit + ELF_ORB.n * ELF_ORB.gap : 0), face: { x: fx >= 0 ? 1 : -1, y: 0 } };
+    var s = { kind: f.boss, x: sx, y: sy, t: 0, max: SUMMON.stay + (f.boss === "garuda_gj" ? GTHUNDER.n * GTHUNDER.every : f.boss === "levia_gj" ? LVORTEX.life : 0) + (f.boss === "elf_boss" ? ELF_ORB.gather + ELF_ORB.orbit + ELF_ORB.n * ELF_ORB.gap : 0), face: { x: fx >= 0 ? 1 : -1, y: 0 } };
     if (f.boss === "elf_boss") {
       s.orbN = ELF_ORB.n; s.slots = []; for (var o = 0; o < ELF_ORB.n; o++) s.slots.push(o); s.ang = Math.random() * Math.PI * 2;
       s.c = c; s.touch = { stat: f.stat, mult: f.touch, elem: f.elem, push: 3 }; s.hitT = [];
@@ -937,6 +937,7 @@ var Combat = (function () {
       else if (f.boss === "icefang_boss") summonIcicles(c, spec, a);
       else if (f.boss === "cerberus_gj") summonHellBreath(c, spec, a, s);
       else if (f.boss === "garuda_gj") summonThunder(c, spec, a, s);
+      else if (f.boss === "levia_gj") summonVortex(c, spec, a, s);
       else if (f.boss === "elf_boss") {
         for (var n = 0; n < ELF_ORB.n; n++) later(ELF_ORB.gather + ELF_ORB.orbit + n * ELF_ORB.gap, (function (k) { return function () { summonOrbShot(c, spec, s, k); }; })(n));
       }
@@ -1127,6 +1128,35 @@ var Combat = (function () {
         Sound.play("skill");
       });
     })(v);
+  }
+  // 召喚士の幻獣リヴァイアサン（2026-12-01）：敵がいちばん集まっているところに大渦。まわりの敵（ボスはのぞく）をまんなかへ引きよせ、1体に tick 秒に1回当たる
+  var LVORTEX = { r: 100, warn: 0.3, life: 2.0, tick: 0.5, pull: 55 };
+  function summonVortex(c, spec, a, s) {
+    var room = hooks.room, foes = Enemies.hostile(), best = null, bestN = -1;
+    foes.forEach(function (t) {
+      var n = 0;
+      foes.forEach(function (e) { var dx = e.x - t.x, dy = e.y - t.y; if (dx * dx + dy * dy < LVORTEX.r * LVORTEX.r) n++; });
+      var td = (t.x - a.x) * (t.x - a.x) + (t.y - a.y) * (t.y - a.y);
+      if (td < 280 * 280 && n > bestN) { bestN = n; best = t; }
+    });
+    var x = best ? best.x : a.x + a.face.x * 60, y = best ? best.y : a.y + a.face.y * 60;
+    s.frame = "roar"; s.face = { x: x >= s.x ? 1 : -1, y: 0 };
+    var last = [];
+    var h = { kind: "vortex", x: x, y: y, r: LVORTEX.r, warn: LVORTEX.warn, life: LVORTEX.life, tick: 0 };
+    h.ally = true;
+    h.allyMove = function (hz, dt) {
+      Enemies.hostile().forEach(function (e) {
+        var dx = hz.x - e.x, dy = hz.y - e.y, dd = Math.sqrt(dx * dx + dy * dy) || 0.001;
+        if (dd > hz.r + e.r) return;
+        if (!e.def.boss && dd > 6) room.move(e, dx / dd * LVORTEX.pull * dt, dy / dd * LVORTEX.pull * dt);
+        for (var m = 0; m < last.length; m++) if (last[m].e === e && hz.t - last[m].at < LVORTEX.tick) return;
+        last = last.filter(function (l) { return l.e !== e; });
+        last.push({ e: e, at: hz.t });
+        Sound.play("hit");
+        hitEnemy(e, c, spec, hz.x, hz.y);
+      });
+    };
+    Bosses.addAlly(h);
   }
   // 召喚士の幻獣ガルーダ（2026-11-30）：近くの敵に、黒い雷を次々に落とす（every 秒おきに n 回。近い敵から順にねらい、1体に当たるのは max 回まで）
   var GTHUNDER = { n: 8, every: 0.18, warn: 0.3, r: 20, max: 2, reach: 260 };

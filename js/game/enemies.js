@@ -308,6 +308,12 @@ var Enemies = (function () {
           hz.push({ kind: "circle", look: "icicle", from: e, x: pp.x + Math.cos(ia) * ir, y: pp.y + Math.sin(ia) * ir * 0.8, r: 22, t: 0, warn: 0.8 + ii * 0.14, erupt: 0.45, hit: false,
                     seed: Math.random() * 100, opts: ii === 0 ? o : { atk: o.atk, mult: o.mult * 0.5, magic: o.magic, status: o.status } });
         }
+      } else if (f.boss === "levia_gj") {   // 召喚士のリヴァイアサン：こちらの足もとに水柱を順に3つ（2026-12-01）
+        for (var li2 = 0; li2 < 3; li2++) {
+          var la = Math.random() * Math.PI * 2, lr = li2 === 0 ? 0 : 20 + Math.random() * 30;
+          hz.push({ kind: "circle", look: "geyser", from: e, x: pp.x + Math.cos(la) * lr, y: pp.y + Math.sin(la) * lr * 0.8, r: 22, t: 0, warn: 0.8 + li2 * 0.3, erupt: 0.45, hit: false,
+                    seed: Math.random() * 100, opts: { atk: o.atk, mult: o.mult * 0.6, magic: o.magic } });
+        }
       } else if (f.boss === "garuda_gj") {   // 召喚士のガルーダ：こちらのまわりに、黒い雷を順に落とす（2026-11-30）
         for (var gi = 0; gi < 5; gi++) {
           var ga = Math.random() * Math.PI * 2, gr = gi === 0 ? 0 : 24 + Math.random() * 40;

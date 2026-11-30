@@ -67,6 +67,8 @@ var WorldMap = (function () {
       // 試すために、ここ（湖の南の古い村あと）に置き、デバッグ用のセーブと全開放の試しのときだけ見せる（shrine。下の isOpen・spots）
       { id: "gj_cerberus", kind: "dungeon", shrine: true, x: 190, y: 134,
         note: "幻獣ケルベロスがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" },
+      { id: "gj_levia", kind: "dungeon", shrine: true, x: 238, y: 134,
+        note: "幻獣リヴァイアサンがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" },
       { id: "gj_garuda", kind: "dungeon", shrine: true, x: 214, y: 120,
         note: "幻獣ガルーダがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" }
     ]
