@@ -314,6 +314,12 @@ var Enemies = (function () {
           hz.push({ kind: "circle", look: "geyser", from: e, x: pp.x + Math.cos(la) * lr, y: pp.y + Math.sin(la) * lr * 0.8, r: 22, t: 0, warn: 0.8 + li2 * 0.3, erupt: 0.45, hit: false,
                     seed: Math.random() * 100, opts: { atk: o.atk, mult: o.mult * 0.6, magic: o.magic } });
         }
+      } else if (f.boss === "phoenix_gj") {   // 召喚士のフェニックス：こちらのまわりに火の玉を順に4つ（2026-12-01）
+        for (var pi2 = 0; pi2 < 4; pi2++) {
+          var pa2 = Math.random() * Math.PI * 2, pr2 = pi2 === 0 ? 0 : 24 + Math.random() * 40, px2 = pp.x + Math.cos(pa2) * pr2, py2 = pp.y + Math.sin(pa2) * pr2 * 0.8;
+          hz.push({ kind: "circle", look: "bomb", from: e, x: px2, y: py2, sx: px2 + 20, sy: py2 - 200, r: 20, t: 0, warn: 0.8 + pi2 * 0.2, erupt: 0.45, hit: false,
+                    seed: Math.random() * 100, opts: { atk: o.atk, mult: o.mult * 0.5, magic: o.magic } });
+        }
       } else if (f.boss === "garuda_gj") {   // 召喚士のガルーダ：こちらのまわりに、黒い雷を順に落とす（2026-11-30）
         for (var gi = 0; gi < 5; gi++) {
           var ga = Math.random() * Math.PI * 2, gr = gi === 0 ? 0 : 24 + Math.random() * 40;
@@ -508,7 +514,7 @@ var Enemies = (function () {
         var dmg = Math.max(1, Math.round(e.maxHp * 0.03));
         e.hp -= dmg;
         Battle.pop(e.x, e.y - 20, String(dmg), GameData.STATUS.poison.color, 9);
-        if (e.hp <= 0 && !e.dead) { e.dead = true; onKill(e); }
+        if (e.hp <= 0 && !e.dead && !Bosses.guardDeath(e)) { e.dead = true; onKill(e); }
       }
       s.poison.t -= dt; if (s.poison.t <= 0) delete s.poison;
     }
@@ -542,7 +548,7 @@ var Enemies = (function () {
     Sound.play("hit");
     var st = opts.status || from.def.onHit;
     if (st && Math.random() < st.chance) addStatus(v, st.type, st.dur);
-    if (v.hp <= 0) { v.dead = true; Sound.play("kill"); killHook(v); }   // 味方がたおした敵のごほうびも、もらえる
+    if (v.hp <= 0 && !Bosses.guardDeath(v)) { v.dead = true; Sound.play("kill"); killHook(v); }   // 味方がたおした敵のごほうびも、もらえる
   }
   // e のねらう相手：ふつうの敵はプレイヤーかチャームした敵のうち近いほう、チャームした敵はいちばん近い敵。いなければ null
   // プレイヤーは、隠れみの術のあいだはねらわれない
@@ -1230,12 +1236,15 @@ var Enemies = (function () {
       if (a.opts && a.opts.feather) {   // ガルーダの黒い羽根の矢（2026-11-30）：進む向きに長い黒むらさきの羽根、先が赤い
         var fl = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1, fux = a.vx / fl, fuy = a.vy / fl, fnx = -fuy, fny = fux;
         Render.rect(Math.round(x) - 3, Math.round(y) + 10, 6, 2, "rgba(0,0,0,0.25)");
-        ctx.fillStyle = "#140a1c";
+        var ffire = a.opts.fire;   // フェニックスの炎の羽（2026-12-01）：赤い羽根に、黄色いすじと火の粉
+        if (ffire) Combat.glowDot(ctx, x - fux * 3, y - fuy * 3, 9, "#ffe070", "#ff6a1f", 0.5);
+        ctx.fillStyle = ffire ? "#a8200c" : "#140a1c";
         ctx.beginPath(); ctx.moveTo(x + fux * 5, y + fuy * 5); ctx.lineTo(x - fux * 4 + fnx * 3, y - fuy * 4 + fny * 3); ctx.lineTo(x - fux * 10, y - fuy * 10); ctx.lineTo(x - fux * 4 - fnx * 3, y - fuy * 4 - fny * 3); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#6a3482";
+        ctx.fillStyle = ffire ? "#ff8a1c" : "#6a3482";
         ctx.beginPath(); ctx.moveTo(x + fux * 3, y + fuy * 3); ctx.lineTo(x - fux * 4 + fnx * 2, y - fuy * 4 + fny * 2); ctx.lineTo(x - fux * 8, y - fuy * 8); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "#e0d0f0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + fux * 4, y + fuy * 4); ctx.lineTo(x - fux * 11, y - fuy * 11); ctx.stroke();
-        Render.rect(Math.round(x + fux * 5) - 1, Math.round(y + fuy * 5) - 1, 2, 2, "#ff3a2a");
+        ctx.strokeStyle = ffire ? "#fff0a0" : "#e0d0f0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + fux * 4, y + fuy * 4); ctx.lineTo(x - fux * 11, y - fuy * 11); ctx.stroke();
+        Render.rect(Math.round(x + fux * 5) - 1, Math.round(y + fuy * 5) - 1, 2, 2, ffire ? "#fff6c0" : "#ff3a2a");
+        if (ffire) Render.rect(Math.round(x - fux * 13 + Math.sin(a.life * 40) * 2), Math.round(y - fuy * 13), 2, 2, "#ffb030");
         return;
       }
       if (a.opts && a.opts.wind) {   // 風の精の風の刃：進む向きに対して横に開いた、白と緑の三日月

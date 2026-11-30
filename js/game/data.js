@@ -509,7 +509,8 @@ var GameData = (function () {
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "garuda_gj", stat: "best", color: "#b47aff", mult: 2.3, elem: "dark" }] },
     { id: "sm.levia", job: "summoner", star: 4, name: "よびだし：リヴァイアサン", desc: "ためてから、幻獣リヴァイアサンを呼ぶ。敵がいちばん集まっているところに大渦を起こし、まわりの敵を引きよせながら、何回もダメージを与える（1体に当たるのは0.5秒に1回。水）。リヴァイアサンの祠でリヴァイアサンをたおしていると覚える。", short: "リヴァイア", boss: "levia_gj", cond: { line: "summoner" }, mp: 60, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "levia_gj", stat: "best", color: "#5aa9ff", mult: 1.2, elem: "water" }] },
-    { id: "sm.phoenix", job: "summoner", star: 5, name: "フェニックス", desc: "幻獣フェニックスを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "フェニックス", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
+    { id: "sm.phoenix", job: "summoner", star: 5, name: "よびだし：フェニックス", desc: "ためてから、幻獣フェニックスを呼ぶ。火の鳥が敵の上を3回横切って焼き（1回ごとに1体に1回。火）、横切るたびに仲間みんなのHPが少し回復する。フェニックスの祠でフェニックスをたおしていると覚える。", short: "フェニックス", boss: "phoenix_gj", cond: { line: "summoner" }, mp: 65, ct: 60,
+      fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "phoenix_gj", stat: "best", color: "#ff8a3d", mult: 2.0, elem: "fire", heal: 0.08 }] },
     { id: "sm.jormun", job: "summoner", star: 6, name: "ヨルムンガンド", desc: "幻獣ヨルムンガンドを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ヨルムン", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
     { id: "sm.gaia",  job: "summoner", star: 7, name: "ガイア", desc: "幻獣ガイアを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ガイア", future: true, cond: { only: "summoner" }, mp: 0, ct: 0, fx: [] }
   ];
@@ -1165,6 +1166,23 @@ var GameData = (function () {
     whirlFirst: 15, whirlEvery: 24, whirlEveryHalf: 19, whirlWarn: 1.2, whirlTime: 6, whirlTimeHalf: 7.5, whirlR: 150, whirlPull: 18, whirlPullIn: 36,
     whirlInner: 0.35, whirlMid: 0.7, whirlInnerMult: 1.4, whirlMidMult: 0.6, whirlGeyser: 1.1, tired: 3
   };
+  // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
+  //   かぎづめ：近くにいると、ひっかく。
+  //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
+  //   火の鳥の突進（pdashEvery 秒ごと）：赤い線で予告して突っこむ。通ったあとに火の道が trailTime 秒のこる（ふむとダメージ）。
+  //   火の雨（frainEvery 秒ごと）：部屋の上へ舞い上がり、frainTime 秒のあいだ、空から火の玉が降る。落ちる場所に赤い輪（半分はプレイヤーのまわり）。落ちたところに少し溶岩がのこる。終わるとつかれる（すきあり）。
+  //   よみがえり（2026-12-01 Claude の案）：HP が0になると、1回だけ燃えるたまごになる（HP は eggHp。動かない）。eggTime 秒のうちにこわせば勝ち。
+  //     こわせないと、HP rebornHp の割合で生き返り、少し速くなる。たまごのあいだ、まわりに火の粉が落ちる。
+  //   水が弱点、火は効かない。
+  ENEMIES.phoenix_gj = {
+    name: "フェニックス", kind: "phoenix_gj", boss: true, genju: true, fly: true, hp: 24000, patk: 150, matk: 0, pdef: 13, mdef: 14,
+    res: { water: 1.3, fire: 0 }, speed: 50, r: 16, color: "#e04a10",
+    clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
+    featherFirst: 2, featherEvery: 3.4, featherEveryHalf: 2.8, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
+    pdashFirst: 5, pdashEvery: 8, pdashEveryHalf: 6.5, pdashWarn: 0.8, pdashSpeed: 340, pdashMult: 1.6, pdashMax: 320, trailTime: 3, trailR: 14, trailMult: 0.5, trailGap: 18,
+    frainFirst: 12, frainEvery: 20, frainEveryHalf: 16, frainTime: 5, frainTimeHalf: 6.5, frainGap: 0.3, frainGapHalf: 0.22, frainR: 20, frainWarn: 0.9, frainMult: 1.3, tired: 2.5, poolTime: 2, poolMult: 0.35,
+    eggHp: 0.12, eggTime: 10, rebornHp: 0.5, eggEmber: 0.8, eggEmberR: 18, eggEmberMult: 0.9, rebornSpeed: 1.15
+  };
   ENEMIES.cerberus_gj = {
     name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 24000, patk: 140, matk: 0, pdef: 13, mdef: 12,
     res: { water: 1.3, fire: 0 }, speed: 34, speedHalf: 40, r: 18, color: "#3a3250",
@@ -1507,6 +1525,17 @@ var GameData = (function () {
       }
     },
     // リヴァイアサンの祠（3体目。2026-12-01）：魔王城12階の主をたおすと開く。広間は柱の少ない「幻獣の広間」（大渦から歩いてにげる）
+    // フェニックスの祠（4体目。2026-12-01）：魔王城16階の主をたおすと開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）
+    gj_phoenix: {
+      id: "gj_phoenix", shrine: true, genju: "phoenix_gj", castle: 16, tagline: "炎の鳥がねむる祠。", intro: ["床の石があたたかい、赤い祠。", "ここには、何度でもよみがえる火の鳥がいるという。"],
+      region: "noctgard", name: "フェニックスの祠", short: "フェニックス", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
+      foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
+      bosses: {
+        1: { enemy: "phoenix_gj", title: "不死の炎をしずめし者", room: "shrine",
+             before: ["広間のまんなかで、小さな火がゆれている。", "火はみるみる大きくなり、つばさの形になった！", "フェニックスが、炎をまとって舞い上がった！"],
+             after: ["フェニックスの炎が、しずかに消えていった。", "あとに、まだあたたかい赤い羽が1まい、のこっている……。"] }
+      }
+    },
     gj_levia: {
       id: "gj_levia", shrine: true, genju: "levia_gj", castle: 12, tagline: "深い海の竜がねむる祠。", intro: ["床に海の水がしみ出している、古い祠。", "ここには、海をすべる大きな竜がいるという。"],
       region: "noctgard", name: "リヴァイアサンの祠", short: "リヴァイアサン", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,

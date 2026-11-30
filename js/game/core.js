@@ -305,6 +305,7 @@
       var kindName = Loot.LEGENDS[key].slot === "armor" ? "防具" : (GameData.WEAPONS[Loot.LEGENDS[key].base] || { name: "武器" }).name;   // 幻獣は最強の防具（2026-11-22）
       legendLine = ["", "最強の" + kindName + "「" + lg.name + "」を手に入れた！（" + Loot.LEGENDS[key].sp + "）", "（魔王城の深い階へ行くほど強くなる。鍛冶屋では強くできない）"];
     });
+    if (e.type === "phoenix_gj" && !trial.tryMode) legendLine = legendLine.concat(["", "大事なもの「不死鳥の羽」を手に入れた！", "（冒険で1回だけ、たおれた仲間が HP 全回復で起き上がる。装備しなくても効く）"]);   // 2026-12-01
     var after = dg.bossInfo.after.concat(legendLine, ["", "称号「" + dg.bossInfo.title + "」を手に入れた！", "宝箱を開けて、出口へ進もう。"]);
     showStory(GameData.ENEMIES[e.type].name + "をたおした！", after, "つづける", null);
     snapshot();

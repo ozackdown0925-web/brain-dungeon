@@ -234,6 +234,8 @@ var GameState = (function () {
     var b = game && game.book && game.book.monsters[type];
     return !!(b && b.kills > 0);
   }
+  // 大事なもの「不死鳥の羽」（2026-12-01）：フェニックスをたおしたことがあれば持っている。全開放の試しのときも持っていることにする
+  function hasFeather() { return sandbox || beatBoss("phoenix_gj"); }
   function learnSkills(h) {
     var got = [], st = stars(h);
     GameData.SKILLS.forEach(function (sk) {
@@ -1164,6 +1166,7 @@ var GameState = (function () {
   }
 
   return {
+    hasFeather: hasFeather,
     STAR_NEED: STAR_NEED, STAR_NEED_UPPER: STAR_NEED_UPPER, STAR_NEED_TOP: STAR_NEED_TOP, MAX_STAR: MAX_STAR, MAX_LEVEL: MAX_LEVEL,
     trainingLeft: trainingLeft, addTraining: addTraining, TRAIN_SEC_PER_DAY: TRAIN_SEC_PER_DAY,
     arena: arena, arenaToday: arenaToday, arenaLeft: arenaLeft, arenaPass: arenaPass, arenaPassCount: arenaPassCount, setArenaPass: setArenaPass, ARENA_PASS_STEPS: ARENA_PASS_STEPS, ARENA_PER_DAY: ARENA_PER_DAY, recordArena: recordArena,
