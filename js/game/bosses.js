@@ -3289,15 +3289,20 @@ var Bosses = (function () {
     ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
     if (!warn) {
       var rot = -glow * 3;
-      for (var arm = 0; arm < 6; arm++) {   // うずの線
-        ctx.strokeStyle = "rgba(220,244,255," + (0.55 * end).toFixed(2) + ")"; ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (var j = 0; j <= 16; j++) {
-          var u = j / 16, a = rot + arm * Math.PI / 3 + u * 2.6, r = R * (1 - u * 0.92);
-          var px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.7;
-          if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      // うずの線（2026-12-01：回る白い線に残像。少し前の位置に、うすい線を4本重ねる）
+      for (var tr = 4; tr >= 0; tr--) {
+        var tRot = rot + tr * 0.14, tA = tr ? 0.42 * (1 - tr / 5) : 0.8;
+        ctx.strokeStyle = (tr ? "rgba(160,215,255," : "rgba(235,250,255,") + (tA * end).toFixed(2) + ")";
+        ctx.lineWidth = tr ? 2 + tr * 0.6 : 2.5;
+        for (var arm = 0; arm < 6; arm++) {
+          ctx.beginPath();
+          for (var j = 0; j <= 16; j++) {
+            var u = j / 16, a = tRot + arm * Math.PI / 3 + u * 2.6, r = R * (1 - u * 0.92);
+            var px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.7;
+            if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
       }
       for (var f = 0; f < 18; f++) {   // 泡
         var fa = rot * 1.3 + f * 0.9, fr = R * ((f * 0.137 + glow * 0.4) % 1);
