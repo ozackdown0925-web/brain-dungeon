@@ -1130,7 +1130,7 @@ var Combat = (function () {
     })(v);
   }
   // 召喚士の幻獣リヴァイアサン（2026-12-01）：敵がいちばん集まっているところに大渦。まわりの敵（ボスはのぞく）をまんなかへ引きよせ、1体に tick 秒に1回当たる
-  var LVORTEX = { r: 72, warn: 0.3, life: 2.0, tick: 0.5, pull: 55 };
+  var LVORTEX = { r: 100, warn: 0.3, life: 2.0, tick: 0.5, pull: 55 };
   function summonVortex(c, spec, a, s) {
     var room = hooks.room, foes = Enemies.hostile(), best = null, bestN = -1;
     foes.forEach(function (t) {
