@@ -39,7 +39,8 @@ var Bosses = (function () {
              fbreath: d.fbreathFirst || 0, erupt: d.eruptFirst || 0, soar: d.soarFirst || 0,
              tbreath: d.tbreathFirst || 0, hell: d.hellFirst || 0,
              feather: d.featherFirst || 0, gdive: d.gdiveFirst || 0, gale: d.galeFirst || 0, thunder: d.thunderFirst || 0,
-             geyser: d.geyserFirst || 0, whirl: d.whirlFirst || 0, pdash: d.pdashFirst || 0, frain: d.frainFirst || 0 };
+             geyser: d.geyserFirst || 0, whirl: d.whirlFirst || 0, pdash: d.pdashFirst || 0, frain: d.frainFirst || 0,
+             jvenom: d.jvenomFirst || 0, jburrow: d.jburrowFirst || 0, jcoil: d.jcoilFirst || 0 };
   }
 
   // 眠り・しびれで大技が止まったとき
@@ -72,6 +73,7 @@ var Bosses = (function () {
       for (var fj = hazards.length - 1; fj >= 0; fj--) if (hazards[fj].from === e && hazards[fj].kind === "cone" && hazards[fj].t < hazards[fj].warn) hazards.splice(fj, 1);
     }
     if (e.def.kind === "levia_gj" && (e.state === "windup" || e.state === "geyser")) { e.state = "recover"; e.t = 0.4; }   // リヴァイアサン：かみつき・水柱の途中なら、やめる
+    if (e.def.kind === "jormun_gj" && (e.state === "windup" || e.state === "venomWarn")) { e.state = "recover"; e.t = 0.4; }   // ヨルムンガンド：しっぽ払い・毒の息の構えなら、やめる
     if (e.def.kind === "phoenix_gj" && (e.state === "windup" || e.state === "flap")) { e.state = "recover"; e.t = 0.4; }   // フェニックス：かぎづめ・羽ばたきの構えなら、やめる
     if (e.def.kind === "garuda_gj" && (e.state === "windup" || e.state === "flap")) { e.state = "recover"; e.t = 0.4; }   // ガルーダ：かぎづめ・羽ばたきの構えなら、やめる
     if (e.def.kind === "cerberus_gj" && (e.state === "tbreathWarn" || e.state === "hellHowl" || e.state === "bite")) {   // ケルベロス：火球をためている・ほえている・かみついている途中なら、やめる
@@ -93,7 +95,7 @@ var Bosses = (function () {
     var ux = dx / dist, uy = dy / dist, gap = dist - e.r - p.r;
     var d = e.def;
     e.cd = Math.max(0, e.cd - dt);
-    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
+    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "jvenom", "jburrow", "jcoil", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
     if (d.kind === "wolf_boss") wolf(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "icefang_boss") iceFang(e, dt, room, p, hurt, api, ux, uy, gap, dist);   // 氷牙獣は大オオカミがもと
     else if (d.kind === "frog_boss") frogBoss(e, dt, room, p, hurt, api, ux, uy, gap, dist);
@@ -113,6 +115,7 @@ var Bosses = (function () {
     else if (d.kind === "cerberus_gj") cerberus(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "garuda_gj") garuda(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "levia_gj") levia(e, dt, room, p, hurt, api, ux, uy, gap, dist);
+    else if (d.kind === "jormun_gj") jormun(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "phoenix_gj") phoenix(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else tree(e, dt, room, p, hurt, api, ux, uy, gap, dist);
   }
@@ -1947,6 +1950,136 @@ var Bosses = (function () {
     if (e.ai.feather <= 0 && gap > 40) { e.ai.feather = half ? d.featherEveryHalf : d.featherEvery; e.state = "flap"; e.t = 0.45; return; }
     if (gap > d.clawReach - 4 && !e.status.para) room.move(e, ux * d.speed * dt, uy * d.speed * dt);
   }
+  // ---------- ヨルムンガンド（召喚士の幻獣・5体目。2026-12-01） ----------
+  // 長い体の大蛇。e は頭。体は頭の通ったあと（e.trail。3ドットおき）にならべる。しっぽ払い・毒の息・地もぐり・大技「とぐろ」。くわしくは data.js の ENEMIES.jormun_gj
+  function jormunTrail(e, reset, dir) {
+    var d = e.def, need = d.segs * d.segGap / 3 + 4;
+    if (reset || !e.trail) {   // まっすぐうしろへのばす（はじめと、地中から出たとき）
+      var bx = dir ? -dir.x : 0, by = dir ? -dir.y : -1;
+      e.trail = [];
+      for (var i = 0; i < need; i++) e.trail.push({ x: e.x + bx * i * 3, y: e.y + by * i * 3 });
+      return;
+    }
+    var h = e.trail[0], dx = e.x - h.x, dy = e.y - h.y, dl = Math.sqrt(dx * dx + dy * dy);
+    while (dl >= 3) {   // 3ドットごとに点を足す
+      h = { x: h.x + dx / dl * 3, y: h.y + dy / dl * 3 };
+      e.trail.unshift(h);
+      dx = e.x - h.x; dy = e.y - h.y; dl = Math.sqrt(dx * dx + dy * dy);
+    }
+    if (e.trail.length > need) e.trail.length = need;
+  }
+  // とぐろが終わったとき：体は輪の形のまま（頭のうしろへ、輪にそって3ドットおき）
+  function jormunCoilTrail(e) {
+    var d = e.def, need = d.segs * d.segGap / 3 + 4, R = Math.max(10, e.coilR);
+    e.trail = [];
+    for (var i = 0; i < need; i++) { var a = e.coilA - i * 3 / R; e.trail.push({ x: e.coilC.x + Math.cos(a) * R, y: e.coilC.y + Math.sin(a) * R }); }
+  }
+  function jormun(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
+    var d = e.def, half = e.hp <= e.maxHp / 2;
+    if (!e.trail) jormunTrail(e, true, { x: 0, y: 1 });
+    e.whipT = Math.max(0, (e.whipT || 0) - dt);
+    e.wig = (e.wig || 0) + dt;
+    if (e.state === "windup") {   // しっぽ払い
+      e.t -= dt;
+      if (e.t <= 0) {
+        if (!p.down && gap <= d.whipReach + 2) hurt(e, p.x, p.y - 8, { mult: d.whipMult });
+        e.whipT = 0.3; Sound.play("swing"); shake(1, 0.1);
+        e.state = "recover"; e.t = 0.5; e.cd = half ? d.cooldownHalf : d.cooldown;
+      }
+      return;
+    }
+    if (e.state === "venomWarn") {   // 毒の息：口をあけてためる → 扇に毒の霧
+      e.t -= dt;
+      if (e.t <= 0) {
+        var n = half ? d.venomCloudsHalf : d.venomClouds, a0 = Math.atan2(e.aim.y, e.aim.x);
+        for (var k = 0; k < n; k++) {
+          var ak = a0 + (k - (n - 1) / 2) * d.venomSpread / Math.max(1, (n - 1) / 3), rk = 50 + (k % 2) * 34;
+          var cx = Math.max(TILE + 10, Math.min(room.pxW - TILE - 10, e.x + Math.cos(ak) * rk)), cy = Math.max(TILE * 2, Math.min(room.pxH - TILE - 10, e.y + Math.sin(ak) * rk));
+          hazards.push({ kind: "circle", look: "fog", from: e, x: cx, y: cy, r: d.venomR, t: 0, warn: 0.35 + k * 0.06, erupt: d.venomTime, hit: false, tick: 0,
+                         seed: Math.random() * 100, opts: { mult: d.venomMult, status: { type: "venom", chance: 0.4, dur: 5 } } });
+        }
+        Sound.play("swing");
+        e.state = "recover"; e.t = 0.6;
+      }
+      return;
+    }
+    if (e.state === "burrow") {   // 地もぐり：地中。印を burrowGap 秒おきに順に出し、最後の印から出てくる
+      e.t -= dt;
+      if (e.t <= 0 && e.burrowsLeft > 0) {
+        var last = e.burrowsLeft === 1;
+        var mk = { kind: "circle", look: "burrow", from: e, x: p.x, y: p.y, r: d.burrowR, t: 0, warn: d.burrowWarn, lock: d.burrowLock, erupt: 0.5, hit: false, track: p,
+                   seed: Math.random() * 100, opts: { mult: d.burrowMult, big: true } };
+        if (last) mk.onErupt = function (h) { e.x = h.x; e.y = h.y; e.state = "emerge"; e.t = 0.6; e.untouchable = false; e.hidden = false; jormunTrail(e, true, { x: 0, y: -1 }); };
+        hazards.push(mk);
+        e.burrowsLeft--; e.t = last ? 99 : d.burrowWarn + d.burrowGap;
+      }
+      return;
+    }
+    if (e.state === "emerge") { e.t -= dt; if (e.t <= 0) { e.state = "recover"; e.t = 0.6; } return; }
+    if (e.state === "coil") {   // とぐろ：輪がちぢむ。頭は輪の上を回る。頭に coilHits 回当てるとほどける
+      e.t -= dt; e.coilTick = (e.coilTick || 0) - dt;
+      var ct = half ? d.coilTimeHalf : d.coilTime, form = Math.min(1, (ct - e.t) / 0.8);
+      e.coilR = d.coilR0 - (d.coilR0 - d.coilRMin) * Math.max(0, Math.min(1, (ct - e.t) / ct));
+      e.coilA += d.coilSpin * dt;
+      e.x = e.coilC.x + Math.cos(e.coilA) * e.coilR; e.y = e.coilC.y + Math.sin(e.coilA) * e.coilR;
+      e.coilForm = form;
+      var hits = (e.swingsTaken || 0) - e.coilSwings;
+      if (hits >= d.coilHits) {   // ほどけた
+        e.state = "tired"; e.t = d.tired; jormunCoilTrail(e); e.coilR = 0;
+        Battle.pop(e.x, e.y - 40, "とぐろがほどけた！ すきあり！", "#ffe066", 10); shake(1, 0.2);
+        return;
+      }
+      if (form >= 1 && !p.down) {   // 体の輪の内がわに押しもどす
+        var px = p.x - e.coilC.x, py = p.y - e.coilC.y, pl = Math.sqrt(px * px + py * py) || 0.001, lim = Math.max(6, e.coilR - 14);
+        if (pl > lim) {
+          var pull = Math.min(pl - lim, 140 * dt);   // 体に押されて、輪の内がわへ（いきなり動かさない）
+          room.move(p, -px / pl * pull, -py / pl * pull);
+          if (e.coilTick <= 0) { hurt(e, p.x, p.y - 8, { mult: d.coilWallMult }); e.coilTick = 0.6; }
+        }
+      }
+      if (e.t <= 0) {   // しめつけ
+        if (!p.down) { var qx = p.x - e.coilC.x, qy = p.y - e.coilC.y; if (qx * qx + qy * qy < (d.coilRMin + 20) * (d.coilRMin + 20)) hurt(e, p.x, p.y - 8, { mult: d.coilCrushMult, big: true }); }
+        Battle.pop(e.coilC.x, e.coilC.y - 40, "しめつけ！", "#ef5b5b", 10); shake(3, 0.4);
+        e.state = "recover"; e.t = 1.0; jormunCoilTrail(e); e.coilR = 0;
+      }
+      return;
+    }
+    if (e.state === "tired" || e.state === "recover") { e.t -= dt; if (e.t <= 0) { e.state = "chase"; } jormunTrail(e); return; }
+    if (p.down) return;
+    if (e.ai.jcoil <= 0) {
+      e.ai.jcoil = half ? d.jcoilEveryHalf : d.jcoilEvery;
+      e.ai.jburrow = Math.max(e.ai.jburrow, 5); e.ai.jvenom = Math.max(e.ai.jvenom, 3);
+      var cm = d.coilR0 * 0.8;   // 輪が部屋の外へはみ出しすぎないように、まんなかを内がわへ寄せる（プレイヤーは輪の中へ引きこまれる）
+      var ccx = Math.max(TILE + cm, Math.min(room.pxW - TILE - cm, p.x)), ccy = Math.max(TILE * 2 + cm, Math.min(room.pxH - TILE - cm, p.y));
+      if (room.pxW - TILE * 2 < cm * 2) ccx = room.pxW / 2;
+      if (room.pxH - TILE * 3 < cm * 2) ccy = room.pxH / 2 + TILE / 2;
+      e.coilC = { x: ccx, y: ccy }; e.coilA = Math.atan2(e.y - ccy, e.x - ccx); e.coilR = d.coilR0; e.coilForm = 0;
+      e.coilSwings = e.swingsTaken || 0; e.coilTick = 0;
+      e.state = "coil"; e.t = half ? d.coilTimeHalf : d.coilTime;
+      Battle.pop(ccx, ccy - 50, "とぐろ！ 頭を" + d.coilHits + "回たたいてほどけ！", "#ef5b5b", 10);
+      return;
+    }
+    if (e.ai.jburrow <= 0) {
+      e.ai.jburrow = half ? d.jburrowEveryHalf : d.jburrowEvery;
+      e.state = "burrow"; e.t = 0.5; e.burrowsLeft = half ? d.burrowsHalf : d.burrows; e.untouchable = true; e.hidden = true;
+      addWave(e.x, e.y, 10, 30, 0.5, 4); shake(1, 0.2);
+      Battle.pop(e.x, e.y - 40, "地もぐり！ 土の印から走ってにげろ！", "#ef5b5b", 9);
+      return;
+    }
+    if (e.ai.jvenom <= 0 && gap > 20) {
+      e.ai.jvenom = half ? d.jvenomEveryHalf : d.jvenomEvery;
+      e.aim = { x: ux, y: uy }; e.face = { x: ux, y: uy };
+      e.state = "venomWarn"; e.t = d.venomWarn;
+      return;
+    }
+    e.face = { x: ux, y: uy };
+    if (e.cd <= 0 && gap <= d.whipReach) { e.state = "windup"; e.t = half ? d.windupHalf : d.windup; return; }
+    if (gap > d.whipReach - 6 && !e.status.para) {   // 蛇らしく、くねくね近づく
+      var wa = Math.atan2(uy, ux) + Math.sin(e.wig * 3) * 0.6, sp = (half ? d.speedHalf : d.speed) * dt;
+      room.move(e, Math.cos(wa) * sp, Math.sin(wa) * sp);
+    }
+    jormunTrail(e);
+  }
   // ---------- フェニックス（召喚士の幻獣・4体目。2026-12-01） ----------
   // 大怪鳥の形の火の鳥。いつも少し浮いている（e.alt は絵だけ）。炎の羽・火の鳥の突進（火の道がのこる）・大技「火の雨」・1回だけのよみがえり（たまご）。くわしくは data.js の ENEMIES.phoenix_gj
   function phoenix(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
@@ -2083,6 +2216,50 @@ var Bosses = (function () {
     removeLines(e);
     Battle.pop(e.x, e.y - 50, "炎のたまごになった！ 時間までにこわせ！", "#ffb030", 10); shake(2, 0.3);
     return true;
+  }
+  // ヨルムンガンドの地もぐりの印：土色の輪にひび。止まると赤くなる。飛び出すと、きばをむいた頭と土けむり
+  function drawBurrow(ctx, h, x, y, glow) {
+    if (h.t < h.warn) {
+      var k = Math.min(1, h.t / h.warn), last = h.warn - h.t < (h.lock || 0.2), jit = last ? Math.round(Math.sin(glow * 60) * 1) : 0;
+      ctx.fillStyle = "rgba(90,64,40," + (0.25 + 0.3 * k).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(x + jit, y, h.r, h.r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = last ? "rgba(255,70,60,0.95)" : "rgba(200,160,110," + (0.5 + 0.4 * k).toFixed(2) + ")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x + jit, y, h.r, h.r * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(40,28,16,0.8)"; ctx.lineWidth = 1;
+      for (var c = 0; c < 5; c++) {   // ひび
+        var ca = h.seed + c * 1.26, cl = h.r * (0.3 + 0.6 * k);
+        ctx.beginPath(); ctx.moveTo(x + jit, y); ctx.lineTo(x + jit + Math.cos(ca) * cl * 0.5 + 2, y + Math.sin(ca) * cl * 0.33); ctx.lineTo(x + jit + Math.cos(ca) * cl, y + Math.sin(ca) * cl * 0.65); ctx.stroke();
+      }
+      if (last) Render.text("！", x, y - h.r - 6, { size: 11, align: "center", bold: true, color: "#ff5040" });
+      return;
+    }
+    var q = Math.min(1, (h.t - h.warn) / h.erupt), up = Math.sin(Math.min(1, q * 1.6) * Math.PI / 2) * (1 - Math.max(0, q - 0.7) / 0.3);
+    ctx.fillStyle = "rgba(60,44,28," + (0.6 * (1 - q * 0.6)).toFixed(2) + ")";
+    ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+    if (!h.onErupt) {   // 最後の1つ以外：頭が出てすぐもどる
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 40, y - 80, 80, 82); ctx.clip();
+      Monsters.drawBoss(ctx, { def: { kind: "jormun_gj" }, face: { x: 0, y: 1 }, flash: 0 }, x, y + 30 - Math.round(up * 40), "open");
+      ctx.restore();
+    }
+  }
+  // 召喚士のヨルムンガンド（2026-12-01）：予告は地面のひびの線。本番は、頭が線の上を走り、うしろに体の節が地面から出てくる
+  function drawSerpentLine(ctx, h, cam, glow) {
+    var x0 = h.x0 - cam.x, y0 = h.y0 - cam.y, x1 = h.x1 - cam.x, y1 = h.y1 - cam.y;
+    if (h.t < h.warn) {
+      ctx.strokeStyle = "rgba(160,120,70," + (0.3 + 0.4 * h.t / h.warn).toFixed(2) + ")"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      return;
+    }
+    var q = Math.min(1, (h.t - h.warn) / h.life), hx = x0 + (x1 - x0) * Math.min(1, q * 1.4), hy = y0 + (y1 - y0) * Math.min(1, q * 1.4);
+    var dx = x1 - x0, dy = y1 - y0, dl = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / dl, uy = dy / dl, fade = q > 0.75 ? (1 - q) / 0.25 : 1;
+    ctx.globalAlpha = fade;
+    for (var i = 14; i >= 1; i--) {   // 体：頭のうしろに節（地面から出る）
+      var sx = hx - ux * i * 9 - uy * Math.sin(i * 0.7 + glow * 8) * 4, sy = hy - uy * i * 9 + ux * Math.sin(i * 0.7 + glow * 8) * 4;
+      if ((sx - x0) * ux + (sy - y0) * uy < 0) continue;
+      Monsters.drawBoss(ctx, { def: { kind: "jormun_gj" }, face: { x: 0, y: 1 }, flash: 0 }, sx, sy + 9, i > 10 ? "segS" : "seg");
+    }
+    Monsters.drawBoss(ctx, { def: { kind: "jormun_gj" }, face: { x: 0, y: 1 }, flash: 0 }, hx, hy + 18, "open");
+    ctx.globalAlpha = 1;
   }
   // 召喚士のフェニックスが横切る（2026-12-01）：予告はうすい火の線。本番は、火の鳥（少し小さく）と、うしろに火の尾
   function drawPass(ctx, h, cam, glow) {
@@ -2819,6 +2996,11 @@ var Bosses = (function () {
         if (updateWave(h, dt, p, hurt, room) || h.from.dead) hazards.splice(i, 1);
         continue;
       }
+      if (h.kind === "serpent") {   // 召喚士のヨルムンガンド：地中から一直線（2026-12-01。味方だけ）
+        if (h.t >= h.warn) h.allyMove(h, dt);
+        if (h.t >= h.warn + h.life) hazards.splice(i, 1);
+        continue;
+      }
       if (h.kind === "pass") {   // 召喚士のフェニックス：火の鳥が横切る（2026-12-01。味方だけ）
         if (h.t >= h.warn) h.allyMove(h, dt);
         if (h.t >= h.warn + h.life) hazards.splice(i, 1);
@@ -2860,6 +3042,15 @@ var Bosses = (function () {
         if (h.look === "quake") shake(1, 0.06);
         if (h.look === "bolt") { shake(1, 0.08); Sound.play("hit"); }
         if (h.look === "geyser") { shake(1, 0.08); Sound.play("hit"); addWave(h.x, h.y, 20, 6, 0.4, 0); }
+        if (h.look === "burrow") {   // ヨルムンガンドが地中から飛び出す：ずしん。土と石が飛びちる
+          shake(2, 0.15); Sound.play("hit"); addWave(h.x, h.y, 14, h.r + 10, 0.45, 5);
+          for (var bc = 0; bc < 10; bc++) {
+            var ba = Math.random() * Math.PI * 2, bsp = 30 + Math.random() * 50;
+            chips.push({ x: h.x, y: h.y, z: 4, vx: Math.cos(ba) * bsp, vy: Math.sin(ba) * bsp * 0.6, vz: 60 + Math.random() * 70, t: 0, max: 0.6 + Math.random() * 0.3,
+                         c: bc % 3 === 0 ? "#8a6a48" : bc % 3 === 1 ? "#5a4430" : "#a89070", s: 2 + (bc % 2) });
+          }
+        }
+        if (h.onErupt) h.onErupt(h);
         if (h.look === "icicle") {   // つららがささる：ずしん。大きな氷のかけらが飛びちる
           shake(2, 0.12);
           for (var ic = 0; ic < 12; ic++) {
@@ -2924,6 +3115,7 @@ var Bosses = (function () {
       if (h.kind === "tornado") { drawTornado(ctx, h, cam, glow); return; }
       if (h.kind === "vortex") { drawVortex(ctx, h, cam, glow); return; }
       if (h.kind === "pass") { drawPass(ctx, h, cam, glow); return; }
+      if (h.kind === "serpent") { drawSerpentLine(ctx, h, cam, glow); return; }
       if (h.kind === "beam") { if (h.look === "tentacle") drawTentacle(ctx, h, cam, glow); else if (h.look === "torrent") drawTorrent(ctx, h, cam, glow); else drawBeam(ctx, h, cam, glow); return; }
       if (h.kind === "tsunami") { drawTsunami(ctx, h, cam, glow); return; }
       if (h.kind === "ball") {   // 雪玉：地面にかげ
@@ -2994,6 +3186,7 @@ var Bosses = (function () {
     if (h.look === "icicle") { drawIcicleDrop(ctx, h, x, y, glow); return; }
     if (h.look === "bolt") { drawBolt(ctx, h, x, y, glow); return; }
     if (h.look === "geyser") { drawGeyser(ctx, h, x, y, glow); return; }
+    if (h.look === "burrow") { drawBurrow(ctx, h, x, y, glow); return; }
     if (h.t < h.warn) {
       ctx.fillStyle = c(0.10 + 0.25 * k + 0.05 * Math.sin(glow * 16));
       ctx.beginPath(); if (ctx.ellipse) ctx.ellipse(x, y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); else ctx.arc(x, y, h.r, 0, Math.PI * 2); ctx.fill();
@@ -4129,6 +4322,54 @@ var Bosses = (function () {
         }
       }
       if (e.state === "windup" || e.state === "rise") Render.text("！", x, y - galt - 34, { size: 11, align: "center", bold: true, color: e.state === "windup" ? "#ffd24a" : "#ef5b5b" });
+    } else if (d.kind === "jormun_gj") {
+      // ヨルムンガンド（2026-12-01）：体の節（しっぽから順）→ 頭。地もぐりのあいだは何も描かない（印は hazards）
+      if (!e.hidden) {
+        var ox = x - e.x, oy = y - e.y, jseg = { def: { kind: "jormun_gj" }, face: { x: 0, y: 1 }, flash: e.flash };
+        if (e.state === "coil" && e.coilR > 0) {   // とぐろ：輪のぐるり全部に節。できあがるまでは頭のうしろから順に
+          var cxr = e.coilC.x + ox, cyr = e.coilC.y + oy, n = Math.max(12, Math.floor(Math.PI * 2 * e.coilR / 9)), shown = Math.floor(n * (e.coilForm || 0));
+          ctx.strokeStyle = "rgba(255,80,60," + (0.25 + 0.15 * Math.sin(glow * 12)).toFixed(2) + ")"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cxr, cyr, Math.max(4, e.coilR - 14), 0, Math.PI * 2); ctx.stroke();
+          for (var ci = shown; ci >= 1; ci--) {
+            var ca = e.coilA - ci / n * Math.PI * 2;
+            Monsters.drawBoss(ctx, jseg, cxr + Math.cos(ca) * e.coilR, cyr + Math.sin(ca) * e.coilR + 11, "seg");
+          }
+          var left = d.coilHits - ((e.swingsTaken || 0) - e.coilSwings);
+          Render.text("あと" + Math.max(0, left) + "回！", x, y - 40, { size: 9, align: "center", bold: true, color: "#ffe066" });
+          Combat.glowDot(ctx, x, y - 8, 26 + Math.sin(glow * 14) * 3, "#ffffff", "#ffe066", 0.3);
+        } else if (e.trail && e.state !== "emerge") {
+          var tr = e.trail, segs = d.segs, sk = d.segGap / 3;
+          for (var si = segs; si >= 1; si--) {
+            var pt = tr[Math.min(tr.length - 1, Math.round(si * sk))];
+            if (!pt) continue;
+            Monsters.drawBoss(ctx, jseg, pt.x + ox, pt.y + oy + (si > segs - 4 ? 7 : si > segs - 10 ? 9 : 11), si > segs - 4 ? "tail" : si > segs - 10 ? "segS" : "seg");
+          }
+        }
+        var rise = e.state === "emerge" ? Math.round((e.t / 0.6) * 30) : 0;
+        if (e.state === "windup") {   // しっぽ払いの構え：とどく範囲が黄色く
+          var wk = 1 - Math.max(0, e.t) / d.windup;
+          ctx.strokeStyle = "rgba(255,210,74," + (0.3 + 0.5 * wk).toFixed(2) + ")"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(x, y + 4, d.whipReach + e.r, (d.whipReach + e.r) * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (e.whipT > 0) {   // しっぽ払い：まわりに白い弧
+          var wq = 1 - e.whipT / 0.3;
+          ctx.strokeStyle = "rgba(235,255,220," + (1 - wq).toFixed(2) + ")"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(x, y + 2, d.whipReach + e.r, (d.whipReach + e.r) * 0.75, 0, wq * 6, wq * 6 + 3.5); ctx.stroke();
+        }
+        Render.rect(x - 14, y + 8, 28, 5, "rgba(0,0,0,0.3)");
+        if (rise) { ctx.save(); ctx.beginPath(); ctx.rect(x - 40, y - 80, 80, 92); ctx.clip(); }
+        var jtk = e.state === "tired" ? Math.round(Math.sin(glow * 20)) : 0;
+        Monsters.drawBoss(ctx, e, x + jtk, y + 12 + rise, e.state === "venomWarn" || e.state === "windup" || e.state === "emerge" || e.state === "coil" ? "open" : "shut");
+        if (rise) ctx.restore();
+        if (e.state === "venomWarn") Combat.glowDot(ctx, x, y + 2, 6 + (1 - e.t / d.venomWarn) * 8, "#e0ffb0", "#9a5ad0", 0.7);
+        if (e.state === "tired") {
+          for (var js = 0; js < 3; js++) {
+            var jta = glow * 4 + js * 2.1, jsx = Math.round(x + Math.cos(jta) * 14), jsy = Math.round(y - 36 + Math.sin(jta) * 3);
+            Render.rect(jsx, jsy - 1, 1, 3, "#ffe066"); Render.rect(jsx - 1, jsy, 3, 1, "#ffe066");
+          }
+        }
+        if (e.state === "windup" || e.state === "venomWarn") Render.text("！", x, y - 38, { size: 11, align: "center", bold: true, color: e.state === "windup" ? "#ffd24a" : "#c08aff" });
+      }
     } else if (d.kind === "phoenix_gj") {
       // フェニックス（72×68。大怪鳥の形に、炎のとさかと長い尾羽。2026-12-01）：絵は e.alt だけ上に描く。足もと（たまご）は y
       if (e.state === "egg") {   // よみがえりのたまご：ひびは、たまごの HP がへるほどふえる。足もとの輪は、のこり時間

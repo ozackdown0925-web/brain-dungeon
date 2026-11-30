@@ -1930,6 +1930,7 @@ var Monsters = (function () {
     spider_boss: { A: "#140c1c", c: "#7ad8f8", C: "#e8fbff", b: "#4a8ad8", B: "#2a4a9a", v: "#8a6ad8", g: "#5a4e70", G: "#342c46", h: "#7e72a0", l: "#7a6a96", L: "#4e4266", e: "#ff3a3a", w: "#e8e0d0" },   // 水晶の大グモ（2026-11-15）
     wdragon_boss: { A: "#140c1c", m: "#3a8ac8", M: "#22609a", N: "#143c6a", s: "#8cd0f0", b: "#d8ecd0", B: "#a8c4a8", f: "#48c8b8", F: "#2a8a88", h: "#e8dcb0", e: "#f8e060", w: "#f0f4f8", r: "#c84a5a", k: "#140c1c" },   // 水竜（2026-11-19）
     levia_gj: { A: "#06060e", m: "#1e3a5a", M: "#132842", N: "#0a1628", s: "#3a6a8c", b: "#4a3a6a", B: "#33264c", f: "#2a5a7a", F: "#8a1e3a", h: "#d8b050", e: "#ffcc30", w: "#ff4020", r: "#c84a5a", k: "#ff4020" },   // リヴァイアサン（2026-12-01）
+    jormun_gj: { A: "#0a0c08", "1": "#142a18", "2": "#1e4024", "3": "#2e5e32", "4": "#4a8040", "5": "#7aa84a", y: "#ffe040", Y: "#c89a10", k: "#120a04", w: "#f4f0e0", W: "#b8b0a0", r: "#8a1420", R: "#e04050", p: "#4a2a62", P: "#7a4a9a", b: "#b8c870", B: "#8a9a40" },   // ヨルムンガンド（2026-12-01）
     phoenix_gj: { A: "#2a0806", "1": "#6a1408", "2": "#a8200c", "3": "#e04a10", "4": "#ff8a1c", "5": "#ffd040", w: "#ffb030", W: "#d0601a", g: "#a8200c", y: "#fff0a0", Y: "#e0a020", e: "#6ff4ff", h: "#fff6c0", H: "#ffd040", o: "#ff7a10" },   // フェニックス（2026-12-01）
     garuda_gj: { A: "#0c0612", "1": "#1c1028", "2": "#2e1a40", "3": "#4a2a62", "4": "#6a3482", "5": "#8e2442", f: "#140a1c", w: "#4a4258", W: "#2c2638", g: "#9a2838", y: "#e8b040", Y: "#9a6a18", r: "#ff3a2a", R: "#ffe070", h: "#d8d0c0", H: "#8a8070" },   // ガルーダ（2026-11-30）
     cerberus_gj: { A: "#140c1c", "1": "#241e34", "2": "#3a3250", "3": "#584e74", "4": "#8276a0", "5": "#a89cc4", r: "#ff3a2a", R: "#7a1420", m: "#c8304a", w: "#f4eee0", c: "#6a4a22", C: "#e8c050", y: "#fff0a0", o: "#ffa030", f: "#e8461c", F: "#9a1e10" },   // ケルベロス（幻獣。2026-11-22）
@@ -4417,6 +4418,157 @@ var Monsters = (function () {
   };
   GARUDA.stand = GARUDA.up;   // ボスをたおしたときの絵など（stand で呼ばれる）
   // リヴァイアサン（召喚士の幻獣・3体目。2026-12-01）：水竜の絵を、青黒の体・金の目・赤いふちのひれ・金のとげにした（Claude の試作。保護者があとで直す）
+  // ヨルムンガンド（召喚士の幻獣・5体目。2026-12-01）：頭（shut＝口をとじた・open＝あけた。52×42、正面）と、体の節（seg 大・segS 中・tail しっぽ）。体は bosses.js で頭のあとにならべる
+  var JORMUN = {
+    shut: [
+      ".........................AA.........................",
+      "....A..................AA11AA..................A....",
+      "...ApA..............AAA111111AAA..............ApA...",
+      "....ApAA..........AA111111111122AA..........AApA....",
+      "....ApppA........A1111111441122222A........ApppA....",
+      "....AppppA......A111111111112222222A......AppppA....",
+      ".....AppppAA...A11111111112222222222A...AAppppA.....",
+      ".....Apppppp1.A1111111111552222222222A.1ppppppA.....",
+      ".....ApppppP1111111111112222222222222111ppppppA.....",
+      "......ApppP111111111111222222222222111111ppppA......",
+      ".....ApppPPA1111111112222442222221111111ApppppA.....",
+      "....ApppPPA111111111122222222221111111333AppppPA....",
+      "...AppppPPA1111AAAA11112222221111AAAA3333ApppPPPA...",
+      "...ApppPPPA111AYYYYAA1112552111AAYYYYA333AppPPPPA...",
+      "....ApPPPPA111AYYYkyyA12222221AYYYkyyA333AppPPPA....",
+      ".....APPPPA111AYyykyyA22222223AYyykyyA333ApPPPA.....",
+      "......APPPPA112AAykyyA22244333AyyykAA333ApPPPA......",
+      ".....APPPPPA22222AAAA2222233333AAAA33333APPPPPA.....",
+      ".....APPPPPA2222222222222333333333333344APPPPPA.....",
+      "....APPPPPPA2222222222223553333333333444APPPPPPA....",
+      "...APPPPAAAAA22222222233333333333333444AAAAAPPPPA...",
+      "....AAAA.....A222222233333333333333444A.....AAAA....",
+      ".............A222222333334433333344444A.............",
+      "..............A2223333333333333344444A..............",
+      "..............A2233333333333333444444A..............",
+      "...............A33333333355334444444A...............",
+      "................A333333333334444444A................",
+      "................A333333333344444444A................",
+      ".................A3333333444444444A.................",
+      "..................A33333444444444A..................",
+      "..................A3333A44444A444A..................",
+      "...................w334444444444Aw..................",
+      "...................wA4444444444A.w..................",
+      "...................w.AAAAAAAAAA..w..................",
+      "...................W.............W..................",
+      "....................................................",
+      "....................................................",
+      "....................................................",
+      "....................................................",
+      "....................................................",
+      "....................................................",
+      "...................................................."
+    ],
+    open: [
+      ".........................AA.........................",
+      "....A..................AA11AA..................A....",
+      "...ApA..............AAA111111AAA..............ApA...",
+      "....ApAA..........AA111111111112AA..........AApA....",
+      "....ApppA........A1111111441112222A........ApppA....",
+      "....AppppA......A111111111112222222A......AppppA....",
+      ".....AppppAA...A11111111111222222222A...AAppppA.....",
+      ".....Apppppp1.A1111111111552222222222A.1ppppppA.....",
+      ".....ApppppP1111111111112222222222222111ppppppA.....",
+      "......ApppP111111111111222222222222111111ppppA......",
+      ".....ApppPPA1111111112222442222221111111ApppppA.....",
+      "....ApppPPA111111111122222222221111111333AppppPA....",
+      "...AppppPPA1111AAAA11112222221111AAAA3333ApppPPPA...",
+      "...ApppPPPA111AYYYYAA1112552111AAYYYYA333AppPPPPA...",
+      "....ApPPPPA111AYYYkyyA12222221AYYYkyyA333AppPPPA....",
+      ".....APPPPA111AYyykyyA22222233AYyykyyA333ApPPPA.....",
+      "......APPPPA122AAykyyA22244333AyyykAA333ApPPPA......",
+      ".....APPPPPA22222AAAA2222233333AAAA33334APPPPPA.....",
+      ".....APPPPPA2222222222223333333333333344APPPPPA.....",
+      "....APPPPPPA2222222222233553333333334444APPPPPPA....",
+      "...APPPPAAAAA22222222333333333333334444AAAAAPPPPA...",
+      "....AAAA.....A222222333333333333334444A.....AAAA....",
+      ".............A222223333334433333444444A.............",
+      "..............A2233333333333333444444A..............",
+      "..............A2333333333333334444444A..............",
+      "...............A333333A3355344A44444A...............",
+      "................A333333333344444444A................",
+      "................A333333333444444444A................",
+      ".................A3333334444444444A.................",
+      "................AAwwAAAAAAAAAAAAAwwA................",
+      "...............ArrwwrrrrrrrrrrrrrwwrA...............",
+      "...............ArrwwrrrrrrrrrrrrrwwrA...............",
+      "................ArwwRRRRRRRRRRRRRwwA................",
+      "................ArwWRRRRRRRRRRRRRWwA................",
+      "................ArWrRRRRRRRRRRRRrrWA................",
+      ".................ArrRRRRRRRRRRRRrrA.................",
+      ".................ArrRRRRRRpRRRRRrrA.................",
+      ".................ArrrRRRRRpRRRRrrrA.................",
+      "..................ArrrrrrrprrrrrrA..................",
+      "..................ArrrrrrrprrrrrrA..................",
+      "...................AAAAAApApAAAAA...................",
+      "...................................................."
+    ],
+    seg: [
+      ".........AppA.........",
+      ".........AppA.........",
+      ".........AppA.........",
+      "......AAAppppAAA......",
+      ".....A11ApppPA11A.....",
+      "....A11ApppPPPA11A....",
+      "...A111AppPPPPA222A...",
+      "..A111ApPPPPPPPA222A..",
+      ".A11111AAAAAAAA22222A.",
+      ".A111111222222223332A.",
+      ".A111112222233233323A.",
+      ".A111122223332333233A.",
+      ".A111222233323332333A.",
+      ".A112222333233323332A.",
+      "..A1222233233324442A..",
+      "...A22233233324442A...",
+      "....A223233324442A....",
+      ".....ABBBBBBBBBBA.....",
+      "......AAA3233AAA......",
+      ".........AAAA.........",
+      "......................",
+      "......................"
+    ],
+    segS: [
+      ".......AppA.......",
+      ".......AppA.......",
+      "......AppppA......",
+      "....AAApppPAAA....",
+      "...A1ApppPPPA1A...",
+      "..A11ApPPPPPA22A..",
+      "..A1ApPPPPPPPA2A..",
+      ".A111AAAAAAAA222A.",
+      ".A11112222332333A.",
+      ".A11122233323332A.",
+      ".A11222333233323A.",
+      "..A122233233323A..",
+      "..A222332334244A..",
+      "...A2232334244A...",
+      "....AABBBBBBAA....",
+      "......AAAAAA......",
+      "..................",
+      ".................."
+    ],
+    tail: [
+      ".............",
+      ".............",
+      "....AAAAA....",
+      "...A11111A...",
+      "..A1111222A..",
+      ".A111222222A.",
+      ".A112223332A.",
+      ".A122233323A.",
+      "..A2233324A..",
+      "...ABBBBBA...",
+      "....AAAAA....",
+      ".............",
+      "............."
+    ]
+  };
+  JORMUN.stand = JORMUN.shut;
   // フェニックス（召喚士の幻獣・4体目。2026-12-01、72×68）：大怪鳥の形をもとに、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥
   var PHOENIX = {
     up: [
@@ -6208,7 +6360,7 @@ var Monsters = (function () {
   function boss(kind, frame, white) {
     var k = kind + "|" + frame + "|" + (white ? 1 : 0);
     if (cache[k]) return cache[k];
-    var set = kind === "wolf_boss" || kind === "icefang_boss" ? WOLF : kind === "frog_boss" ? FROGB : kind === "witch_boss" ? WITCH : kind === "golem_boss" || kind === "snowgolem_boss" ? GOLEM : kind === "elf_boss" ? ELF : kind === "bandit_boss" ? BANDIT : kind === "dwarf_boss" ? DWARFK : kind === "crab_boss" ? CRABB : kind === "spider_boss" ? SPIDERB : kind === "octo_boss" ? OCTOB : kind === "giant_boss" ? GIANT : kind === "wdragon_boss" ? WDRAG : kind === "fdragon_boss" ? GDRAG : kind === "raff_boss" ? RAFF : kind === "roc_boss" ? ROC : kind === "garuda_gj" ? GARUDA : kind === "phoenix_gj" ? PHOENIX : kind === "levia_gj" ? LEVIA : kind === "cerberus_gj" ? CERB : TREE;
+    var set = kind === "wolf_boss" || kind === "icefang_boss" ? WOLF : kind === "frog_boss" ? FROGB : kind === "witch_boss" ? WITCH : kind === "golem_boss" || kind === "snowgolem_boss" ? GOLEM : kind === "elf_boss" ? ELF : kind === "bandit_boss" ? BANDIT : kind === "dwarf_boss" ? DWARFK : kind === "crab_boss" ? CRABB : kind === "spider_boss" ? SPIDERB : kind === "octo_boss" ? OCTOB : kind === "giant_boss" ? GIANT : kind === "wdragon_boss" ? WDRAG : kind === "fdragon_boss" ? GDRAG : kind === "raff_boss" ? RAFF : kind === "roc_boss" ? ROC : kind === "garuda_gj" ? GARUDA : kind === "phoenix_gj" ? PHOENIX : kind === "jormun_gj" ? JORMUN : kind === "levia_gj" ? LEVIA : kind === "cerberus_gj" ? CERB : TREE;
     cache[k] = toCanvas(grid(set[frame] || set.stand), false, white, BOSS_PAL[kind]);
     return cache[k];
   }
@@ -6227,6 +6379,6 @@ var Monsters = (function () {
   }
 
   // ボスの絵の足もと：ボスのまんなか（e.y）から何点下か
-  function bossFoot(kind) { return kind === "wolf_boss" ? 11 : kind === "icefang_boss" ? 14 : kind === "frog_boss" ? 14 : kind === "witch_boss" ? 14 : kind === "golem_boss" || kind === "snowgolem_boss" ? 16 : kind === "elf_boss" ? 14 : kind === "bandit_boss" ? 14 : kind === "dwarf_boss" ? 14 : kind === "crab_boss" ? 12 : kind === "spider_boss" ? 14 : kind === "octo_boss" ? 14 : kind === "giant_boss" ? 14 : kind === "wdragon_boss" || kind === "fdragon_boss" || kind === "levia_gj" ? 14 : kind === "raff_boss" ? 16 : kind === "roc_boss" || kind === "garuda_gj" ? 12 : kind === "phoenix_gj" ? 30 : kind === "cerberus_gj" ? 14 : 18; }
+  function bossFoot(kind) { return kind === "wolf_boss" ? 11 : kind === "icefang_boss" ? 14 : kind === "frog_boss" ? 14 : kind === "witch_boss" ? 14 : kind === "golem_boss" || kind === "snowgolem_boss" ? 16 : kind === "elf_boss" ? 14 : kind === "bandit_boss" ? 14 : kind === "dwarf_boss" ? 14 : kind === "crab_boss" ? 12 : kind === "spider_boss" ? 14 : kind === "octo_boss" ? 14 : kind === "giant_boss" ? 14 : kind === "wdragon_boss" || kind === "fdragon_boss" || kind === "levia_gj" ? 14 : kind === "raff_boss" ? 16 : kind === "roc_boss" || kind === "garuda_gj" ? 12 : kind === "phoenix_gj" ? 30 : kind === "jormun_gj" ? 12 : kind === "cerberus_gj" ? 14 : 18; }
   return { drawSmall: drawSmall, drawBoss: drawBoss, small: small, boss: boss, bossFoot: bossFoot };
 })();

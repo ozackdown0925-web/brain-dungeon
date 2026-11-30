@@ -234,7 +234,13 @@ var GameState = (function () {
     var b = game && game.book && game.book.monsters[type];
     return !!(b && b.kills > 0);
   }
-  // 大事なもの「不死鳥の羽」（2026-12-01）：フェニックスをたおしたことがあれば持っている。全開放の試しのときも持っていることにする
+  // 大事なもの（2026-12-01）：幻獣をたおしたことがあれば持っている。全開放の試しのときも持っていることにする。
+  // 冒険のメニューの「道具」から、1つの階で1回だけ使える（なくならない）。不死鳥の羽＝フェニックス、世界蛇のうろこ＝ヨルムンガンド
+  var KEY_ITEMS = [
+    { id: "feather", name: "不死鳥の羽", from: "phoenix_gj", desc: "たおれた仲間みんなが、HP 全回復で起き上がる" },
+    { id: "scale", name: "世界蛇のうろこ", from: "jormun_gj", desc: "仲間みんなの MP が全回復する" }
+  ];
+  function keyItems() { return KEY_ITEMS.filter(function (k) { return sandbox || beatBoss(k.from); }); }
   function hasFeather() { return sandbox || beatBoss("phoenix_gj"); }
   function learnSkills(h) {
     var got = [], st = stars(h);
@@ -1166,7 +1172,7 @@ var GameState = (function () {
   }
 
   return {
-    hasFeather: hasFeather,
+    hasFeather: hasFeather, keyItems: keyItems, KEY_ITEMS: KEY_ITEMS,
     STAR_NEED: STAR_NEED, STAR_NEED_UPPER: STAR_NEED_UPPER, STAR_NEED_TOP: STAR_NEED_TOP, MAX_STAR: MAX_STAR, MAX_LEVEL: MAX_LEVEL,
     trainingLeft: trainingLeft, addTraining: addTraining, TRAIN_SEC_PER_DAY: TRAIN_SEC_PER_DAY,
     arena: arena, arenaToday: arenaToday, arenaLeft: arenaLeft, arenaPass: arenaPass, arenaPassCount: arenaPassCount, setArenaPass: setArenaPass, ARENA_PASS_STEPS: ARENA_PASS_STEPS, ARENA_PER_DAY: ARENA_PER_DAY, recordArena: recordArena,

@@ -921,7 +921,7 @@ var Combat = (function () {
     a.busy = Math.max(a.busy, SUMMON.stand * k);
     var fx = a.face.x, fy = a.face.y;
     var sx = a.x - fx * 20 + (Math.abs(fy) > 0.5 ? 18 : 0), sy = a.y - fy * 14;   // 仲間の少し後ろ（たてを向いているときは横）
-    var s = { kind: f.boss, x: sx, y: sy, t: 0, max: SUMMON.stay + (f.boss === "garuda_gj" ? GTHUNDER.n * GTHUNDER.every : f.boss === "levia_gj" ? LVORTEX.life : f.boss === "phoenix_gj" ? PPASS.n * PPASS.every + PPASS.life : 0) + (f.boss === "elf_boss" ? ELF_ORB.gather + ELF_ORB.orbit + ELF_ORB.n * ELF_ORB.gap : 0), face: { x: fx >= 0 ? 1 : -1, y: 0 } };
+    var s = { kind: f.boss, x: sx, y: sy, t: 0, max: SUMMON.stay + (f.boss === "garuda_gj" ? GTHUNDER.n * GTHUNDER.every : f.boss === "levia_gj" ? LVORTEX.life : f.boss === "phoenix_gj" ? PPASS.n * PPASS.every + PPASS.life : f.boss === "jormun_gj" ? JLINE.warn + JLINE.life : 0) + (f.boss === "elf_boss" ? ELF_ORB.gather + ELF_ORB.orbit + ELF_ORB.n * ELF_ORB.gap : 0), face: { x: fx >= 0 ? 1 : -1, y: 0 } };
     if (f.boss === "elf_boss") {
       s.orbN = ELF_ORB.n; s.slots = []; for (var o = 0; o < ELF_ORB.n; o++) s.slots.push(o); s.ang = Math.random() * Math.PI * 2;
       s.c = c; s.touch = { stat: f.stat, mult: f.touch, elem: f.elem, push: 3 }; s.hitT = [];
@@ -939,6 +939,7 @@ var Combat = (function () {
       else if (f.boss === "garuda_gj") summonThunder(c, spec, a, s);
       else if (f.boss === "levia_gj") summonVortex(c, spec, a, s);
       else if (f.boss === "phoenix_gj") summonPhoenix(c, spec, a, s, f);
+      else if (f.boss === "jormun_gj") summonSerpent(c, spec, a, s);
       else if (f.boss === "elf_boss") {
         for (var n = 0; n < ELF_ORB.n; n++) later(ELF_ORB.gather + ELF_ORB.orbit + n * ELF_ORB.gap, (function (k) { return function () { summonOrbShot(c, spec, s, k); }; })(n));
       }
@@ -1155,6 +1156,41 @@ var Combat = (function () {
         last.push({ e: e, at: hz.t });
         Sound.play("hit");
         hitEnemy(e, c, spec, hz.x, hz.y);
+      });
+    };
+    Bosses.addAlly(h);
+  }
+  // 召喚士の幻獣ヨルムンガンド（2026-12-01）：大蛇が地面の下から、敵がいちばん多く入る向きへ一直線（len ドット）に飛び出す。通り道の敵みんなに1回ずつかみつく
+  var JLINE = { len: 300, band: 22, warn: 0.35, life: 0.8 };
+  function summonSerpent(c, spec, a, s) {
+    var room = hooks.room, foes = Enemies.hostile(), best = null, bestN = -1;
+    function count(ux, uy) {
+      var n = 0;
+      foes.forEach(function (e) {
+        var dx = e.x - a.x, dy = e.y - a.y, along = dx * ux + dy * uy, side = Math.abs(-dx * uy + dy * ux);
+        if (along > 0 && along < JLINE.len && side < JLINE.band + e.r) n++;
+      });
+      return n;
+    }
+    foes.forEach(function (t) {   // 敵それぞれの向きを試して、いちばん多く入る向き（同じなら近い敵の向き）
+      var dx = t.x - a.x, dy = t.y - a.y, dl = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (dl > JLINE.len) return;
+      var n = count(dx / dl, dy / dl);
+      if (n > bestN || (n === bestN && dl < best.dl)) { bestN = n; best = { ux: dx / dl, uy: dy / dl, dl: dl }; }
+    });
+    var ux = best ? best.ux : a.face.x, uy = best ? best.uy : a.face.y;
+    var x0 = a.x + ux * 14, y0 = a.y + uy * 14, x1 = Math.max(8, Math.min(room.pxW - 8, a.x + ux * JLINE.len)), y1 = Math.max(8, Math.min(room.pxH - 8, a.y + uy * JLINE.len));
+    s.frame = "open"; s.face = { x: ux >= 0 ? 1 : -1, y: 0 };
+    var done = [];
+    var h = { kind: "serpent", x: x0, y: y0, x0: x0, y0: y0, x1: x1, y1: y1, warn: JLINE.warn, life: JLINE.life, ally: true };
+    h.allyMove = function (hz, dt) {
+      var q = Math.min(1, (hz.t - hz.warn) / hz.life * 1.4), hx = hz.x0 + (hz.x1 - hz.x0) * q, hy = hz.y0 + (hz.y1 - hz.y0) * q;
+      if (!hz.rumble) { hz.rumble = true; Bosses.shakeScreen && Bosses.shakeScreen(1, 0.3); }
+      Enemies.hostile().forEach(function (e) {
+        if (done.indexOf(e) >= 0) return;
+        var dx = e.x - hz.x0, dy = e.y - hz.y0, along = dx * ux + dy * uy, side = Math.abs(-dx * uy + dy * ux);
+        var reach = (hx - hz.x0) * ux + (hy - hz.y0) * uy;
+        if (along > -e.r && along < reach + e.r && side < JLINE.band + e.r) { done.push(e); Sound.play("hit"); hitEnemy(e, c, spec, hx, hy); }
       });
     };
     Bosses.addAlly(h);

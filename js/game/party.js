@@ -8,7 +8,7 @@ var Party = (function () {
   var members = [];
   var active = 0;
   var switchCd = 0;
-  var featherUsed = false;   // 不死鳥の羽を、この冒険（階）で使ったか
+  var keyUsed = {};   // 大事なもの（不死鳥の羽・世界蛇のうろこ）を、この階で使ったか（2026-12-01 保護者：道具として使う。1回だけ使えて、なくならない）
   var actor = {
     x: 0, y: 0, r: 6, face: { x: 1, y: 0 }, walk: 0,
     wait: 0, swing: 0, swingArc: 1, swingReach: 18, swingColor: "#fff",
@@ -169,12 +169,6 @@ var Party = (function () {
       actor.inv = Math.max(actor.inv || 0, 1.0);
       if (window.Sound) Sound.play("skill");
     }
-    if (c.hp <= 0 && !featherUsed && GameState.hasFeather && GameState.hasFeather()) {   // 不死鳥の羽（2026-12-01 保護者と決定）：1回の冒険で1回、たおれた仲間が HP 全回復で起き上がる
-      featherUsed = true; c.hp = c.stats.hp; c.status = {};
-      Battle.pop(actor.x, actor.y - 34, "不死鳥の羽！ 炎の中からよみがえった！", "#ffb030", 9);
-      actor.inv = Math.max(actor.inv || 0, 1.0);
-      if (window.Sound) Sound.play("skill");
-    }
     if (c.hp <= 0) { c.down = true; c.status = {}; c.buffs = []; c.regens = []; c.enchant = null; c.guts = 0; return true; }
     return false;
   }
@@ -187,13 +181,14 @@ var Party = (function () {
       c.hp = c.stats.hp; c.mp = c.stats.mp; c.down = false;
       c.ct = {}; c.used = {}; c.buffs = []; c.regens = []; c.status = {}; c.enchant = null; c.guts = 0; c.phoenix = false;
     });
-    active = 0; switchCd = 0; actor.hidden = 0; featherUsed = false;
+    active = 0; switchCd = 0; actor.hidden = 0; keyUsed = {};
   }
 
   return {
     actor: actor, teamMax: teamMax, hpAgo: hpAgo, skillsOf: skillsOf, flipSet: flipSet, makeChar: makeChar, fromHero: fromHero, recalc: recalc, eff: eff, setup: setup, current: current,
     members: function () { return members; }, activeIndex: function () { return active; },
     canSwitch: canSwitch, switchNext: switchNext, switchTo: switchTo, switchCd: function () { return switchCd; },
+    keyUsed: function (k) { return !!keyUsed[k]; }, useKey: function (k) { keyUsed[k] = true; },
     tick: tick, addStatus: addStatus, cure: cure, hurtActive: hurtActive, allDown: allDown, resetAll: resetAll
   };
 })();

@@ -305,7 +305,9 @@
       var kindName = Loot.LEGENDS[key].slot === "armor" ? "防具" : (GameData.WEAPONS[Loot.LEGENDS[key].base] || { name: "武器" }).name;   // 幻獣は最強の防具（2026-11-22）
       legendLine = ["", "最強の" + kindName + "「" + lg.name + "」を手に入れた！（" + Loot.LEGENDS[key].sp + "）", "（魔王城の深い階へ行くほど強くなる。鍛冶屋では強くできない）"];
     });
-    if (e.type === "phoenix_gj" && !trial.tryMode) legendLine = legendLine.concat(["", "大事なもの「不死鳥の羽」を手に入れた！", "（冒険で1回だけ、たおれた仲間が HP 全回復で起き上がる。装備しなくても効く）"]);   // 2026-12-01
+    if (!trial.tryMode && GameState.KEY_ITEMS) GameState.KEY_ITEMS.forEach(function (ki) {   // 大事なもの（2026-12-01）
+      if (ki.from === e.type) legendLine = legendLine.concat(["", "大事なもの「" + ki.name + "」を手に入れた！", "（冒険のメニューの「道具」から、1つの階で1回だけ使える：" + ki.desc + "。使ってもなくならない）"]);
+    });
     var after = dg.bossInfo.after.concat(legendLine, ["", "称号「" + dg.bossInfo.title + "」を手に入れた！", "宝箱を開けて、出口へ進もう。"]);
     showStory(GameData.ENEMIES[e.type].name + "をたおした！", after, "つづける", null);
     snapshot();
@@ -1805,8 +1807,27 @@
       b.addEventListener("click", function () { fn(); buildTools(); updateButtons(true); });
       box.appendChild(b);
     }
+    // 大事なもの（2026-12-01）：1つの階で1回だけ使える。使ってもなくならない
+    var keys = GameState.keyItems ? GameState.keyItems() : [];
+    keys.forEach(function (ki) {
+      var used = Party.keyUsed(ki.id), ok = !used, extra = used ? "（この階ではもう使った）" : "";
+      if (ki.id === "feather" && !used && !Party.members().some(function (m) { return m.down; })) { ok = false; extra = "（たおれた仲間がいない）"; }
+      if (ki.id === "scale" && !used && !Party.members().some(function (m) { return !m.down && m.mp < m.stats.mp; })) { ok = false; extra = "（MP はみんな満タン）"; }
+      add("★" + ki.name + extra, ok, function () {
+        Party.useKey(ki.id); Sound.play("skill");
+        if (ki.id === "feather") {
+          Party.members().forEach(function (m) { if (m.down) { m.down = false; m.hp = m.stats.hp; m.status = {}; } });
+          note.textContent = "不死鳥の羽！ たおれた仲間が、炎の中からよみがえった！";
+          Battle.pop(A.x, A.y - 34, "不死鳥の羽！ 仲間がよみがえった！", "#ffb030", 9);
+        } else {
+          Party.members().forEach(function (m) { if (!m.down) m.mp = m.stats.mp; });
+          note.textContent = "世界蛇のうろこ！ みんなの MP が全回復した！";
+          Battle.pop(A.x, A.y - 34, "世界蛇のうろこ！ MP 全回復！", "#a3c8ff", 9);
+        }
+      });
+    });
     var have = GameState.TOOL_ORDER.filter(function (k) { return g.items[k] > 0; });
-    if (!have.length) { note.textContent = "道具を持っていない（拠点のお店で買える）"; return; }
+    if (!have.length) { note.textContent = keys.length ? "★は大事なもの（1つの階で1回だけ使える。なくならない）" : "道具を持っていない（拠点のお店で買える）"; return; }
     note.textContent = "いま戦っている " + c.name + " に使う（復活薬は、たおれた仲間に）";
     have.forEach(function (k) {
       var t = GameState.TOOLS[k], n = " ×" + g.items[k];
