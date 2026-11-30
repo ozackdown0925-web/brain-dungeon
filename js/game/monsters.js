@@ -4088,6 +4088,11 @@ var Monsters = (function () {
   SMALL_PAL.statue_iron    = palWith({ "5": "#24262e", "6": "#454a56", "7": "#6e7482", "8": "#a4aab4", "9": "#9a5a32" });   // 鉄：黒っぽい灰色と赤さび
   SMALL_PAL.statue_steel   = palWith({ "5": "#2e3a4c", "6": "#536580", "7": "#8ea4bc", "8": "#dae6f2", "9": "#4a7ad0" });   // 鋼：青みのある銀
   SMALL_PAL.statue_mithril = palWith({ "5": "#2e5260", "6": "#5a96a6", "7": "#98d8e2", "8": "#effdff", "9": "#b49aff" });   // ミスリル：水色に光る銀
+  // 2026-11-30 足した像（プラチナ・黒曜・ダイヤ）
+  STATUE.statue_platinum = STATUE.statue_obsidian = STATUE.statue_diamond = STATUE.statue_bronze;
+  SMALL_PAL.statue_platinum = palWith({ "5": "#5a5c6a", "6": "#9a9cac", "7": "#d4d6e2", "8": "#ffffff", "9": "#e0b850" });   // プラチナ：白っぽい銀と金の目
+  SMALL_PAL.statue_obsidian = palWith({ "5": "#0c0810", "6": "#241a2c", "7": "#3e3048", "8": "#6e5a80", "9": "#ff5a20" });   // 黒曜：黒いガラスと赤く光る目
+  SMALL_PAL.statue_diamond  = palWith({ "5": "#3a7a9a", "6": "#7ac8e6", "7": "#bff4ff", "8": "#ffffff", "9": "#ff7ad8" });   // ダイヤ：すきとおった水色ときらめき
   // 大怪鳥（烈風の峰12階・主。2026-11-09、72×50、正面）。up＝つばさを上げた形、down＝つばさを下げた形（かわりばんこで羽ばたく）、dive＝つばさをたたんで急降下
   var ROC = {
     up: [
