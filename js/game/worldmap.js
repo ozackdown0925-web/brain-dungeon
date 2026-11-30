@@ -70,7 +70,9 @@ var WorldMap = (function () {
       { id: "gj_levia", kind: "dungeon", shrine: true, x: 238, y: 134,
         note: "幻獣リヴァイアサンがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" },
       { id: "gj_garuda", kind: "dungeon", shrine: true, x: 214, y: 120,
-        note: "幻獣ガルーダがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" }
+        note: "幻獣ガルーダがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" },
+      { id: "gj_phoenix", kind: "dungeon", shrine: true, x: 214, y: 148,
+        note: "幻獣フェニックスがいる。たおすと大事なもの「不死鳥の羽」が手に入り、召喚士が呼べるようになる。" }
     ]
   };
   function region() { return GameData.regionOf(GameState.region()); }

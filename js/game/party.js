@@ -8,6 +8,7 @@ var Party = (function () {
   var members = [];
   var active = 0;
   var switchCd = 0;
+  var featherUsed = false;   // 不死鳥の羽を、この冒険（階）で使ったか
   var actor = {
     x: 0, y: 0, r: 6, face: { x: 1, y: 0 }, walk: 0,
     wait: 0, swing: 0, swingArc: 1, swingReach: 18, swingColor: "#fff",
@@ -162,6 +163,18 @@ var Party = (function () {
     if (c.status.sleep) { delete c.status.sleep; } // 眠りはダメージで起きる
     if (c.hp <= 0 && c.guts > 0) { c.hp = 1; Battle.pop(actor.x, actor.y - 34, "持ちこたえた！", "#fff2a0", 8); }   // 不屈の光
     if (c.hp <= 0 && c.stats.lastStand && !c.used.lastStand) { c.used.lastStand = true; c.hp = 1; Battle.pop(actor.x, actor.y - 34, "不屈の闘魂！", "#ff8a6a", 8); }   // 不屈の闘魂（1回の冒険で1回）
+    if (c.hp <= 0 && c.phoenix) {   // 不死鳥の加護（召喚士のフェニックス。2026-12-01 保護者：全員に1回のよみがえり・HP 1/4）
+      c.phoenix = false; c.hp = Math.max(1, Math.round(c.stats.hp * 0.25)); c.status = {};
+      Battle.pop(actor.x, actor.y - 34, "不死鳥の加護！ よみがえった！", "#ffb030", 9);
+      actor.inv = Math.max(actor.inv || 0, 1.0);
+      if (window.Sound) Sound.play("skill");
+    }
+    if (c.hp <= 0 && !featherUsed && GameState.hasFeather && GameState.hasFeather()) {   // 不死鳥の羽（2026-12-01 保護者と決定）：1回の冒険で1回、たおれた仲間が HP 全回復で起き上がる
+      featherUsed = true; c.hp = c.stats.hp; c.status = {};
+      Battle.pop(actor.x, actor.y - 34, "不死鳥の羽！ 炎の中からよみがえった！", "#ffb030", 9);
+      actor.inv = Math.max(actor.inv || 0, 1.0);
+      if (window.Sound) Sound.play("skill");
+    }
     if (c.hp <= 0) { c.down = true; c.status = {}; c.buffs = []; c.regens = []; c.enchant = null; c.guts = 0; return true; }
     return false;
   }
@@ -172,9 +185,9 @@ var Party = (function () {
     members.forEach(function (c) {
       recalc(c);
       c.hp = c.stats.hp; c.mp = c.stats.mp; c.down = false;
-      c.ct = {}; c.used = {}; c.buffs = []; c.regens = []; c.status = {}; c.enchant = null; c.guts = 0;
+      c.ct = {}; c.used = {}; c.buffs = []; c.regens = []; c.status = {}; c.enchant = null; c.guts = 0; c.phoenix = false;
     });
-    active = 0; switchCd = 0; actor.hidden = 0;
+    active = 0; switchCd = 0; actor.hidden = 0; featherUsed = false;
   }
 
   return {

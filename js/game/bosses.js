@@ -39,7 +39,7 @@ var Bosses = (function () {
              fbreath: d.fbreathFirst || 0, erupt: d.eruptFirst || 0, soar: d.soarFirst || 0,
              tbreath: d.tbreathFirst || 0, hell: d.hellFirst || 0,
              feather: d.featherFirst || 0, gdive: d.gdiveFirst || 0, gale: d.galeFirst || 0, thunder: d.thunderFirst || 0,
-             geyser: d.geyserFirst || 0, whirl: d.whirlFirst || 0 };
+             geyser: d.geyserFirst || 0, whirl: d.whirlFirst || 0, pdash: d.pdashFirst || 0, frain: d.frainFirst || 0 };
   }
 
   // 眠り・しびれで大技が止まったとき
@@ -72,6 +72,7 @@ var Bosses = (function () {
       for (var fj = hazards.length - 1; fj >= 0; fj--) if (hazards[fj].from === e && hazards[fj].kind === "cone" && hazards[fj].t < hazards[fj].warn) hazards.splice(fj, 1);
     }
     if (e.def.kind === "levia_gj" && (e.state === "windup" || e.state === "geyser")) { e.state = "recover"; e.t = 0.4; }   // リヴァイアサン：かみつき・水柱の途中なら、やめる
+    if (e.def.kind === "phoenix_gj" && (e.state === "windup" || e.state === "flap")) { e.state = "recover"; e.t = 0.4; }   // フェニックス：かぎづめ・羽ばたきの構えなら、やめる
     if (e.def.kind === "garuda_gj" && (e.state === "windup" || e.state === "flap")) { e.state = "recover"; e.t = 0.4; }   // ガルーダ：かぎづめ・羽ばたきの構えなら、やめる
     if (e.def.kind === "cerberus_gj" && (e.state === "tbreathWarn" || e.state === "hellHowl" || e.state === "bite")) {   // ケルベロス：火球をためている・ほえている・かみついている途中なら、やめる
       e.state = "recover"; e.t = 0.4;
@@ -92,7 +93,7 @@ var Bosses = (function () {
     var ux = dx / dist, uy = dy / dist, gap = dist - e.r - p.r;
     var d = e.def;
     e.cd = Math.max(0, e.cd - dt);
-    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
+    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
     if (d.kind === "wolf_boss") wolf(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "icefang_boss") iceFang(e, dt, room, p, hurt, api, ux, uy, gap, dist);   // 氷牙獣は大オオカミがもと
     else if (d.kind === "frog_boss") frogBoss(e, dt, room, p, hurt, api, ux, uy, gap, dist);
@@ -112,6 +113,7 @@ var Bosses = (function () {
     else if (d.kind === "cerberus_gj") cerberus(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "garuda_gj") garuda(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "levia_gj") levia(e, dt, room, p, hurt, api, ux, uy, gap, dist);
+    else if (d.kind === "phoenix_gj") phoenix(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else tree(e, dt, room, p, hurt, api, ux, uy, gap, dist);
   }
 
@@ -1945,6 +1947,162 @@ var Bosses = (function () {
     if (e.ai.feather <= 0 && gap > 40) { e.ai.feather = half ? d.featherEveryHalf : d.featherEvery; e.state = "flap"; e.t = 0.45; return; }
     if (gap > d.clawReach - 4 && !e.status.para) room.move(e, ux * d.speed * dt, uy * d.speed * dt);
   }
+  // ---------- フェニックス（召喚士の幻獣・4体目。2026-12-01） ----------
+  // 大怪鳥の形の火の鳥。いつも少し浮いている（e.alt は絵だけ）。炎の羽・火の鳥の突進（火の道がのこる）・大技「火の雨」・1回だけのよみがえり（たまご）。くわしくは data.js の ENEMIES.phoenix_gj
+  function phoenix(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
+    var d = e.def, half = e.hp <= e.maxHp / 2, fast = e.reborn ? d.rebornSpeed : 1;
+    e.slashT = Math.max(0, (e.slashT || 0) - dt);
+    var altTo = e.state === "egg" ? 0 : e.state === "rise" ? 26 : e.state === "swoop" ? 3 : e.state === "frain" ? 20 : e.state === "tired" ? 4 : 10;
+    e.alt = (e.alt === undefined ? 10 : e.alt) + (altTo - (e.alt === undefined ? 10 : e.alt)) * Math.min(1, dt * 6);
+    if (e.state === "egg") {   // よみがえりのたまご：動かない。eggTime 秒のうちにこわされなければ、生き返る。まわりに火の粉
+      e.t -= dt; e.emberT = (e.emberT || 0) - dt;
+      if (e.emberT <= 0 && !p.down) {
+        var ea = Math.random() * Math.PI * 2, er = Math.random() < 0.5 ? 0 : 20 + Math.random() * 50;
+        addFireBall(e, room, p.x + Math.cos(ea) * er, p.y + Math.sin(ea) * er * 0.7, d.eggEmberR, d.frainWarn, d.eggEmberMult);
+        e.emberT = d.eggEmber;
+      }
+      if (e.t <= 0) {
+        e.hp = Math.round(e.maxHp * d.rebornHp); e.reborn = true;
+        e.state = "recover"; e.t = 0.8; e.rebornFx = 1.2;
+        Battle.pop(e.x, e.y - 50, "フェニックスがよみがえった！", "#ffb030", 10); shake(2, 0.4); Sound.play("skill");
+        addWave(e.x, e.y, 60, 10, 0.6, 0);
+      }
+      return;
+    }
+    if (e.state === "windup") {   // かぎづめ
+      e.t -= dt;
+      if (e.t <= 0) {
+        if (!p.down && gap <= d.clawReach + 2) hurt(e, p.x, p.y - 8, { mult: d.clawMult });
+        e.slashT = 0.25; Sound.play("swing");
+        e.state = "recover"; e.t = 0.45; e.cd = (half ? d.cooldownHalf : d.cooldown) / fast;
+      }
+      return;
+    }
+    if (e.state === "flap") {   // 炎の羽：羽ばたいて、こちらへ扇に
+      e.face = { x: ux, y: uy };
+      e.t -= dt;
+      if (e.t <= 0) {
+        var n = half ? d.feathersHalf : d.feathers, a0 = Math.atan2(uy, ux);
+        for (var k = 0; k < n; k++) api.addArrow(e, a0 + (k - (n - 1) / 2) * d.featherSpread, d.featherSpeed, { feather: true, fire: true, mult: d.featherMult, dy: -10, life: 3 });
+        e.flapFx = 0.3; Sound.play("swing");
+        e.state = "recover"; e.t = 0.5;
+      }
+      return;
+    }
+    if (e.state === "rise") {   // 突進の構え（0.3 秒前まで向きを合わせ直す）
+      e.t -= dt;
+      if (e.t > 0.3 && !p.down && e.chargeLine) {
+        e.aim = { x: ux, y: uy }; e.face = { x: ux, y: uy };
+        e.chargeLen = Math.min(d.pdashMax, Math.max(dist + 60, 140));
+        e.chargeLine.x2 = e.x + ux * e.chargeLen; e.chargeLine.y2 = e.y + uy * e.chargeLen;
+      }
+      if (e.t <= 0) { e.state = "swoop"; e.travel = 0; e.hitDone = false; e.trailAt = 0; Sound.play("swing"); }
+      return;
+    }
+    if (e.state === "swoop") {   // 火の鳥の突進：線にそって一気に突っこむ（壁・柱で止まる）。trailGap ドットごとに火の道
+      var step = d.pdashSpeed * dt, bx = e.x, by = e.y;
+      room.move(e, e.aim.x * step, e.aim.y * step);
+      var moved = Math.abs(e.x - bx) + Math.abs(e.y - by);
+      e.travel += step;
+      if (e.travel - e.trailAt >= d.trailGap) {
+        e.trailAt = e.travel;
+        hazards.push({ kind: "circle", look: "lavapool", from: e, x: e.x, y: e.y + 4, r: d.trailR, t: 0, warn: 0.15, erupt: d.trailTime, hit: false, tick: 0.3,
+                       seed: Math.random() * 100, opts: { mult: d.trailMult } });
+      }
+      var px = p.x - e.x, py = p.y - e.y;
+      if (!e.hitDone && !p.down && px * px + py * py < (e.r + p.r + 4) * (e.r + p.r + 4)) { e.hitDone = true; hurt(e, p.x, p.y - 8, { mult: d.pdashMult, big: true }); }
+      if (moved < step * 0.4 || e.travel >= e.chargeLen) {
+        e.state = "recover"; e.t = 0.8; addDust(e.x, e.y + 6); shake(1, 0.15);
+        removeLines(e);
+      }
+      return;
+    }
+    if (e.state === "frainUp" || e.state === "frainDown") {   // 火の雨の前後：部屋の上のまんなかへ飛ぶ・もどる
+      var gx = e.goal.x - e.x, gy = e.goal.y - e.y, gl = Math.sqrt(gx * gx + gy * gy);
+      var sp = 160 * dt;
+      if (gl <= sp) {
+        e.x = e.goal.x; e.y = e.goal.y;
+        if (e.state === "frainUp") {
+          e.state = "frain"; e.t = half ? d.frainTimeHalf : d.frainTime; e.rainT = 0.3; e.rainN = 0;
+          Battle.pop(e.x, e.y - 40, "火の雨！ 赤い輪からにげろ！", "#ef5b5b", 10); shake(1, 0.3);
+        } else { e.state = "tired"; e.t = d.tired; }
+      } else { e.x += gx / gl * sp; e.y += gy / gl * sp; }
+      return;
+    }
+    if (e.state === "frain") {   // 火の雨：空から火の玉。1つおきにプレイヤーの足もと、ほかは部屋のどこか
+      e.face = { x: 0, y: 1 };
+      e.t -= dt; e.rainT -= dt;
+      if (e.rainT <= 0) {
+        var fx, fy;
+        if (e.rainN % 2 === 0 && !p.down) { fx = p.x + (Math.random() - 0.5) * 20; fy = p.y + (Math.random() - 0.5) * 14; }
+        else { fx = 40 + Math.random() * (room.pxW - 80); fy = 120 + Math.random() * (room.pxH - 160); }
+        addFireBall(e, room, fx, fy, d.frainR, d.frainWarn, d.frainMult);
+        e.rainN++; e.rainT = half ? d.frainGapHalf : d.frainGap;
+      }
+      if (e.t <= 0) {
+        e.state = "frainDown";
+        e.goal = { x: Math.max(80, Math.min(room.pxW - 80, p.x)), y: Math.max(90, Math.min(room.pxH - 90, p.y - 60)) };
+      }
+      return;
+    }
+    if (e.state === "tired" || e.state === "recover") { e.t -= dt; if (e.t <= 0) { e.state = "chase"; } return; }
+    if (p.down) return;
+    if (e.ai.frain <= 0) {
+      e.ai.frain = (half ? d.frainEveryHalf : d.frainEvery) / fast;
+      e.ai.pdash = Math.max(e.ai.pdash, 4);
+      e.state = "frainUp"; e.goal = { x: room.pxW / 2, y: 4 * TILE };
+      Battle.pop(e.x, e.y - 40, "フェニックスが舞い上がった！", "#ffd24a", 9);
+      return;
+    }
+    if (e.ai.pdash <= 0) {
+      e.ai.pdash = ((half ? d.pdashEveryHalf : d.pdashEvery) + Math.random() * 1.5) / fast;
+      e.aim = { x: ux, y: uy }; e.face = { x: ux, y: uy };
+      e.chargeLen = Math.min(d.pdashMax, Math.max(dist + 60, 140));
+      e.chargeLine = { kind: "line", from: e, x1: e.x, y1: e.y, x2: e.x + ux * e.chargeLen, y2: e.y + uy * e.chargeLen, w: e.r * 2 + 2, t: 0, warn: d.pdashWarn };
+      hazards.push(e.chargeLine);
+      e.state = "rise"; e.t = d.pdashWarn;
+      Battle.pop(e.x, e.y - 40, "火の鳥の突進！", "#ef5b5b", 9);
+      return;
+    }
+    e.face = { x: ux, y: uy };
+    if (e.cd <= 0 && gap <= d.clawReach) { e.state = "windup"; e.t = d.windup; return; }
+    if (e.ai.feather <= 0 && gap > 40) { e.ai.feather = (half ? d.featherEveryHalf : d.featherEvery) / fast; e.state = "flap"; e.t = 0.45; return; }
+    if (gap > d.clawReach - 4 && !e.status.para) room.move(e, ux * d.speed * fast * dt, uy * d.speed * fast * dt);
+  }
+  // 空から火の玉（落ちる場所に赤い輪 → ずしん → 少し溶岩がのこる）。sx・sy は火の玉が出てくるところ（画面の上の方）
+  function addFireBall(e, room, x, y, r, warn, mult) {
+    x = Math.max(TILE + r, Math.min(room.pxW - TILE - r, x)); y = Math.max(TILE * 2 + r, Math.min(room.pxH - TILE - r, y));
+    hazards.push({ kind: "circle", look: "magma", from: e, x: x, y: y, sx: x + (Math.random() - 0.5) * 60, sy: y - 220, r: r, t: 0, warn: warn, erupt: 0.4, hit: false,
+                   seed: Math.random() * 100, opts: { mult: mult, big: true } });
+  }
+  // フェニックスのよみがえり（2026-12-01）：HP が0になったとき、1回だけたまごになる（ダメージを与えるところから呼ぶ。たまごになったら true）
+  function guardDeath(e) {
+    if (!e || e.dead || e.hp > 0 || !e.def || e.def.kind !== "phoenix_gj" || e.eggUsed) return false;
+    var d = e.def;
+    e.eggUsed = true; e.hp = Math.round(e.maxHp * d.eggHp); e.state = "egg"; e.t = d.eggTime; e.eggMax = d.eggTime; e.emberT = 1.2; e.status = {};
+    removeLines(e);
+    Battle.pop(e.x, e.y - 50, "炎のたまごになった！ 時間までにこわせ！", "#ffb030", 10); shake(2, 0.3);
+    return true;
+  }
+  // 召喚士のフェニックスが横切る（2026-12-01）：予告はうすい火の線。本番は、火の鳥（少し小さく）と、うしろに火の尾
+  function drawPass(ctx, h, cam, glow) {
+    var y = h.y - cam.y;
+    if (h.t < h.warn) {
+      ctx.fillStyle = "rgba(255,140,40," + (0.15 + 0.2 * h.t / h.warn).toFixed(2) + ")";
+      ctx.fillRect(Math.min(h.x0, h.x1) - cam.x, y - 3, Math.abs(h.x1 - h.x0), 6);
+      return;
+    }
+    var x = h.x - cam.x, k = (h.t - h.warn) / h.life;
+    for (var tr = 0; tr < 14; tr++) {   // 火の尾
+      var tx = x - h.dir * tr * 9, tk = tr / 14;
+      Combat.glowDot(ctx, tx, y - 14 + Math.sin(glow * 20 + tr) * 2, 14 * (1 - tk) + 3, "#fff3c4", "#ff6a1f", 0.7 * (1 - tk) * Math.min(1, (1 - k) * 4 + 0.2));
+    }
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(0.7 * h.dir, 0.7);
+    Monsters.drawBoss(ctx, { def: { kind: "phoenix_gj" }, face: { x: 1, y: 0 }, flash: 0 }, 0, 30, Math.floor(glow * 10) % 2 ? "down" : "up");
+    ctx.restore();
+  }
   // 柱のかげか：プレイヤーからガルーダの方へ 10〜70 ドットのあいだに石柱がある
   function galeShelter(room, p, e) {
     var dx = e.x - p.x, dy = e.y - p.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -2661,6 +2819,11 @@ var Bosses = (function () {
         if (updateWave(h, dt, p, hurt, room) || h.from.dead) hazards.splice(i, 1);
         continue;
       }
+      if (h.kind === "pass") {   // 召喚士のフェニックス：火の鳥が横切る（2026-12-01。味方だけ）
+        if (h.t >= h.warn) h.allyMove(h, dt);
+        if (h.t >= h.warn + h.life) hazards.splice(i, 1);
+        continue;
+      }
       if (h.kind === "vortex") {   // リヴァイアサンの大渦（2026-12-01）
         if (h.ally) { if (h.t >= h.warn) h.allyMove(h, dt); if (h.t >= h.warn + h.life) hazards.splice(i, 1); continue; }
         updateVortex(h, dt, p, hurt, room);
@@ -2760,6 +2923,7 @@ var Bosses = (function () {
       if (h.kind === "circle") { drawCircle(ctx, h, cam, glow); return; }
       if (h.kind === "tornado") { drawTornado(ctx, h, cam, glow); return; }
       if (h.kind === "vortex") { drawVortex(ctx, h, cam, glow); return; }
+      if (h.kind === "pass") { drawPass(ctx, h, cam, glow); return; }
       if (h.kind === "beam") { if (h.look === "tentacle") drawTentacle(ctx, h, cam, glow); else if (h.look === "torrent") drawTorrent(ctx, h, cam, glow); else drawBeam(ctx, h, cam, glow); return; }
       if (h.kind === "tsunami") { drawTsunami(ctx, h, cam, glow); return; }
       if (h.kind === "ball") {   // 雪玉：地面にかげ
@@ -3965,6 +4129,67 @@ var Bosses = (function () {
         }
       }
       if (e.state === "windup" || e.state === "rise") Render.text("！", x, y - galt - 34, { size: 11, align: "center", bold: true, color: e.state === "windup" ? "#ffd24a" : "#ef5b5b" });
+    } else if (d.kind === "phoenix_gj") {
+      // フェニックス（72×68。大怪鳥の形に、炎のとさかと長い尾羽。2026-12-01）：絵は e.alt だけ上に描く。足もと（たまご）は y
+      if (e.state === "egg") {   // よみがえりのたまご：ひびは、たまごの HP がへるほどふえる。足もとの輪は、のこり時間
+        var eggFull = e.maxHp * d.eggHp, ek = Math.max(0, Math.min(1, 1 - e.hp / eggFull)), tk = Math.max(0, e.t / e.eggMax);
+        Render.rect(x - 12, y + 3, 24, 5, "rgba(0,0,0,0.35)");
+        ctx.strokeStyle = "rgba(255,90,40,0.35)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(x, y + 4, 26, 12, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = tk < 0.3 ? "rgba(255,60,40,0.95)" : "rgba(255,200,80,0.9)";
+        ctx.beginPath(); ctx.ellipse(x, y + 4, 26, 12, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * tk); ctx.stroke();
+        for (var ef = 0; ef < 10; ef++) {   // たまごのまわりの炎
+          var efa = ef / 10 * Math.PI * 2 + glow * 2, efk = (glow * 1.7 + ef * 0.37) % 1;
+          Combat.glowDot(ctx, x + Math.cos(efa) * 15, y - 14 + Math.sin(efa) * 8 - efk * 14, 4 * (1 - efk) + 1, "#fff3c4", "#ff6a1f", 0.8 * (1 - efk));
+        }
+        var pulse = 1 + 0.05 * Math.sin(glow * (tk < 0.3 ? 30 : 12));
+        Combat.glowDot(ctx, x, y - 14, 22 * pulse, "#fff0a0", "#ff7a10", 0.45);
+        var eg = ctx.createLinearGradient(0, y - 34, 0, y + 2);
+        eg.addColorStop(0, "#fff6c0"); eg.addColorStop(0.45, "#ffb030"); eg.addColorStop(1, "#c8380c");
+        ctx.fillStyle = eg; ctx.strokeStyle = "#2a0806"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(x, y - 14, 13 * pulse, 17 * pulse, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.ellipse(x - 5, y - 22, 3, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#5a1408"; ctx.lineWidth = 1.5;
+        var cracks = Math.floor(ek * 6);
+        for (var ec = 0; ec < cracks; ec++) {   // ひび：上から下へ、ぎざぎざ
+          var ecx = x - 8 + (ec * 37 % 16), ecy = y - 28 + (ec * 13 % 10);
+          ctx.beginPath(); ctx.moveTo(ecx, ecy); ctx.lineTo(ecx + 3, ecy + 4); ctx.lineTo(ecx - 1, ecy + 8); ctx.lineTo(ecx + 2, ecy + 12); ctx.stroke();
+        }
+        Render.text("のこり " + Math.ceil(e.t) + "秒", x, y - 44, { size: 8, align: "center", bold: true, color: tk < 0.3 ? "#ff6a50" : "#ffe070" });
+      } else {
+        var palt = Math.round(e.alt || 10) + Math.round(Math.sin(glow * 4) * 2);
+        Render.rect(x - 13, y + 6, 26, 5, "rgba(0,0,0,0.3)");
+        if (e.state === "windup") {
+          var pk = 1 - Math.max(0, e.t) / d.windup;
+          ctx.strokeStyle = "rgba(255,210,74," + (0.3 + 0.5 * pk).toFixed(2) + ")"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(x, y + 4, d.clawReach + e.r, (d.clawReach + e.r) * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        Combat.glowDot(ctx, x, y - palt - 8, 34 + Math.sin(glow * 9) * 3, "#ffe070", "#ff6a1f", e.reborn ? 0.4 : 0.25);   // 体から出る炎の光
+        var pfr = e.state === "swoop" ? "dive" : (e.state === "rise" || e.state === "flap" || e.flapFx > 0 || Math.floor(glow * (e.state === "frain" || e.state === "frainUp" || e.state === "frainDown" ? 9 : 5)) % 2) ? "down" : "up";
+        if (e.flapFx > 0) e.flapFx -= 1 / 60;
+        var ptk = e.state === "tired" ? Math.round(Math.sin(glow * 20)) : 0;
+        Monsters.drawBoss(ctx, e, x + ptk, y + 30 - palt, pfr);
+        for (var pe = 0; pe < 8; pe++) {   // 尾羽とつばさから、火の粉が上へ
+          var pek = (glow * 0.9 + pe * 0.13) % 1, pex = x + Math.sin(pe * 2.3 + glow) * 28 * (pe % 2 ? 1 : 0.4), pey = y - palt + 20 - pek * 50;
+          Render.rect(Math.round(pex), Math.round(pey), 2, 2, "rgba(255," + (200 - Math.round(pek * 120)) + ",60," + (0.9 * (1 - pek)).toFixed(2) + ")");
+        }
+        if (e.rebornFx > 0) {   // よみがえった光
+          e.rebornFx -= 1 / 60;
+          Combat.glowDot(ctx, x, y - palt - 10, 60 * (1.2 - e.rebornFx / 1.2), "#ffffff", "#ffb030", Math.max(0, e.rebornFx));
+        }
+        if (e.slashT > 0) {
+          var pks = 1 - e.slashT / 0.25, pfx = x + e.face.x * 18, pfy = y - 4 + e.face.y * 12;
+          ctx.strokeStyle = "rgba(255,220,120," + (1 - pks).toFixed(2) + ")"; ctx.lineWidth = 1;
+          for (var pcl = -1; pcl <= 1; pcl++) { ctx.beginPath(); ctx.moveTo(pfx - 7 + pcl * 3, pfy - 7); ctx.lineTo(pfx + 7 + pcl * 3, pfy + 7); ctx.stroke(); }
+        }
+        if (e.state === "tired") {
+          for (var ps = 0; ps < 3; ps++) {
+            var pta = glow * 4 + ps * 2.1, psx = Math.round(x + Math.cos(pta) * 14), psy = Math.round(y - 44 + Math.sin(pta) * 3);
+            Render.rect(psx, psy - 1, 1, 3, "#ffe066"); Render.rect(psx - 1, psy, 3, 1, "#ffe066");
+          }
+        }
+        if (e.state === "windup" || e.state === "rise") Render.text("！", x, y - palt - 44, { size: 11, align: "center", bold: true, color: e.state === "windup" ? "#ffd24a" : "#ef5b5b" });
+      }
     } else if (d.kind === "elf_boss") {
       // ダークエルフ（34×48）：足もとは y＋14。宙返りのときは、とび上がりながら1回転する
       var hop = 0, rot = 0;
@@ -4080,7 +4305,7 @@ var Bosses = (function () {
   }
   function addDust(x, y) { dust.push({ x: x, y: y, t: 0, max: 0.6, s: Math.random() }); }
 
-  return { hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
+  return { hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
            rayLength: rayLength, drawChargeLine: drawChargeLine, addDust: addDust, drawRock: drawRock, drawDarkArrow: drawDarkArrow,
            rockBreak: rockBreak, guardFront: guardFront, crackShell: crackShell, shellMult: shellMult, octoMult: octoMult, douse: douse, giantMult: giantMult, fdragonMult: fdragonMult, drawBubble: drawBubble, drawWeb: drawWeb, drawTomahawk: drawTomahawk, shakeOffset: shakeOffset, addAlly: addAlly, drawDarkBolt: drawDarkBolt, drawBigFireball: drawBigFireball, drawDarkOrb: drawDarkOrb, addFog: addFog, blizzard: blizzard,
            frost: function () { return frost; }, meltArmor: meltArmor, armorMult: armorMult, icicleImg: icicleImg };
