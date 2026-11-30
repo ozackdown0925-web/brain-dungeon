@@ -1191,6 +1191,8 @@ var GameData = (function () {
   //   地もぐり（jburrowEvery 秒ごと）：床にもぐり（攻撃が当たらない）、プレイヤーの足もとに土の印が出て追ってくる。burrowLock 秒前に止まり、そこから飛び出す（burrows 回）。
   //   大技「とぐろ」（jcoilEvery 秒ごと）：プレイヤーのまわりを体でぐるりと囲む（半径 coilR0 → coilRMin へ coilTime 秒でちぢむ）。体にふれると押しもどされて少しダメージ。
   //     頭（輪の上をゆっくり回る）に coilHits 回攻撃を当てると、ほどけてつかれる（すきあり）。間に合わないと、しめつけで大ダメージ。
+  //   大技「地割れ」（2026-12-01 保護者の案。とぐろと bigMoves の順にかわるがわる）：頭を地面にたたきつけると、プレイヤーを中心に縦・横・斜め2本の4本の線が光り、
+  //     quakeWarn 秒後に地面がさけて大ダメージ（線のあいだへにげる）。たたきつけは quakeWaves 回（2回目は線を 22.5 度回す。HP 半分から回数が増え、予告が短くなる）。
   //   光が弱点、闇は効かない。
   ENEMIES.jormun_gj = {
     name: "ヨルムンガンド", kind: "jormun_gj", boss: true, genju: true, hp: 30000, patk: 155, matk: 0, pdef: 15, mdef: 14,
@@ -1198,7 +1200,8 @@ var GameData = (function () {
     whipReach: 26, windup: 0.5, windupHalf: 0.4, cooldown: 1.4, cooldownHalf: 1.1, whipMult: 1.3,
     jvenomFirst: 3, jvenomEvery: 8, jvenomEveryHalf: 6.5, venomWarn: 0.7, venomClouds: 4, venomCloudsHalf: 6, venomSpread: 0.4, venomR: 22, venomTime: 3.5, venomMult: 0.5,
     jburrowFirst: 9, jburrowEvery: 13, jburrowEveryHalf: 10, burrows: 3, burrowsHalf: 4, burrowWarn: 1.2, burrowLock: 0.35, burrowR: 26, burrowMult: 1.6, burrowGap: 0.35,
-    jcoilFirst: 18, jcoilEvery: 26, jcoilEveryHalf: 21, coilR0: 120, coilRMin: 30, coilTime: 7, coilTimeHalf: 6, coilSpin: 0.6, coilHits: 3, coilWallMult: 0.4, coilCrushMult: 2.5, tired: 3
+    jcoilFirst: 18, jcoilEvery: 26, jcoilEveryHalf: 21, coilR0: 120, coilRMin: 30, coilTime: 7, coilTimeHalf: 6, coilSpin: 0.6, coilHits: 3, coilWallMult: 0.4, coilCrushMult: 2.5, tired: 3,
+    bigMoves: ["quake", "coil"], quakeWaves: 2, quakeWavesHalf: 3, quakeW: 28, quakeWarn: 1.6, quakeWarnHalf: 1.35, quakeGap: 1.1, quakeErupt: 0.5, quakeMult: 2.0, quakeRest: 1.2
   };
   ENEMIES.cerberus_gj = {
     name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 24000, patk: 140, matk: 0, pdef: 13, mdef: 12,

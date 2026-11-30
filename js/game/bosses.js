@@ -2044,9 +2044,33 @@ var Bosses = (function () {
       }
       return;
     }
+    if (e.state === "quake") {   // 大技「地割れ」：頭を地面にたたきつけるたびに、縦横の線が光り、quakeWarn 秒後に地面がさける（波 quakeWaves 回）
+      e.t -= dt;
+      if (e.t <= 0 && e.quakeLeft > 0) {
+        // 主人公を中心に、縦・横・斜め2本の4本（2026-12-01 保護者の案）。波ごとに少し回す
+        var QW = d.quakeW, qwarn = half ? d.quakeWarnHalf : d.quakeWarn, qrot = (e.quakeWaveN || 0) % 2 ? Math.PI / 8 : 0, QL = Math.sqrt(room.pxW * room.pxW + room.pxH * room.pxH);
+        e.quakeWaveN = (e.quakeWaveN || 0) + 1;
+        for (var qi = 0; qi < 4; qi++)
+          hazards.push({ kind: "fissure", from: e, x: p.x, y: p.y, ang: qrot + qi * Math.PI / 4, len: QL, w: QW, rw: room.pxW, rh: room.pxH, t: 0, warn: qwarn, erupt: d.quakeErupt, hit: false, seed: Math.random() * 100, opts: { mult: d.quakeMult, big: true } });
+        e.slamT = 0.35; Sound.play("hit"); shake(2, 0.2); addWave(e.x, e.y, 12, 40, 0.5, 5);
+        e.quakeLeft--; e.t = e.quakeLeft > 0 ? d.quakeGap : qwarn + d.quakeErupt;
+        return;
+      }
+      if (e.t <= 0) { e.state = "recover"; e.t = d.quakeRest; }
+      return;
+    }
     if (e.state === "tired" || e.state === "recover") { e.t -= dt; if (e.t <= 0) { e.state = "chase"; } jormunTrail(e); return; }
     if (p.down) return;
+    if (e.ai.jcoil <= 0 && d.bigMoves[(e.bigN || 0) % d.bigMoves.length] === "quake") {   // 大技は bigMoves の順にかわるがわる
+      e.bigN = (e.bigN || 0) + 1;
+      e.ai.jcoil = half ? d.jcoilEveryHalf : d.jcoilEvery;
+      e.ai.jburrow = Math.max(e.ai.jburrow, 5); e.ai.jvenom = Math.max(e.ai.jvenom, 3);
+      e.state = "quake"; e.t = 0.6; e.quakeLeft = half ? d.quakeWavesHalf : d.quakeWaves; e.quakeWaveN = 0;
+      Battle.pop(e.x, e.y - 50, "地割れ！ 光る線のあいだへにげろ！", "#ef5b5b", 10);
+      return;
+    }
     if (e.ai.jcoil <= 0) {
+      e.bigN = (e.bigN || 0) + 1;
       e.ai.jcoil = half ? d.jcoilEveryHalf : d.jcoilEvery;
       e.ai.jburrow = Math.max(e.ai.jburrow, 5); e.ai.jvenom = Math.max(e.ai.jvenom, 3);
       var cm = d.coilR0 * 0.8;   // 輪が部屋の外へはみ出しすぎないように、まんなかを内がわへ寄せる（プレイヤーは輪の中へ引きこまれる）
@@ -3050,6 +3074,15 @@ var Bosses = (function () {
                          c: bc % 3 === 0 ? "#8a6a48" : bc % 3 === 1 ? "#5a4430" : "#a89070", s: 2 + (bc % 2) });
           }
         }
+        if (h.kind === "fissure") {   // ヨルムンガンドの地割れ：地面がさけて、線にそって岩と土が飛びちる
+          shake(2, 0.18);
+          for (var fc = 0; fc < 14; fc++) {
+            var fs = (Math.random() - 0.5) * 360, fx = h.x + Math.cos(h.ang) * fs, fy = h.y + Math.sin(h.ang) * fs;
+            var fa = Math.random() * Math.PI * 2, fsp = 20 + Math.random() * 40;
+            chips.push({ x: fx, y: fy, z: 2, vx: Math.cos(fa) * fsp, vy: Math.sin(fa) * fsp * 0.6, vz: 60 + Math.random() * 80, t: 0, max: 0.6 + Math.random() * 0.3,
+                         c: fc % 3 === 0 ? "#8a6a48" : fc % 3 === 1 ? "#5a4430" : "#7a8a5a", s: 2 + (fc % 3 === 0 ? 2 : fc % 2) });
+          }
+        }
         if (h.onErupt) h.onErupt(h);
         if (h.look === "icicle") {   // つららがささる：ずしん。大きな氷のかけらが飛びちる
           shake(2, 0.12);
@@ -3059,7 +3092,9 @@ var Bosses = (function () {
                          c: ic % 3 === 0 ? "#ffffff" : ic % 3 === 1 ? "#c8eaf8" : "#8cc4e4", s: ic % 4 === 0 ? 4 : 2 + (ic % 2) });
           }
         }
-        var inside = h.kind === "circle"
+        var inside = h.kind === "fissure"
+          ? Math.abs(-(p.x - h.x) * Math.sin(h.ang) + (p.y - h.y) * Math.cos(h.ang)) < h.w / 2 + p.r * 0.5
+          : h.kind === "circle"
           ? (p.x - h.x) * (p.x - h.x) + (p.y - h.y) * (p.y - h.y) < (h.r + p.r) * (h.r + p.r)
           : p.x > h.x && p.x < h.x + h.w && p.y > h.y && p.y < h.y + h.h;
         if (h.ally) h.ally(h);   // 魔物使いが呼んだ主の大技（2026-10-26）：プレイヤーではなく敵に当たる
@@ -3116,6 +3151,14 @@ var Bosses = (function () {
       if (h.kind === "vortex") { drawVortex(ctx, h, cam, glow); return; }
       if (h.kind === "pass") { drawPass(ctx, h, cam, glow); return; }
       if (h.kind === "serpent") { drawSerpentLine(ctx, h, cam, glow); return; }
+      if (h.kind === "fissure") {   // 地割れ：線のまんなか（主人公のいた所）を中心に回して、横向きの帯としてかく。部屋の外にははみ出さない
+        ctx.save();
+        ctx.beginPath(); ctx.rect(-Math.round(cam.x), -Math.round(cam.y), h.rw, h.rh); ctx.clip();
+        ctx.translate(Math.round(h.x - cam.x), Math.round(h.y - cam.y)); ctx.rotate(h.ang);
+        drawFissure(ctx, h, -h.len, -h.w / 2, glow);
+        ctx.restore();
+        return;
+      }
       if (h.kind === "beam") { if (h.look === "tentacle") drawTentacle(ctx, h, cam, glow); else if (h.look === "torrent") drawTorrent(ctx, h, cam, glow); else drawBeam(ctx, h, cam, glow); return; }
       if (h.kind === "tsunami") { drawTsunami(ctx, h, cam, glow); return; }
       if (h.kind === "ball") {   // 雪玉：地面にかげ
@@ -3423,6 +3466,52 @@ var Bosses = (function () {
     // ひびのふちが光る
     ctx.strokeStyle = "rgba(255,236,170," + (0.2 + 0.4 * k).toFixed(2) + ")"; ctx.lineWidth = 1;
     ctx.stroke();
+  }
+
+  // ヨルムンガンドの地割れ（2026-12-01 保護者の案）：予告はひびがのびて、ふちがむらさきに光る。本番は地面が大きくさけ、底から毒の光と岩のとげ
+  function drawFissure(ctx, h, x, y, glow) {   // 横向きの帯（x, y が左上。長さ h.len*2・太さ h.w）として、まわしたあとの座標でかく
+    var along = true, len = h.len * 2, thick = h.w, bw = len, bh = thick;
+    function crack(open, sway) {   // ギザギザのひびの形（seed できまる。予告と本番で同じ形）
+      var top = [], bot = [];
+      for (var s = 0; s <= len; s += 8) {
+        var j = (rnd(h.seed + Math.floor(s / 8)) - 0.5) * thick * sway, o = open * (0.6 + 0.4 * rnd(h.seed + 70 + Math.floor(s / 8)));
+        top.push(along ? [x + s, y + thick / 2 + j - o] : [x + thick / 2 + j - o, y + s]);
+        bot.push(along ? [x + s, y + thick / 2 + j + o] : [x + thick / 2 + j + o, y + s]);
+      }
+      ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]);
+      for (var i = 1; i < top.length; i++) ctx.lineTo(top[i][0], top[i][1]);
+      for (var k2 = bot.length - 1; k2 >= 0; k2--) ctx.lineTo(bot[k2][0], bot[k2][1]);
+      ctx.closePath();
+    }
+    if (h.t < h.warn) {
+      var k = h.t / h.warn, a = 0.10 + 0.25 * k + 0.08 * Math.sin(glow * 18);
+      var g = ctx.createLinearGradient(0, y, 0, y + bh);
+      g.addColorStop(0, "rgba(170,90,220,0)"); g.addColorStop(0.5, "rgba(190,110,240," + a.toFixed(2) + ")"); g.addColorStop(1, "rgba(170,90,220,0)");
+      ctx.fillStyle = g; ctx.fillRect(x, y, bw, bh);
+      crack(0.5 + 2.5 * k, 0.4);   // ひびがだんだん開く
+      ctx.fillStyle = "rgba(30,16,30," + (0.5 + 0.4 * k).toFixed(2) + ")"; ctx.fill();
+      ctx.strokeStyle = "rgba(210,150,255," + (0.3 + 0.5 * k).toFixed(2) + ")"; ctx.lineWidth = 1; ctx.stroke();
+      return;
+    }
+    var q = (h.t - h.warn) / h.erupt, open = q < 0.25 ? q / 0.25 : q > 0.7 ? Math.max(0, (1 - q) / 0.3) : 1;
+    ctx.fillStyle = "rgba(40,28,14," + (0.35 * open).toFixed(2) + ")"; ctx.fillRect(x, y, bw, bh);
+    crack(3 + thick * 0.4 * open, 0.4);   // 大きくさけた穴
+    ctx.fillStyle = "#120a14"; ctx.fill();
+    ctx.strokeStyle = "#5a4430"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = "rgba(150,230,90," + (0.7 * open).toFixed(2) + ")"; ctx.lineWidth = 1; ctx.stroke();
+    crack(1 + thick * 0.12 * open, 0.4);   // 底からのぼる毒の光
+    ctx.fillStyle = "rgba(140,220,80," + (0.55 * open).toFixed(2) + ")"; ctx.fill();
+    ctx.fillStyle = "#6a5440";   // 岩のとげがつき出る
+    for (var s2 = 10; s2 < len; s2 += 22) {
+      var j2 = (rnd(h.seed + Math.floor(s2 / 8)) - 0.5) * thick * 0.4, side = rnd(h.seed + s2) > 0.5 ? 1 : -1, tl = (6 + 6 * rnd(h.seed + s2 * 3)) * open;
+      if (tl < 1) continue;
+      var bx = along ? x + s2 : x + thick / 2 + j2, by = along ? y + thick / 2 + j2 : y + s2;
+      ctx.beginPath();
+      if (along) { ctx.moveTo(bx - 4, by + side * 3); ctx.lineTo(bx + 4, by + side * 3); ctx.lineTo(bx + side, by - tl * 1.3); }
+      else { ctx.moveTo(bx + side * 3, by - 4); ctx.moveTo(bx - 4, by); ctx.lineTo(bx + 4, by); ctx.lineTo(bx + side, by - tl * 1.3); }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#9a8060"; ctx.fillRect(Math.round(bx + side) - 1, Math.round(by - tl * 1.2), 2, Math.max(1, Math.round(tl * 0.6))); ctx.fillStyle = "#6a5440";
+    }
   }
 
   // 根の大波の本番：予告のひび割れと同じギザギザの形で、太いつる（緑）がのびて、すぐ引っこむ（2026-10-18 保護者の案）
