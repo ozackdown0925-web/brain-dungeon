@@ -66,7 +66,9 @@ var WorldMap = (function () {
       // 幻獣の祠（2026-11-22 から1体ずつ）：本当は魔王城の主をたおすと開く（ノクトガルドの地図に置く）。魔王城ができるまでは、
       // 試すために、ここ（湖の南の古い村あと）に置き、デバッグ用のセーブと全開放の試しのときだけ見せる（shrine。下の isOpen・spots）
       { id: "gj_cerberus", kind: "dungeon", shrine: true, x: 190, y: 134,
-        note: "幻獣ケルベロスがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" }
+        note: "幻獣ケルベロスがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" },
+      { id: "gj_garuda", kind: "dungeon", shrine: true, x: 214, y: 120,
+        note: "幻獣ガルーダがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" }
     ]
   };
   function region() { return GameData.regionOf(GameState.region()); }
