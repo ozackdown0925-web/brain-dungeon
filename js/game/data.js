@@ -511,7 +511,7 @@ var GameData = (function () {
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "levia_gj", stat: "best", color: "#5aa9ff", mult: 1.2, elem: "water" }] },
     { id: "sm.phoenix", job: "summoner", star: 5, name: "よびだし：フェニックス", desc: "ためてから、幻獣フェニックスを呼ぶ。火の鳥が敵の上を3回横切って焼き（1回ごとに1体に1回。火）、たおれていない仲間みんなに「不死鳥の加護」をつける（その階のあいだ、HPが0になったとき1回だけ、HP 1/4 でよみがえる）。フェニックスの祠でフェニックスをたおしていると覚える。", short: "フェニックス", boss: "phoenix_gj", cond: { line: "summoner" }, mp: 65, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "phoenix_gj", stat: "best", color: "#ff8a3d", mult: 2.0, elem: "fire" }] },
-    { id: "sm.jormun", job: "summoner", star: 6, name: "よびだし：ヨルムンガンド", desc: "ためてから、幻獣ヨルムンガンドを呼ぶ。敵の多いところを中心に、縦・横・斜めの4本の地割れが起き、線の上の敵みんなにダメージ（1体に1回。闇。毒になることがある）。ヨルムンガンドの祠でヨルムンガンドをたおしていると覚える。", short: "ヨルムン", boss: "jormun_gj", cond: { line: "summoner" }, mp: 70, ct: 60,
+    { id: "sm.jormun", job: "summoner", star: 6, name: "よびだし：ヨルムンガンド", desc: "ためてから、幻獣ヨルムンガンドを呼ぶ。敵の多いところを中心に、縦・横・斜めの4本の地割れが2回起き、線の上の敵みんなにダメージ（1回の地割れで1体に1回。闇。毒になることがある）。ヨルムンガンドの祠でヨルムンガンドをたおしていると覚える。", short: "ヨルムン", boss: "jormun_gj", cond: { line: "summoner" }, mp: 70, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "jormun_gj", stat: "best", color: "#7aa84a", mult: 4.0, elem: "dark", status: { type: "venom", chance: 0.4, dur: 6 } }] },
     { id: "sm.gaia",  job: "summoner", star: 7, name: "ガイア", desc: "幻獣ガイアを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ガイア", future: true, cond: { only: "summoner" }, mp: 0, ct: 0, fx: [] }
   ];

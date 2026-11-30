@@ -316,8 +316,8 @@ var Enemies = (function () {
         }
       } else if (f.boss === "jormun_gj") {   // 召喚士のヨルムンガンド：こちらを中心に縦・横・斜め2本の4本の地割れ（2026-12-01）
         var JQL = Math.sqrt(room.pxW * room.pxW + room.pxH * room.pxH);
-        for (var ji = 0; ji < 4; ji++)
-          hz.push({ kind: "fissure", from: e, x: pp.x, y: pp.y, ang: ji * Math.PI / 4, len: JQL, w: 28, rw: room.pxW, rh: room.pxH, t: 0, warn: 1.0, erupt: 0.5, hit: false,
+        for (var ji = 0; ji < 8; ji++)   // 2回（2回目は 22.5 度回して 0.7 秒あと）
+          hz.push({ kind: "fissure", from: e, x: pp.x, y: pp.y, ang: (ji >= 4 ? Math.PI / 8 : 0) + (ji % 4) * Math.PI / 4, len: JQL, w: 28, rw: room.pxW, rh: room.pxH, t: 0, warn: ji >= 4 ? 1.7 : 1.0, erupt: 0.5, hit: false,
                     seed: Math.random() * 100, opts: { atk: o.atk, mult: o.mult * 0.5, magic: o.magic, status: o.status } });
       } else if (f.boss === "phoenix_gj") {   // 召喚士のフェニックス：こちらのまわりに火の玉を順に4つ（2026-12-01）
         for (var pi2 = 0; pi2 < 4; pi2++) {
