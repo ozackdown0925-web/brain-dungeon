@@ -38,7 +38,7 @@ var Bosses = (function () {
              stomp: d.stompEvery ? 5 : 0, ball: d.ballFirst || 0, flame: d.flameFirst || 0,
              fbreath: d.fbreathFirst || 0, erupt: d.eruptFirst || 0, soar: d.soarFirst || 0,
              tbreath: d.tbreathFirst || 0, hell: d.hellFirst || 0,
-             feather: d.featherFirst || 0, gdive: d.gdiveFirst || 0, gale: d.galeFirst || 0 };
+             feather: d.featherFirst || 0, gdive: d.gdiveFirst || 0, gale: d.galeFirst || 0, thunder: d.thunderFirst || 0 };
   }
 
   // 眠り・しびれで大技が止まったとき
@@ -90,7 +90,7 @@ var Bosses = (function () {
     var ux = dx / dist, uy = dy / dist, gap = dist - e.r - p.r;
     var d = e.def;
     e.cd = Math.max(0, e.cd - dt);
-    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "gale"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
+    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "gale", "thunder"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
     if (d.kind === "wolf_boss") wolf(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "icefang_boss") iceFang(e, dt, room, p, hurt, api, ux, uy, gap, dist);   // 氷牙獣は大オオカミがもと
     else if (d.kind === "frog_boss") frogBoss(e, dt, room, p, hurt, api, ux, uy, gap, dist);
@@ -1759,22 +1759,28 @@ var Bosses = (function () {
       if (e.t <= 0) { e.state = "swoop"; e.travel = 0; e.hitDone = false; e.boltNext = 0; e.boltN = 0; Sound.play("swing"); }
       return;
     }
-    if (e.state === "swoop") {   // 突っこみながら、通ったあとに雷の輪を置いていく
+    if (e.state === "swoop") {   // 急降下：線にそって一気に突っこむ（壁・柱で止まる）
       var step = d.diveSpeed * dt, bx = e.x, by = e.y;
       room.move(e, e.aim.x * step, e.aim.y * step);
       var moved = Math.abs(e.x - bx) + Math.abs(e.y - by);
       e.travel += step;
-      if (e.travel >= e.boltNext) {
-        hazards.push({ kind: "circle", look: "bolt", from: e, x: e.x, y: e.y, r: d.boltR, t: 0, warn: d.boltWarn + e.boltN * d.boltStep, erupt: 0.3, hit: false,
-                       seed: Math.random() * 100, opts: { mult: d.boltMult, magic: true } });
-        e.boltN++; e.boltNext += d.boltGap;
-      }
       var px = p.x - e.x, py = p.y - e.y;
       if (!e.hitDone && !p.down && px * px + py * py < (e.r + p.r + 4) * (e.r + p.r + 4)) { e.hitDone = true; hurt(e, p.x, p.y - 8, { mult: d.diveMult, big: true }); }
       if (moved < step * 0.4 || e.travel >= e.chargeLen) {
         e.state = "recover"; e.t = 0.9; addDust(e.x, e.y + 6); shake(1, 0.15);
         removeLines(e);
       }
+      return;
+    }
+    if (e.state === "thunder") {   // 黒い雷：つばさを広げているあいだ、boltGap 秒おきに、プレイヤーの足もとへ印（追ってくる）→ 太い雷
+      e.face = { x: ux, y: uy };
+      e.t -= dt;
+      if (e.t <= 0 && e.boltsLeft > 0) {
+        hazards.push({ kind: "circle", look: "bolt", from: e, x: p.x, y: p.y, r: d.boltR, t: 0, warn: d.boltWarn, lock: d.boltLock, erupt: 0.35, hit: false, track: p,
+                       seed: Math.random() * 100, opts: { mult: d.boltMult, magic: true, big: true } });
+        e.boltsLeft--; e.t = half ? d.boltGapHalf : d.boltGap;
+      }
+      if (e.t <= 0 && e.boltsLeft <= 0) { e.state = "recover"; e.t = d.boltWarn; }
       return;
     }
     if (e.state === "galeUp" || e.state === "galeDown") {   // 暴風の前後：部屋の上のまんなかへ飛ぶ・もどる（壁は気にせず、まっすぐ）
@@ -1821,6 +1827,13 @@ var Bosses = (function () {
       Battle.pop(e.x, e.y - 40, "ガルーダが舞い上がった！", "#ffd24a", 9);
       return;
     }
+    if (e.ai.thunder <= 0) {
+      e.ai.thunder = half ? d.thunderEveryHalf : d.thunderEvery;
+      e.ai.gdive = Math.max(e.ai.gdive, 3);
+      e.state = "thunder"; e.t = 0.3; e.boltsLeft = half ? d.boltsHalf : d.bolts; e.flapFx = 0.4;
+      Battle.pop(e.x, e.y - 40, "黒い雷！ 印から走ってにげろ！", "#ef5b5b", 9);
+      return;
+    }
     if (e.ai.gdive <= 0) {
       e.ai.gdive = (half ? d.gdiveEveryHalf : d.gdiveEvery) + Math.random() * 1.5;
       e.aim = { x: ux, y: uy }; e.face = { x: ux, y: uy };
@@ -1828,7 +1841,7 @@ var Bosses = (function () {
       e.chargeLine = { kind: "line", from: e, x1: e.x, y1: e.y, x2: e.x + ux * e.chargeLen, y2: e.y + uy * e.chargeLen, w: e.r * 2 + 2, t: 0, warn: d.diveWarn };
       hazards.push(e.chargeLine);
       e.state = "rise"; e.t = d.diveWarn;
-      Battle.pop(e.x, e.y - 40, "雷の急降下！", "#ef5b5b", 9);
+      Battle.pop(e.x, e.y - 40, "急降下！", "#ef5b5b", 9);
       return;
     }
     e.face = { x: ux, y: uy };
@@ -2569,7 +2582,7 @@ var Bosses = (function () {
         if (h.t >= h.warn + h.erupt) hazards.splice(i, 1);
         continue;
       }
-      if (h.track && h.t < h.warn && !h.track.dead) { h.x = h.track.x; h.y = h.track.y; }   // 魔物使いの瘴気の柱：予告のあいだ、ねらった敵についていく（track。大ガマの follow とは別。2026-10-26 名前がぶつかって大ガマが消えたので分けた）
+      if (h.track && h.t < h.warn - (h.lock || 0) && !h.track.dead && !h.track.down) { h.x = h.track.x; h.y = h.track.y; }   // 魔物使いの瘴気の柱：予告のあいだ、ねらった敵についていく（track。大ガマの follow とは別。2026-10-26 名前がぶつかって大ガマが消えたので分けた）
       if (h.t >= h.warn && !h.hit) {
         h.hit = true;
         if (h.look === "bomb") { Sound.play("hit"); addDust(h.x, h.y); }
@@ -3128,7 +3141,7 @@ var Bosses = (function () {
   // ガルーダの黒い雷（2026-11-30）：予告はむらさきの輪（ちぢむ輪が0になると落ちる。最後は赤）。落ちると、空からぎざぎざの雷
   function drawBolt(ctx, h, x, y, glow) {
     if (h.t < h.warn) {
-      var k = Math.min(1, h.t / h.warn), last = h.warn - h.t < 0.15;
+      var k = Math.min(1, h.t / h.warn), last = h.warn - h.t < Math.max(0.15, h.lock || 0);
       ctx.fillStyle = "rgba(120,60,200," + (0.10 + 0.25 * k).toFixed(2) + ")";
       ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = last ? "rgba(255,70,60,0.9)" : "rgba(190,140,255," + (0.5 + 0.4 * k).toFixed(2) + ")"; ctx.lineWidth = 2;
@@ -3138,12 +3151,13 @@ var Bosses = (function () {
       return;
     }
     var q = (h.t - h.warn) / h.erupt, fade = Math.max(0, 1 - q);
+    if (q < 0.25) { ctx.fillStyle = "rgba(255,255,255," + (0.5 * (1 - q / 0.25)).toFixed(2) + ")"; ctx.beginPath(); ctx.ellipse(x, y, h.r * 1.6, h.r * 1.1, 0, 0, Math.PI * 2); ctx.fill(); }   // 落ちた瞬間の白い光
     ctx.fillStyle = "rgba(200,160,255," + (0.45 * fade).toFixed(2) + ")";
     ctx.beginPath(); ctx.ellipse(x, y, h.r * (1 + q * 0.4), h.r * 0.7 * (1 + q * 0.4), 0, 0, Math.PI * 2); ctx.fill();
     var pts = [], yy = y - 200, xx = x, sd = h.seed;
     while (yy < y) { pts.push([xx, yy]); yy += 14 + (sd * 7 % 6); sd += 1.37; xx = x + Math.sin(sd * 3.1) * 9 * (1 - (yy - (y - 200)) / 260); }
     pts.push([x, y]);
-    [[6, "rgba(90,30,160," + (0.6 * fade).toFixed(2) + ")"], [3, "rgba(190,130,255," + (0.9 * fade).toFixed(2) + ")"], [1, "rgba(255,255,255," + fade.toFixed(2) + ")"]].forEach(function (L) {
+    [[16, "rgba(70,20,140," + (0.5 * fade).toFixed(2) + ")"], [9, "rgba(150,80,240," + (0.85 * fade).toFixed(2) + ")"], [4, "rgba(230,200,255," + fade.toFixed(2) + ")"], [2, "rgba(255,255,255," + fade.toFixed(2) + ")"]].forEach(function (L) {
       ctx.strokeStyle = L[1]; ctx.lineWidth = L[0]; ctx.beginPath();
       pts.forEach(function (pt, i) { if (i) ctx.lineTo(pt[0], pt[1]); else ctx.moveTo(pt[0], pt[1]); });
       ctx.stroke();
@@ -3740,7 +3754,7 @@ var Bosses = (function () {
         ctx.strokeStyle = "rgba(255,210,74," + (0.3 + 0.5 * gk).toFixed(2) + ")"; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.ellipse(x, y + 4, d.clawReach + e.r, (d.clawReach + e.r) * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      var gfr = e.state === "swoop" ? "dive" : (e.state === "rise" || e.state === "flap" || e.flapFx > 0 || Math.floor(glow * (e.state === "gale" || e.state === "galeUp" || e.state === "galeDown" ? 9 : 5)) % 2) ? "down" : "up";
+      var gfr = e.state === "swoop" ? "dive" : (e.state === "rise" || e.state === "flap" || e.state === "thunder" || e.flapFx > 0 || Math.floor(glow * (e.state === "gale" || e.state === "galeUp" || e.state === "galeDown" ? 9 : 5)) % 2) ? "down" : "up";
       if (e.flapFx > 0) e.flapFx -= 1 / 60;
       var gtk = e.state === "tired" ? Math.round(Math.sin(glow * 20)) : 0;
       Monsters.drawBoss(ctx, e, x + gtk, y + 12 - galt, gfr);

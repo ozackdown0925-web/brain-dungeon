@@ -1132,7 +1132,9 @@ var GameData = (function () {
   // ガルーダ（召喚士の幻獣・2体目。2026-11-30 保護者：大怪鳥を悪い感じにして）：黒い羽・角・赤い目の大怪鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   黒い羽根の矢（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ羽根を扇に飛ばす（HP 半分から7本）。
-  //   雷の急降下（gdiveEvery 秒ごと）：大怪鳥と同じく赤い線で予告して突っこむ。通ったあとに、少しおくれて黒い雷が順に落ちる（boltWarn 秒の輪）。
+  //   急降下（gdiveEvery 秒ごと）：大怪鳥と同じく赤い線で予告して突っこむ。
+  //   黒い雷（thunderEvery 秒ごと。2026-12-01 保護者：主人公に印が出て、太い雷が何回も落ちる形に）：boltGap 秒おきに bolts 回（HP 半分から boltsHalf 回）、
+  //     プレイヤーの足もとに印が出て追ってくる。落ちる boltLock 秒前に印が止まって赤くなり、太い雷が落ちる。走りつづけてよける。
   //   大技「暴風」（galeEvery 秒ごと）：部屋の上へ飛び、galeTime 秒のあいだ、上から下へ強い風（galePush ドット/秒でプレイヤーを下へ押す）。
   //     風の中で、上から羽根の矢がふってくる。部屋の下のはしには黒い雷の帯（ふれると 0.6 秒ごとにダメージ）。
   //     石柱のすぐ下（風上に柱がある）にいると、風も羽根もとどかない（柱のかげでしのぐ）。終わると下りてきて、少しつかれる（すきあり）。
@@ -1143,7 +1145,7 @@ var GameData = (function () {
     clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
     featherFirst: 2, featherEvery: 3.2, featherEveryHalf: 2.6, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
     gdiveFirst: 6, gdiveEvery: 8, gdiveEveryHalf: 6.5, diveWarn: 0.8, diveSpeed: 340, diveMult: 1.7, diveMax: 300,
-    boltGap: 34, boltR: 20, boltWarn: 0.45, boltStep: 0.07, boltMult: 1.4,
+    thunderFirst: 4, thunderEvery: 9, thunderEveryHalf: 7, bolts: 6, boltsHalf: 9, boltGap: 0.45, boltGapHalf: 0.38, boltR: 24, boltWarn: 1.0, boltLock: 0.35, boltMult: 1.3,
     galeFirst: 14, galeEvery: 22, galeEveryHalf: 18, galeTime: 5, galeTimeHalf: 6.5, galePush: 62, galeRain: 0.28, galeRainHalf: 0.2, galeBand: 40, galeBandMult: 0.9, tired: 2.5
   };
   ENEMIES.cerberus_gj = {
