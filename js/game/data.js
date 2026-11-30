@@ -507,7 +507,8 @@ var GameData = (function () {
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "cerberus_gj", stat: "best", color: "#ffa030", mult: 4.2, elem: "fire" }] },
     { id: "sm.garuda", job: "summoner", star: 3, name: "よびだし：ガルーダ", desc: "ためてから、幻獣ガルーダを呼ぶ。近くの敵に、黒い雷を次々に落とす（8回。1体に当たるのは2回まで。闇）。ガルーダの祠でガルーダをたおしていると覚える。", short: "ガルーダ", boss: "garuda_gj", cond: { line: "summoner" }, mp: 55, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "garuda_gj", stat: "best", color: "#b47aff", mult: 2.3, elem: "dark" }] },
-    { id: "sm.levia", job: "summoner", star: 4, name: "リヴァイアサン", desc: "幻獣リヴァイアサンを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "リヴァイア", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
+    { id: "sm.levia", job: "summoner", star: 4, name: "よびだし：リヴァイアサン", desc: "ためてから、幻獣リヴァイアサンを呼ぶ。敵がいちばん集まっているところに大渦を起こし、まわりの敵を引きよせながら、何回もダメージを与える（1体に当たるのは0.5秒に1回。水）。リヴァイアサンの祠でリヴァイアサンをたおしていると覚える。", short: "リヴァイア", boss: "levia_gj", cond: { line: "summoner" }, mp: 60, ct: 60,
+      fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "levia_gj", stat: "best", color: "#5aa9ff", mult: 1.2, elem: "water" }] },
     { id: "sm.phoenix", job: "summoner", star: 5, name: "フェニックス", desc: "幻獣フェニックスを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "フェニックス", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
     { id: "sm.jormun", job: "summoner", star: 6, name: "ヨルムンガンド", desc: "幻獣ヨルムンガンドを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ヨルムン", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
     { id: "sm.gaia",  job: "summoner", star: 7, name: "ガイア", desc: "幻獣ガイアを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ガイア", future: true, cond: { only: "summoner" }, mp: 0, ct: 0, fx: [] }
@@ -1148,6 +1149,22 @@ var GameData = (function () {
     thunderFirst: 4, thunderEvery: 9, thunderEveryHalf: 7, bolts: 6, boltsHalf: 9, boltGap: 0.45, boltGapHalf: 0.38, boltR: 24, boltWarn: 1.0, boltLock: 0.35, boltMult: 1.3,
     galeFirst: 14, galeEvery: 22, galeEveryHalf: 18, galeTime: 5, galeTimeHalf: 6.5, galePush: 62, galeRain: 0.28, galeRainHalf: 0.2, galeBand: 40, galeBandMult: 0.9, tired: 2.5
   };
+  // リヴァイアサン（召喚士の幻獣・3体目。2026-12-01）：水竜を、深い青黒の体・金の目・赤いふちのひれ・金のとげにした海の竜。
+  //   かみつき：近くにいると、かみつく。
+  //   水のブレス（jetEvery 秒ごと）：水竜と同じ赤い帯の予告で、いつもなぎはらい（5本。HP 半分から7本）。
+  //   水柱（geyserEvery 秒ごと）：プレイヤーの足もとに青い印が出て追ってくる。落ちる geyserLock 秒前に止まり、水の柱がふき上がる。geyserGap 秒おきに geysers 回。
+  //   大技「大渦」（whirlEvery 秒ごと）：部屋の上へもどり、部屋のまんなかに大渦（半径 whirlR）。中にいると、まんなかへ引きよせられる（whirlPull。歩く速さ52より弱いので、外へ歩けば出られる）。
+  //     まんなかに近いほど大きなダメージ（0.6 秒ごと）。渦のあいだも水柱が出る。終わると、つかれて少し動かない（すきあり）。
+  //   草が弱点、水は効かない。
+  ENEMIES.levia_gj = {
+    name: "リヴァイアサン", kind: "levia_gj", boss: true, genju: true, hp: 28000, patk: 150, matk: 0, pdef: 14, mdef: 13,
+    res: { grass: 1.3, water: 0 }, speed: 32, speedHalf: 38, r: 18, color: "#132842",
+    reach: 24, windup: 0.5, windupHalf: 0.4, cooldown: 1.3, cooldownHalf: 1.0, biteMult: 1.25,
+    jetFirst: 3, jetEvery: 9, jetEveryHalf: 7.5, jetWarn: 0.9, jetLen: 260, jetW: 16, jetMult: 1.5, jets: 5, jetsHalf: 7, jetSpread: 0.26, jetGap: 0.13, jetTime: 0.35,
+    geyserFirst: 7, geyserEvery: 10, geyserEveryHalf: 8, geysers: 5, geysersHalf: 7, geyserGap: 0.4, geyserWarn: 1.0, geyserLock: 0.35, geyserR: 22, geyserMult: 1.3,
+    whirlFirst: 15, whirlEvery: 24, whirlEveryHalf: 19, whirlWarn: 1.2, whirlTime: 6, whirlTimeHalf: 7.5, whirlR: 150, whirlPull: 18, whirlPullIn: 36,
+    whirlInner: 0.35, whirlMid: 0.7, whirlInnerMult: 1.4, whirlMidMult: 0.6, whirlGeyser: 1.1, tired: 3
+  };
   ENEMIES.cerberus_gj = {
     name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 24000, patk: 140, matk: 0, pdef: 13, mdef: 12,
     res: { water: 1.3, fire: 0 }, speed: 34, speedHalf: 40, r: 18, color: "#3a3250",
@@ -1487,6 +1504,17 @@ var GameData = (function () {
         1: { enemy: "cerberus_gj", title: "地獄の番犬をしずめし者", room: "shrine",
              before: ["祠の奥の広間に、黒い大きな犬がねそべっている。", "3つの首が、いっせいにこちらを向いた！", "ケルベロスが、炎をまとって立ち上がった！"],
              after: ["ケルベロスは、しずかに頭を下げた。", "3つの首が、こちらを主とみとめたように見つめている……。"] }
+      }
+    },
+    // リヴァイアサンの祠（3体目。2026-12-01）：魔王城12階の主をたおすと開く。広間は柱の少ない「幻獣の広間」（大渦から歩いてにげる）
+    gj_levia: {
+      id: "gj_levia", shrine: true, genju: "levia_gj", castle: 12, tagline: "深い海の竜がねむる祠。", intro: ["床に海の水がしみ出している、古い祠。", "ここには、海をすべる大きな竜がいるという。"],
+      region: "noctgard", name: "リヴァイアサンの祠", short: "リヴァイアサン", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
+      foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
+      bosses: {
+        1: { enemy: "levia_gj", title: "深海の竜をしずめし者", room: "shrine",
+             before: ["広間の水たまりが、ぐるぐるとうずをまきはじめた。", "水の中から、金色の目が2つ、こちらを見ている！", "リヴァイアサンが、水しぶきを上げて立ち上がった！"],
+             after: ["リヴァイアサンは、しずかに水の中へしずんでいった。", "水面に、青くかがやくうろこが1まい、うかんでいる……。"] }
       }
     },
     // ガルーダの祠（2体目。2026-11-30）：魔王城8階の主をたおすと開く。広間は柱の多い「嵐の広間」（暴風を柱のかげでしのぐ）
