@@ -17,7 +17,9 @@
     { key: "kanji", name: "漢字の書き取り（自己採点）" },
     { key: "free", name: "記述（自己採点）" },
     // 書庫の知識の棚（2026-11-04）：頭の中で答えてから「答えを見る」を押し、自分で○×をつける（言葉の暗記。iPad で打たなくてすむ）
-    { key: "recall", name: "思い出して答える（自己採点）" }
+    { key: "recall", name: "思い出して答える（自己採点）" },
+    // 書庫の算数（2026-12-02。11-27 保護者と決定）：札をタップして式の欄をうめる。かけ算・たし算の順番がちがうだけの式も○
+    { key: "formula", name: "式を組み立てる（札）" }
   ];
   var SELF = { kanji: true, free: true, recall: true };
 
@@ -47,7 +49,45 @@
     var w = intOrZero(a.w), n = String(a.n || ""), d = String(a.d || "");
     return (w ? w + "と" : "") + n + "/" + d;
   }
+  // ---------- 式を組み立てる（formula） ----------
+  // answer は式を空白で区切った文字列（例："( 道のり ＋ 2 ) × 60"）。記号は ＋ − × ÷ と ( )。tiles は札（まちがいの札もまぜる）
+  var OPS = ["＋", "−", "×", "÷"];
+  function ftoks(s) { return String(s == null ? "" : s).split(/\s+/).filter(Boolean); }
+  function isOp(t) { return OPS.indexOf(t) >= 0; }
+  function isParen(t) { return t === "(" || t === ")"; }
+  function fevaluate(tokens, vals) {
+    var out = [], st = [], prec = { "＋": 1, "−": 1, "×": 2, "÷": 2 };
+    function apply() {
+      var op = st.pop(), b = out.pop(), a = out.pop();
+      if (a == null || b == null) throw new Error("式");
+      out.push(op === "＋" ? a + b : op === "−" ? a - b : op === "×" ? a * b : a / b);
+    }
+    tokens.forEach(function (t) {
+      if (t === "(") st.push(t);
+      else if (t === ")") { while (st.length && st[st.length - 1] !== "(") apply(); st.pop(); }
+      else if (isOp(t)) { while (st.length && st[st.length - 1] !== "(" && prec[st[st.length - 1]] >= prec[t]) apply(); st.push(t); }
+      else { if (!(t in vals)) throw new Error("式"); out.push(vals[t]); }
+    });
+    while (st.length) apply();
+    if (out.length !== 1 || !isFinite(out[0])) throw new Error("式");
+    return out[0];
+  }
+  // 札（数の札もふくめて）ごとに、ためしの数を何回か入れて、答えの式と同じ値になるかで○×にする。
+  // 数の札も文字としてあつかうので、「(50＋14)÷2」の代わりに途中の答えの札「64」を使った式は×になる
+  function sameFormula(given, want) {
+    var names = [];
+    want.concat(given).forEach(function (t) { if (t && !isOp(t) && !isParen(t) && names.indexOf(t) < 0) names.push(t); });
+    for (var trial = 0; trial < 4; trial++) {
+      var vals = {};
+      names.forEach(function (w, i) { vals[w] = 1.5 + ((i * 7 + trial * 13) % 17) + (i + 1) * 0.37 + trial * 0.11; });
+      try { if (Math.abs(fevaluate(given, vals) - fevaluate(want, vals)) > 1e-7 * Math.max(1, Math.abs(fevaluate(want, vals)))) return false; } catch (e) { return false; }
+    }
+    return true;
+  }
+  function fjoin(list) { return asList(list).join(" ").replace(/\( /g, "(").replace(/ \)/g, ")"); }
+
   function answerText(p) {
+    if (p.type === "formula") return (p.lhs ? p.lhs + " " : "") + fjoin(ftoks(p.answer));
     if (p.type === "fraction") return fracText(p.answer);
     if (p.type === "multi") return asList(p.answer).join("、");
     if (p.type === "order") return asList(p.answer).join(" → ");
@@ -59,12 +99,14 @@
     if (p.type === "fraction") return (v.w || v.n || v.d) ? fracText(v) : "";
     if (p.type === "multi") return asList(v).join("、");
     if (p.type === "order") return asList(v).join("→");
+    if (p.type === "formula") return fjoin(asList(v).map(function (x) { return x == null ? "□" : x; }));
     return String(v);
   }
   function isEmpty(p, v) {
     if (SELF[p.type]) return false;
     if (p.type === "fraction") return !v || !(String(v.n || "").trim() && String(v.d || "").trim());
     if (p.type === "multi" || p.type === "order") return !v || !v.length;
+    if (p.type === "formula") return !v || !v.length || asList(v).some(function (x) { return x == null; });
     return v == null || String(v).trim() === "";
   }
   // 戻り値 { correct: bool, note?: string }
@@ -96,6 +138,12 @@
       return { correct: asList(v).map(norm).sort().join("|") === want };
     }
     if (p.type === "order") return { correct: asList(v).map(norm).join("|") === asList(p.answer).map(norm).join("|") };
+    if (p.type === "formula") {
+      var want2 = ftoks(p.answer), got2 = asList(v);
+      if (got2.join(" ") === want2.join(" ")) return { correct: true };
+      if (sameFormula(got2, want2)) return { correct: true, note: "順番はちがうけど、同じ式なので正解。" };
+      return { correct: false };
+    }
     return { correct: false };
   }
 
@@ -372,6 +420,7 @@
       wrap.append(row4, shown);
       return { node: wrap, get: function () { return seq.slice(); }, set: function (v) { seq = asList(v).slice(); paint2(); }, lock: function () { bs2.forEach(function (b) { b.disabled = true; }); reset.disabled = true; } };
     }
+    if (t === "formula") return formulaWidget(p, onChange);
     if (t === "free") {
       var ta = document.createElement("textarea"); ta.className = "dq-in"; ta.placeholder = "ここに書くか、メモに書いてから答え合わせ";
       ta.addEventListener("input", onChange);
@@ -384,6 +433,63 @@
     // kanji
     var note = el("p", "dq-note", "メモに書いてから「答え合わせ」を押して、自分で○×をつけよう。");
     return { node: note, get: function () { return "（自己採点）"; }, set: function () {}, lock: function () {} };
+  }
+
+  // 式を組み立てる：上に式の欄（□＝言葉か数、△＝＋−×÷。かっこは見せておく）、下に札。札をタップすると左から順に欄に入る。入れた札をタップすると外せる
+  function formulaWidget(p, onChange) {
+    var want = ftoks(p.answer), filled, locked = false;
+    function reset() { filled = want.map(function (t) { return isParen(t) ? t : null; }); }
+    reset();
+    var wrap = el("div", "dq-formula");
+    var slots = el("div", "dq-fslots");
+    var note = el("p", "dq-note dq-fnote");
+    var tiles = asList(p.tiles).slice();
+    for (var i = tiles.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = tiles[i]; tiles[i] = tiles[j]; tiles[j] = tmp; }
+    var row1 = el("div", "dq-row"), row2 = el("div", "dq-row"), row3 = el("div", "dq-row");
+    var tbs = tiles.map(function (t) { var b = btn("dq-opt dq-tile", t, function () { put(t); }); row1.append(b); return b; });
+    var NAME = { "＋": "たす", "−": "ひく", "×": "かける", "÷": "わる" };
+    var obs = OPS.map(function (t) { var b = btn("dq-opt dq-tile op", t, function () { put(t); }); b.setAttribute("aria-label", NAME[t]); row2.append(b); return b; });
+    var undoB = btn("dq-btn ghost small", "1つもどす", function () {
+      for (var k = filled.length - 1; k >= 0; k--) if (filled[k] != null && !isParen(want[k])) { filled[k] = null; break; }
+      note.textContent = ""; draw(); onChange();
+    });
+    var clearB = btn("dq-btn ghost small", "やり直す", function () { reset(); note.textContent = ""; draw(); onChange(); });
+    row3.append(undoB, clearB);
+    wrap.append(slots, el("p", "dq-note", "下の札をタップすると、左から順に欄に入る（□は言葉か数、△は ＋ − × ÷）。入れた札をタップすると外せる。"), row1, row2, row3, note);
+    function nextIndex() { for (var k = 0; k < filled.length; k++) if (filled[k] == null) return k; return -1; }
+    function draw() {
+      slots.textContent = "";
+      if (p.lhs) slots.append(el("span", "dq-flhs", p.lhs));
+      var ni = nextIndex();
+      want.forEach(function (t, k) {
+        if (isParen(t)) { slots.append(el("span", "dq-fparen", t)); return; }
+        var op = isOp(t), f = filled[k];
+        var s = btn("dq-fslot" + (op ? " op" : "") + (f != null ? " filled" : "") + (k === ni && !locked ? " next" : ""), f != null ? f : (op ? "△" : "□"), function () {
+          if (locked || filled[k] == null) return;
+          filled[k] = null; note.textContent = ""; draw(); onChange();
+        });
+        s.setAttribute("aria-label", f != null ? f + "（タップで外す）" : (op ? "記号の欄" : "言葉か数の欄"));
+        s.disabled = locked;
+        slots.append(s);
+      });
+      var any = filled.some(function (x, k) { return x != null && !isParen(want[k]); });
+      undoB.disabled = locked || !any; clearB.disabled = locked || !any;
+      tbs.concat(obs).forEach(function (b) { b.disabled = locked; });
+    }
+    function put(t) {
+      if (locked) return;
+      var k = nextIndex();
+      if (k < 0) { note.textContent = "欄はもう全部うまっている。外したい札をタップしてね。"; return; }
+      if (isOp(t) !== isOp(want[k])) { note.textContent = isOp(want[k]) ? "ここ（△）には ＋ − × ÷ のどれかが入る。" : "ここ（□）には言葉か数が入る。"; return; }
+      note.textContent = ""; filled[k] = t; draw(); onChange();
+    }
+    draw();
+    return {
+      node: wrap,
+      get: function () { return filled.slice(); },
+      set: function (v) { var a = asList(v); if (a.length === want.length) filled = a.slice(); draw(); },
+      lock: function () { locked = true; row1.remove(); row2.remove(); row3.remove(); note.remove(); var h = wrap.querySelector(".dq-note"); if (h) h.remove(); draw(); }
+    };
   }
 
   // ---------- 問題を描く ----------

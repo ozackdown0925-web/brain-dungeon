@@ -90,3 +90,16 @@ textarea.dq-in { width: 100%; font-size: 1.1rem; min-height: 5em; resize: vertic
 /* 「わからない」ボタン（知恵の試練。2026-11-16） */
 .dq-dontknow { margin-left: auto; }
 .dq-dontknow-note { font-weight: 700; }
+/* 式を組み立てる（formula。書庫の算数 2026-12-02）：上に式の欄、下に札 */
+.dq-formula { display: grid; gap: 10px; }
+.dq-fslots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px; border-radius: 12px; background: var(--paper); border: 1px solid var(--rule); min-height: 64px; }
+.dq-flhs { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; margin-right: 2px; }
+.dq-fparen { font-size: 1.7rem; color: var(--ink-soft); }
+.dq-fslot { appearance: none; font: inherit; font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; min-width: 52px; height: 48px; padding: 0 10px; border-radius: 10px; border: 2px dashed var(--rule); background: transparent; color: var(--ink-soft); cursor: pointer; }
+.dq-fslot.op { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.dq-fslot.next { border-style: solid; border-color: var(--c); }
+.dq-fslot.filled { border-style: solid; border-color: var(--c); background: var(--sheet); color: var(--ink); }
+.dq-fslot.op.filled { font-size: 1.35rem; }
+.dq-fslot:disabled { cursor: default; }
+.dq-tile.op { font-size: 1.4rem; min-width: 52px; }
+.dq-fnote { color: var(--ng); min-height: 1.2em; }
