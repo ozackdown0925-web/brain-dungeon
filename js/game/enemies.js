@@ -192,7 +192,7 @@ var Enemies = (function () {
   //   zone＝炎の壁・ポイズンミスト・ダークホール（その場に残って、中にいると当たる）、beam＝前へのびる光のビーム
   // ---------- 闘技場の相手の近くの技（2026-11-01 保護者の希望：対戦で見た目がうまく出ていない技をなおす） ----------
   // 仲間のスキルの fx を順番に出す（ため・待ち・踏みこみ・斬り・まわり・連続・突進・回復・強化）。見た目は仲間と同じ（skills.js の効果を、相手の場所で描く）
-  function alive(e) { return !e.dead && list.indexOf(e) >= 0; }
+  function isLive(e) { return !e.dead && list.indexOf(e) >= 0; }
   function rivalMelee(e, p) {
     var at = 0, wt = e.rival.weapon;
     p.seq.forEach(function (f) {
@@ -209,7 +209,7 @@ var Enemies = (function () {
     e.t = Math.max(0.45, at + 0.35);   // 技が終わるまで、ほかの動きをしない
   }
   function rivalHit(e, f, pp, hurt, wt, step) {
-    if (!alive(e)) return;
+    if (!isLive(e)) return;
     var ax = e.aim.x, ay = e.aim.y, room = hooksRoom;
     e.face = { x: ax, y: ay };
     var o = rivalOpts(e, f);
@@ -274,7 +274,7 @@ var Enemies = (function () {
     Sound.play("skill");
     var cx = P.x, cy = P.y;
     rivalLater.push({ t: S.appear, fn: function (pp, hurt, room) {
-      if (!alive(e)) return;
+      if (!isLive(e)) return;
       var hz = Bosses.hazards();
       if (f.boss === "tree_boss") {
         var W = 30;
@@ -334,7 +334,7 @@ var Enemies = (function () {
       } else if (f.boss === "cerberus_gj") {   // 召喚士のケルベロス：まんなかの1発がこちらをねらい、その上下に1発ずつ。これを3回（2026-11-22）
         for (var cv = 0; cv < 3; cv++) (function (k2) {
           rivalLater.push({ t: k2 * 0.45, fn: function (p2) {
-            if (!alive(e)) return;
+            if (!isLive(e)) return;
             var ca = Math.atan2(p2.y - (sy - 12), p2.x - sx);
             for (var ci = -1; ci <= 1; ci++) {
               var can = ca + ci * 0.5;
@@ -346,7 +346,7 @@ var Enemies = (function () {
       } else {
         for (var k = 0; k < 6; k++) (function (k2) {
           rivalLater.push({ t: 0.4 + k2 * 0.22, fn: function (p2) {
-            if (!alive(e)) return;
+            if (!isLive(e)) return;
             var dx = p2.x - sx, dy = p2.y - 10 - sy, d = Math.sqrt(dx * dx + dy * dy) || 1;
             arrows.push({ x: sx, y: sy - 10, vx: dx / d * 150, vy: dy / d * 150, life: 1.6, from: e,
                           opts: { darkArrow: true, atk: o.atk, mult: (f.mult || 1) * 0.6, magic: o.magic, big: false } });
