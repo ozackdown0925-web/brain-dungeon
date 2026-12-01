@@ -513,7 +513,8 @@ var GameData = (function () {
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "phoenix_gj", stat: "best", color: "#ff8a3d", mult: 2.0, elem: "fire" }] },
     { id: "sm.jormun", job: "summoner", star: 6, name: "よびだし：ヨルムンガンド", desc: "ためてから、幻獣ヨルムンガンドを呼ぶ。敵の多いところを中心に、縦・横・斜めの4本の地割れが2回起き、線の上の敵みんなにダメージ（1回の地割れで1体に1回。闇。毒になることがある）。ヨルムンガンドの祠でヨルムンガンドをたおしていると覚える。", short: "ヨルムン", boss: "jormun_gj", cond: { line: "summoner" }, mp: 70, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "jormun_gj", stat: "best", color: "#7aa84a", mult: 4.0, elem: "dark", status: { type: "venom", chance: 0.4, dur: 6 } }] },
-    { id: "sm.gaia",  job: "summoner", star: 7, name: "ガイア", desc: "幻獣ガイアを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ガイア", future: true, cond: { only: "summoner" }, mp: 0, ct: 0, fx: [] }
+    { id: "sm.gaia", job: "summoner", star: 7, name: "よびだし：ガイア", desc: "ためてから、幻獣ガイアを呼ぶ。部屋じゅうに大地の光の柱がふき出し、敵みんなにダメージ（1体に1回。草。おそくなることがある）。同時に、たおれていない仲間みんなの HP が全回復する。ガイアの祠でガイアをたおしていると覚える。", short: "ガイア", boss: "gaia_gj", cond: { line: "summoner" }, mp: 80, ct: 70,
+      fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "gaia_gj", stat: "best", color: "#9cff7a", mult: 3.5, elem: "grass", status: { type: "slow", chance: 0.5, dur: 5 } }] }
   ];
   var SKILL = {};
   SKILLS.forEach(function (s) { SKILL[s.id] = s; });
@@ -1167,6 +1168,25 @@ var GameData = (function () {
     whirlFirst: 15, whirlEvery: 24, whirlEveryHalf: 19, whirlWarn: 1.2, whirlTime: 6, whirlTimeHalf: 7.5, whirlR: 150, whirlPull: 18, whirlPullIn: 36,
     whirlInner: 0.35, whirlMid: 0.7, whirlInnerMult: 1.4, whirlMidMult: 0.6, whirlGeyser: 1.1, tired: 3
   };
+  // ガイア（召喚士の幻獣・6体目・★7。2026-12-01）：大地の女神。保護者の希望でダークエルフの顔をもとにした絵（monsters.js の GAIA）。少し浮いて、ゆっくり動く。
+  //   近くによると、はなれようとする。そばで杖をふる（staffReach）。
+  //   種の矢（gseedEvery 秒ごと）：杖をかかげて、光る種を扇に撃つ（魔法）。
+  //   つるのしばり（gvineEvery 秒ごと）：足もとに緑の印が出て追ってくる。vineLock 秒前に止まり、根が出る。当たるとしびれ（動けない）。vines 回。
+  //   花びらの舞（近くにいるとき。gpetalEvery 秒ごと）：まわり petalR に花びらがうずまく。中にいると少しダメージと眠り。
+  //   大地へのとけこみ（gsinkEvery 秒ごと）：地面にしずんで消え、はなれた所に花が咲いて、そこから出てくる。
+  //   大技「大地の怒り」（gwrathEvery 秒ごと。2026-12-01 保護者の希望）：杖をかかげて wrathCharge 秒ためる。部屋じゅうに光の柱がふき出し、よけられない。
+  //     強さに関係なく、最大 HP の wrathPct（HP 半分から wrathPctHalf）をへらす。ためのあいだに回復しておく。そのあと tired 秒つかれる。
+  //   火が弱点、草は効かない。
+  ENEMIES.gaia_gj = {
+    name: "ガイア", kind: "gaia_gj", boss: true, genju: true, hp: 32000, patk: 140, matk: 165, pdef: 14, mdef: 18,
+    res: { fire: 1.3, grass: 0 }, speed: 34, speedHalf: 40, r: 16, color: "#4f9a48", keepAway: 70,
+    staffReach: 26, windup: 0.55, windupHalf: 0.45, cooldown: 1.4, cooldownHalf: 1.1, staffMult: 1.2,
+    gseedFirst: 2, gseedEvery: 3.6, gseedEveryHalf: 2.8, seedWarn: 0.5, seeds: 3, seedsHalf: 5, seedSpread: 0.25, seedSpeed: 150, seedMult: 0.9,
+    gvineFirst: 6, gvineEvery: 10, gvineEveryHalf: 8, vines: 2, vinesHalf: 3, vineWarn: 1.2, vineLock: 0.3, vineR: 22, vineMult: 1.2, vineHold: 1.2, vineGap: 0.4,
+    gpetalFirst: 4, gpetalEvery: 9, petalNear: 80, petalR: 70, petalWarn: 1.0, petalTime: 1.2, petalMult: 0.6, petalSleep: 0.5,
+    gsinkFirst: 8, gsinkEvery: 12, gsinkEveryHalf: 9, sinkTime: 1.0,
+    gwrathFirst: 16, gwrathEvery: 26, gwrathEveryHalf: 22, wrathCharge: 3.0, wrathPct: 0.45, wrathPctHalf: 0.55, wrathErupt: 0.8, tired: 2.5
+  };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
@@ -1554,6 +1574,17 @@ var GameData = (function () {
         1: { enemy: "jormun_gj", title: "世界蛇をしずめし者", room: "shrine",
              before: ["床がゆれて、石のすきまから黒い霧がもれてきた。", "広間のまわりを、何かがぐるりと動いている……！", "ヨルムンガンドが、黄色い目を光らせて頭をもたげた！"],
              after: ["ヨルムンガンドは、ゆっくりと地の底へもどっていった。", "あとに、みどり色にかがやくうろこが1まい、のこっている……。"] }
+      }
+    },
+    // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」
+    gj_gaia: {
+      id: "gj_gaia", shrine: true, genju: "gaia_gj", castle: 24, tagline: "大地の女神がねむる祠。", intro: ["石の床のすきまから、草と花が生えている祠。", "ここには、大地そのものの女神がいるという。"],
+      region: "noctgard", name: "ガイアの祠", short: "ガイア", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
+      foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
+      bosses: {
+        1: { enemy: "gaia_gj", title: "大地の女神にみとめられし者", room: "shrine",
+             before: ["広間の床いっぱいに、花がさいている。", "花のまんなかから、緑の髪の女の人がしずかに浮かび上がった。", "ガイアが、杖をかかげてこちらを見た！"],
+             after: ["ガイアは杖を下ろし、やさしくほほえんだ。", "「よくぞここまで。大地は、あなたたちの味方です」", "あとに、あたたかく光る緑の葉が1まい、のこっている……。"] }
       }
     },
     // フェニックスの祠（4体目。2026-12-01）：魔王城16階の主をたおすと開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）

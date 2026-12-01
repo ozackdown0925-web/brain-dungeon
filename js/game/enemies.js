@@ -319,6 +319,8 @@ var Enemies = (function () {
         for (var ji = 0; ji < 8; ji++)   // 2回（2回目は 22.5 度回して 0.7 秒あと）
           hz.push({ kind: "fissure", from: e, x: pp.x, y: pp.y, ang: (ji >= 4 ? Math.PI / 8 : 0) + (ji % 4) * Math.PI / 4, len: JQL, w: 28, rw: room.pxW, rh: room.pxH, t: 0, warn: ji >= 4 ? 1.7 : 1.0, erupt: 0.5, hit: false,
                     seed: Math.random() * 100, opts: { atk: o.atk, mult: o.mult * 0.5, magic: o.magic, status: o.status } });
+      } else if (f.boss === "gaia_gj") {   // 召喚士のガイア：部屋じゅうの光の柱（よけられない。こちらの最大 HP の30%。2026-12-01）
+        hz.push({ kind: "wrath", from: e, x: 0, y: 0, rw: room.pxW, rh: room.pxH, t: 0, warn: 1.2, erupt: 0.8, hit: false, seed: Math.random() * 100, opts: { pct: 0.3, unavoidable: true } });
       } else if (f.boss === "phoenix_gj") {   // 召喚士のフェニックス：こちらのまわりに火の玉を順に4つ（2026-12-01）
         for (var pi2 = 0; pi2 < 4; pi2++) {
           var pa2 = Math.random() * Math.PI * 2, pr2 = pi2 === 0 ? 0 : 24 + Math.random() * 40, px2 = pp.x + Math.cos(pa2) * pr2, py2 = pp.y + Math.sin(pa2) * pr2 * 0.8;
@@ -1198,6 +1200,14 @@ var Enemies = (function () {
     fxs.forEach(function (f) { drawFx(ctx, f, cam); });
     arrows.forEach(function (a) {
       var x = a.x - cam.x, y = a.y - cam.y;
+      if (a.opts && a.opts.gseed) {   // ガイアの種の矢（2026-12-01）：光る緑の種。うしろに光の尾
+        var gl = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1;
+        Render.rect(Math.round(x) - 2, Math.round(y) + 26, 4, 2, "rgba(0,0,0,0.25)");
+        Combat.glowDot(ctx, x - a.vx / gl * 5, y - a.vy / gl * 5, 5, "#fffbe0", "#9cff7a", 0.4);
+        Combat.glowDot(ctx, x, y, 6, "#fffbe0", "#7ac850", 0.9);
+        Render.rect(Math.round(x) - 1, Math.round(y) - 2, 3, 4, "#3aa040"); Render.rect(Math.round(x), Math.round(y) - 1, 1, 1, "#fffbe0");
+        return;
+      }
       if (a.opts && a.opts.seed) { Render.rect(x - 2, y - 2, 4, 4, "#a8d070"); Render.rect(x - 1, y - 1, 2, 2, "#5a7a30"); return; }
       if (a.opts && a.opts.bigFire) { Bosses.drawBigFireball(ctx, x, y, a.vx, a.vy, a.opts.rad); return; }   // ケルベロスの特大の火球（2026-11-22）
       if (a.opts && a.opts.rock) {   // ゴーレムの岩：地面にかげ、少しずつ回る

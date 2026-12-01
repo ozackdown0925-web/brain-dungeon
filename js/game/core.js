@@ -529,11 +529,26 @@
   // 画面に出ているキャラがダメージを受ける（e は攻撃した敵）
   // opts：{ mult（攻撃の倍率）, big（かわす大技）, noDamage（ダメージなし）, status（{ type, chance, dur }）}
   function hurtActive(e, x, y, opts) {
-    if (choosing || A.inv > 0) return;
     opts = opts || {};
+    if (choosing || (A.inv > 0 && !opts.unavoidable)) return;   // unavoidable：よけられない大技（ガイアの大地の怒り。2026-12-01）は、無敵の時間でも当たる
     var c = Party.current();
     if (opts.noDamage) {
       if (opts.status && Math.random() < opts.status.chance) Party.addStatus(c, opts.status.type, opts.status.dur);
+      return;
+    }
+    // pct：最大 HP の決まった割合をへらす（強さ・守りに関係なく、よけられない。ガイアの大技「大地の怒り」。2026-12-01 保護者の希望）
+    if (opts.pct) {
+      var pres = { amount: Math.max(1, Math.round(c.stats.hp * opts.pct)), crit: false, label: "" };
+      tally.hitsTaken++;
+      Battle.showHit(A.x, A.y - 18, pres, true);
+      Sound.play("hurt");
+      A.inv = 0.8; A.hurtT = 0.3;
+      if (Party.hurtActive(pres.amount)) {
+        Sound.play("down"); tally.downs++;
+        if (Party.allDown() && dg.arena) arenaEnd(false);
+        else if (Party.allDown() && dg.training) trainRevive();
+        else if (Party.allDown()) { if (canBossRetry()) showBossRetry(); else finish("wipe"); } else showChoose(c);
+      }
       return;
     }
     // 斬り返し（2026-11-16）：構えているときに攻撃を受けると、ダメージなしで斬り返す
@@ -1819,6 +1834,10 @@
           Party.members().forEach(function (m) { if (m.down) { m.down = false; m.hp = m.stats.hp; m.status = {}; } });
           note.textContent = "不死鳥の羽！ たおれた仲間が、炎の中からよみがえった！";
           Battle.pop(A.x, A.y - 34, "不死鳥の羽！ 仲間がよみがえった！", "#ffb030", 9);
+        } else if (ki.id === "blessing") {   // 大地のめぐみ（2026-12-01）：状態異常を治し、30秒のあいだ受けるダメージ −30%
+          Party.members().forEach(function (m) { if (!m.down) { m.status = {}; m.buffs = m.buffs.filter(function (b) { return b.src !== "大地のめぐみ"; }); m.buffs.push({ stat: "cut", pct: 0.3, t: 30, src: "大地のめぐみ" }); } });
+          note.textContent = "大地のめぐみ！ みんなの体が、やさしい緑の光につつまれた！";
+          Battle.pop(A.x, A.y - 34, "大地のめぐみ！ 受けるダメージ −30%", "#9cff7a", 9);
         } else {
           Party.members().forEach(function (m) { if (!m.down) m.mp = m.stats.mp; });
           note.textContent = "世界蛇のうろこ！ みんなの MP が全回復した！";
