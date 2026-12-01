@@ -939,7 +939,7 @@ var Combat = (function () {
       else if (f.boss === "garuda_gj") summonThunder(c, spec, a, s);
       else if (f.boss === "levia_gj") summonVortex(c, spec, a, s);
       else if (f.boss === "phoenix_gj") summonPhoenix(c, spec, a, s, f);
-      else if (f.boss === "jormun_gj") summonQuake(c, spec, a, s);
+      else if (f.boss === "jormun_gj") summonFissure(c, spec, a, s);
       else if (f.boss === "elf_boss") {
         for (var n = 0; n < ELF_ORB.n; n++) later(ELF_ORB.gather + ELF_ORB.orbit + n * ELF_ORB.gap, (function (k) { return function () { summonOrbShot(c, spec, s, k); }; })(n));
       }
@@ -1162,7 +1162,7 @@ var Combat = (function () {
   }
   // 召喚士のヨルムンガンド（2026-12-01 保護者の希望でボスの大技「地割れ」と同じ形に）：いちばん多く巻きこめる敵を中心に、縦・横・斜め2本の4本の地割れ。1回の地割れで1体に1回だけ当たる
   var JQUAKE = { reach: 300, w: 30, warn: 0.5, erupt: 0.5, n: 2, every: 0.7 };   // 2回（2026-12-01 保護者の希望）。2回目は線を 22.5 度回し、そのときいちばん多く巻きこめる敵を中心にする
-  function summonQuake(c, spec, a, s) {
+  function summonFissure(c, spec, a, s) {
     var room = hooks.room, QL = Math.sqrt(room.pxW * room.pxW + room.pxH * room.pxH);
     s.frame = "open";
     for (var w = 0; w < JQUAKE.n; w++) (function (w2) {
