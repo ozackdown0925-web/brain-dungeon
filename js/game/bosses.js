@@ -40,7 +40,8 @@ var Bosses = (function () {
              tbreath: d.tbreathFirst || 0, hell: d.hellFirst || 0,
              feather: d.featherFirst || 0, gdive: d.gdiveFirst || 0, gale: d.galeFirst || 0, thunder: d.thunderFirst || 0,
              geyser: d.geyserFirst || 0, whirl: d.whirlFirst || 0, pdash: d.pdashFirst || 0, frain: d.frainFirst || 0,
-             jvenom: d.jvenomFirst || 0, jburrow: d.jburrowFirst || 0, jcoil: d.jcoilFirst || 0 };
+             jvenom: d.jvenomFirst || 0, jburrow: d.jburrowFirst || 0, jcoil: d.jcoilFirst || 0,
+             gseed: d.gseedFirst || 0, gvine: d.gvineFirst || 0, gpetal: d.gpetalFirst || 0, gsink: d.gsinkFirst || 0, gwrath: d.gwrathFirst || 0 };
   }
 
   // 眠り・しびれで大技が止まったとき
@@ -74,6 +75,7 @@ var Bosses = (function () {
     }
     if (e.def.kind === "levia_gj" && (e.state === "windup" || e.state === "geyser")) { e.state = "recover"; e.t = 0.4; }   // リヴァイアサン：かみつき・水柱の途中なら、やめる
     if (e.def.kind === "jormun_gj" && (e.state === "windup" || e.state === "venomWarn")) { e.state = "recover"; e.t = 0.4; }   // ヨルムンガンド：しっぽ払い・毒の息の構えなら、やめる
+    if (e.def.kind === "gaia_gj" && (e.state === "windup" || e.state === "seedWarn")) { e.state = "recover"; e.t = 0.4; }   // ガイア：杖ふり・種の矢の構えなら、やめる
     if (e.def.kind === "phoenix_gj" && (e.state === "windup" || e.state === "flap")) { e.state = "recover"; e.t = 0.4; }   // フェニックス：かぎづめ・羽ばたきの構えなら、やめる
     if (e.def.kind === "garuda_gj" && (e.state === "windup" || e.state === "flap")) { e.state = "recover"; e.t = 0.4; }   // ガルーダ：かぎづめ・羽ばたきの構えなら、やめる
     if (e.def.kind === "cerberus_gj" && (e.state === "tbreathWarn" || e.state === "hellHowl" || e.state === "bite")) {   // ケルベロス：火球をためている・ほえている・かみついている途中なら、やめる
@@ -95,7 +97,7 @@ var Bosses = (function () {
     var ux = dx / dist, uy = dy / dist, gap = dist - e.r - p.r;
     var d = e.def;
     e.cd = Math.max(0, e.cd - dt);
-    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "jvenom", "jburrow", "jcoil", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
+    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "jvenom", "jburrow", "jcoil", "gseed", "gvine", "gpetal", "gsink", "gwrath", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
     if (d.kind === "wolf_boss") wolf(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "icefang_boss") iceFang(e, dt, room, p, hurt, api, ux, uy, gap, dist);   // 氷牙獣は大オオカミがもと
     else if (d.kind === "frog_boss") frogBoss(e, dt, room, p, hurt, api, ux, uy, gap, dist);
@@ -117,6 +119,7 @@ var Bosses = (function () {
     else if (d.kind === "levia_gj") levia(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "jormun_gj") jormun(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "phoenix_gj") phoenix(e, dt, room, p, hurt, api, ux, uy, gap, dist);
+    else if (d.kind === "gaia_gj") gaia(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else tree(e, dt, room, p, hurt, api, ux, uy, gap, dist);
   }
 
@@ -2104,6 +2107,193 @@ var Bosses = (function () {
     }
     jormunTrail(e);
   }
+  // ---------- ガイア（召喚士の幻獣・6体目・★7。2026-12-01） ----------
+  // 大地の女神。少し浮いて、ゆっくり動く。杖ふり・種の矢・つるのしばり・花びらの舞・大地へのとけこみ・大技「大地の怒り」（よけられない）。くわしくは data.js の ENEMIES.gaia_gj
+  function gaia(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
+    var d = e.def, half = e.hp <= e.maxHp / 2;
+    e.slashT = Math.max(0, (e.slashT || 0) - dt);
+    if (e.state === "windup") {   // 杖ふり
+      e.t -= dt;
+      if (e.t <= 0) {
+        if (!p.down && gap <= d.staffReach + 2) hurt(e, p.x, p.y - 8, { mult: d.staffMult });
+        e.slashT = 0.25; Sound.play("swing");
+        e.state = "recover"; e.t = 0.5; e.cd = half ? d.cooldownHalf : d.cooldown;
+      }
+      return;
+    }
+    if (e.state === "seedWarn") {   // 種の矢：杖をかかげてから、光る種を扇に
+      e.face = { x: ux, y: uy };
+      e.t -= dt;
+      if (e.t <= 0) {
+        var n = half ? d.seedsHalf : d.seeds, a0 = Math.atan2(uy, ux);
+        for (var k = 0; k < n; k++) api.addArrow(e, a0 + (k - (n - 1) / 2) * d.seedSpread, d.seedSpeed, { gseed: true, magic: true, mult: d.seedMult, dy: -30, life: 3 });
+        Sound.play("swing");
+        e.state = "recover"; e.t = 0.5;
+      }
+      return;
+    }
+    if (e.state === "vine") {   // つるのしばり：印を vineGap 秒おきに出す。印は追ってきて、止まってから根が出る
+      e.t -= dt;
+      if (e.t <= 0) {
+        if (e.vinesLeft > 0) {
+          hazards.push({ kind: "circle", look: "vine", from: e, x: p.x, y: p.y, r: d.vineR, t: 0, warn: d.vineWarn, lock: d.vineLock, erupt: 0.5, hit: false, track: p,
+                         seed: Math.random() * 100, opts: { mult: d.vineMult, magic: true, status: { type: "para", chance: 1, dur: d.vineHold } } });
+          e.vinesLeft--; e.t = e.vinesLeft > 0 ? d.vineGap : d.vineWarn * 0.5;
+        } else { e.state = "recover"; e.t = 0.4; }
+      }
+      return;
+    }
+    if (e.state === "petal") { e.t -= dt; if (e.t <= 0) { e.state = "recover"; e.t = 0.5; } return; }
+    if (e.state === "sinkDown") {   // 大地へのとけこみ：しずむ → 消える → はなれた所に花 → 出てくる
+      e.t -= dt; e.sinkK = Math.min(1, (0.6 - e.t) / 0.6);
+      if (e.t <= 0) {
+        var best = null;
+        for (var tr = 0; tr < 16; tr++) {
+          var ta = Math.random() * Math.PI * 2, td = 90 + Math.random() * 60;
+          var tx = p.x + Math.cos(ta) * td, ty = p.y + Math.sin(ta) * td * 0.5;
+          if (tx < TILE * 2 || ty < TILE * 3 || tx > room.pxW - TILE * 2 || ty > room.pxH - TILE * 2) continue;
+          if (room.hitsWall && room.hitsWall(tx - e.r, ty - e.r, e.r * 2, e.r * 2)) continue;
+          best = { x: tx, y: ty }; break;
+        }
+        if (best) { e.x = best.x; e.y = best.y; }
+        e.hidden = true; e.state = "sinkUp"; e.t = d.sinkTime; e.sinkK = 1;
+      }
+      return;
+    }
+    if (e.state === "sinkUp") {
+      e.t -= dt;
+      e.sinkK = e.t > 0.5 ? 1 : Math.max(0, e.t / 0.5);
+      if (e.t <= 0.5) e.hidden = false;
+      if (e.t <= 0) { e.state = "recover"; e.t = 0.4; e.untouchable = false; e.sinkK = 0; }
+      return;
+    }
+    if (e.state === "wrath") {   // 大地の怒り：杖をかかげてためる（光は hazards の kind "wrath"）
+      e.t -= dt;
+      e.wrathK = 1 - Math.max(0, e.t) / d.wrathCharge;
+      if (Math.random() < dt * 6) shake(1, 0.08);
+      if (e.t <= -d.wrathErupt) { e.state = "tired"; e.t = d.tired; e.wrathK = 0; }
+      return;
+    }
+    if (e.state === "tired" || e.state === "recover") { e.t -= dt; if (e.t <= 0) e.state = "chase"; return; }
+    e.untouchable = false; e.hidden = false; e.sinkK = 0;   // とけこみのあとは、かならず元にもどす
+    if (p.down) return;
+    if (e.ai.gwrath <= 0) {
+      e.ai.gwrath = half ? d.gwrathEveryHalf : d.gwrathEvery;
+      e.ai.gsink = Math.max(e.ai.gsink, 5); e.ai.gvine = Math.max(e.ai.gvine, 4); e.ai.gseed = Math.max(e.ai.gseed, 2);
+      e.state = "wrath"; e.t = d.wrathCharge; e.wrathK = 0;
+      hazards.push({ kind: "wrath", from: e, x: 0, y: 0, rw: room.pxW, rh: room.pxH, t: 0, warn: d.wrathCharge, erupt: d.wrathErupt, hit: false, seed: Math.random() * 100,
+                     opts: { pct: half ? d.wrathPctHalf : d.wrathPct, unavoidable: true } });
+      Battle.pop(e.x, e.y - 60, "大地の怒り！ よけられない！ 回復しておこう！", "#ffe066", 10);
+      Sound.play("skill");
+      return;
+    }
+    if (e.ai.gpetal <= 0 && dist < d.petalNear) {
+      e.ai.gpetal = d.gpetalEvery;
+      hazards.push({ kind: "circle", look: "petal", from: e, x: e.x, y: e.y, r: d.petalR, t: 0, warn: d.petalWarn, erupt: 0.5, hit: false, seed: Math.random() * 100,
+                     opts: { mult: d.petalMult, magic: true, status: { type: "sleep", chance: d.petalSleep, dur: 2.5 } } });
+      e.state = "petal"; e.t = d.petalWarn + 0.3;
+      Battle.pop(e.x, e.y - 60, "花びらの舞！", "#ff8ab0", 9);
+      return;
+    }
+    if (e.ai.gsink <= 0) {
+      e.ai.gsink = half ? d.gsinkEveryHalf : d.gsinkEvery;
+      e.state = "sinkDown"; e.t = 0.6; e.untouchable = true; e.sinkK = 0;
+      addDust(e.x, e.y + 6);
+      return;
+    }
+    if (e.ai.gvine <= 0) {
+      e.ai.gvine = half ? d.gvineEveryHalf : d.gvineEvery;
+      e.state = "vine"; e.t = 0.3; e.vinesLeft = half ? d.vinesHalf : d.vines;
+      Battle.pop(e.x, e.y - 60, "つるのしばり！ 緑の印からにげろ！", "#ef5b5b", 9);
+      return;
+    }
+    if (e.ai.gseed <= 0 && gap > 30) {
+      e.ai.gseed = half ? d.gseedEveryHalf : d.gseedEvery;
+      e.state = "seedWarn"; e.t = d.seedWarn; e.face = { x: ux, y: uy };
+      return;
+    }
+    e.face = { x: ux, y: uy };
+    if (e.cd <= 0 && gap <= d.staffReach) { e.state = "windup"; e.t = half ? d.windupHalf : d.windup; return; }
+    if (e.status.para) return;
+    var sp = (half ? d.speedHalf : d.speed) * dt;
+    if (dist < d.keepAway) room.move(e, -ux * sp, -uy * sp);   // 近いと、はなれようとする
+    else if (dist > 150) room.move(e, ux * sp, uy * sp);
+    else { e.orbit = e.orbit || (Math.random() < 0.5 ? 1 : -1); room.move(e, -uy * sp * 0.7 * e.orbit, ux * sp * 0.7 * e.orbit); }   // ほどよい間で、まわりを回る
+  }
+  // ---------- ガイアの絵（2026-12-01） ----------
+  // つるのしばりの印：緑の輪に、芽がのびてくる。止まると赤。本番は、根とつるが何本も立ち上がる
+  function drawVineMark(ctx, h, x, y, glow) {
+    if (h.t < h.warn) {
+      var k = Math.min(1, h.t / h.warn), last = h.warn - h.t < (h.lock || 0.2);
+      ctx.fillStyle = "rgba(70,140,60," + (0.18 + 0.25 * k).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = last ? "rgba(255,70,60,0.95)" : "rgba(156,255,122," + (0.5 + 0.4 * k).toFixed(2) + ")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+      for (var c = 0; c < 6; c++) {   // 芽
+        var ca = h.seed + c * 1.05, cr = h.r * 0.6, sx = x + Math.cos(ca) * cr, sy = y + Math.sin(ca) * cr * 0.6, sl = 2 + 5 * k;
+        Render.rect(Math.round(sx), Math.round(sy - sl), 1, Math.round(sl), "#3a8a30");
+        Render.rect(Math.round(sx) - 1, Math.round(sy - sl), 2, 1, "#9cff7a");
+      }
+      if (last) Render.text("！", x, y - h.r - 6, { size: 11, align: "center", bold: true, color: "#ff5040" });
+      return;
+    }
+    var q = Math.min(1, (h.t - h.warn) / h.erupt), up = Math.sin(Math.min(1, q * 2) * Math.PI / 2) * (1 - Math.max(0, q - 0.7) / 0.3);
+    ctx.fillStyle = "rgba(40,30,16," + (0.5 * (1 - q * 0.6)).toFixed(2) + ")";
+    ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineCap = "round";
+    for (var v = 0; v < 7; v++) {   // 根とつる：外がわから内へ曲がって立ち上がる
+      var va = h.seed + v * 0.9, bx = x + Math.cos(va) * h.r * 0.7, by = y + Math.sin(va) * h.r * 0.4, vh = (18 + (v % 3) * 6) * up;
+      if (vh < 1) continue;
+      ctx.strokeStyle = "#1e3a14"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - Math.cos(va) * 6, by - vh * 0.6, x + Math.cos(va) * 3, by - vh); ctx.stroke();
+      ctx.strokeStyle = v % 2 ? "#4f9a48" : "#7a5232"; ctx.lineWidth = 2; ctx.stroke();
+      Render.rect(Math.round(x + Math.cos(va) * 3) - 1, Math.round(by - vh) - 1, 3, 2, "#9cff7a");
+    }
+    ctx.lineCap = "butt";
+  }
+  // 花びらの舞：まわりを花びらがうずまく。予告はうすいピンクの輪、本番は花びらが外へ広がる
+  function drawPetal(ctx, h, x, y, glow) {
+    var pre = h.t < h.warn, k = pre ? h.t / h.warn : 1, q = pre ? 0 : Math.min(1, (h.t - h.warn) / h.erupt);
+    if (pre) {
+      ctx.fillStyle = "rgba(255,138,176," + (0.08 + 0.18 * k).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,160,200," + (0.4 + 0.5 * k).toFixed(2) + ")"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    var n = 26;
+    for (var i = 0; i < n; i++) {
+      var a = h.seed + i / n * Math.PI * 2 + glow * (pre ? 3 : 6), rr = h.r * (pre ? (0.3 + 0.6 * ((i * 0.37 + k) % 1)) : (0.4 + 0.8 * q + 0.2 * ((i * 0.37) % 1)));
+      var px = x + Math.cos(a) * rr, py = y - 10 + Math.sin(a) * rr * 0.6 - (i % 3) * 3, al = pre ? 0.4 + 0.5 * k : 1 - q;
+      ctx.fillStyle = "rgba(" + (i % 3 ? "255,150,190" : "255,220,235") + "," + al.toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(px, py, 2.5, 1.4, a, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // 大地の怒り：ためのあいだは床がだんだん金と緑に光り、光のつぶがのぼる。本番は部屋じゅうに光の柱がふき出す
+  function drawWrath(ctx, h, cam, glow) {
+    var x0 = -cam.x, y0 = -cam.y, W = h.rw, H = h.rh;
+    if (h.t < h.warn) {
+      var k = h.t / h.warn, pulse = 0.5 + 0.5 * Math.sin(glow * (8 + 14 * k));
+      ctx.fillStyle = "rgba(255,226,110," + (0.04 + 0.16 * k + 0.05 * pulse * k).toFixed(2) + ")"; ctx.fillRect(x0, y0, W, H);
+      for (var i = 0; i < 40; i++) {   // のぼる光のつぶ
+        var px = x0 + rnd(h.seed + i) * W, ph = (glow * (0.6 + rnd(h.seed + i * 3)) + rnd(h.seed + i * 7)) % 1, py = y0 + TILE * 2 + rnd(h.seed + i * 5) * (H - TILE * 2) - ph * 30;
+        Combat.glowDot(ctx, px, py, 2 + 2 * k, "#fffbe0", i % 2 ? "#ffd84a" : "#9cff7a", (0.3 + 0.6 * k) * (1 - ph));
+      }
+      var left = h.warn - h.t;
+      if (!h.ally) Render.text("大地の怒り " + Math.ceil(left), x0 + W / 2, y0 + TILE * 2 + 18, { size: 12, align: "center", bold: true, color: "#ffe066" });
+      return;
+    }
+    var q = Math.min(1, (h.t - h.warn) / h.erupt), fade = 1 - q;
+    ctx.fillStyle = "rgba(255,250,210," + (0.55 * fade).toFixed(2) + ")"; ctx.fillRect(x0, y0, W, H);   // ぱっと光る
+    for (var cx = 20; cx < W; cx += 40) for (var cy = TILE * 2 + 20; cy < H; cy += 36) {   // 光の柱
+      var jx = x0 + cx + (rnd(h.seed + cx + cy * 3) - 0.5) * 20, jy = y0 + cy + (rnd(h.seed + cx * 7 + cy) - 0.5) * 16;
+      var ph = Math.min(1, q * 3 + rnd(h.seed + cx + cy) * 0.3), ht = 70 * Math.sin(ph * Math.PI / 2), w = 10 * fade + 2;
+      var g = ctx.createLinearGradient(0, jy - ht, 0, jy);
+      g.addColorStop(0, "rgba(255,240,150,0)"); g.addColorStop(0.5, "rgba(190,255,140," + (0.6 * fade).toFixed(2) + ")"); g.addColorStop(1, "rgba(255,255,230," + (0.95 * fade).toFixed(2) + ")");
+      ctx.fillStyle = g; ctx.fillRect(jx - w / 2, jy - ht, w, ht);
+      ctx.fillStyle = "rgba(255,220,90," + (0.5 * fade).toFixed(2) + ")"; ctx.beginPath(); ctx.ellipse(jx, jy, w, w * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
   // ---------- フェニックス（召喚士の幻獣・4体目。2026-12-01） ----------
   // 大怪鳥の形の火の鳥。いつも少し浮いている（e.alt は絵だけ）。炎の羽・火の鳥の突進（火の道がのこる）・大技「火の雨」・1回だけのよみがえり（たまご）。くわしくは data.js の ENEMIES.phoenix_gj
   function phoenix(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
@@ -3001,6 +3191,16 @@ var Bosses = (function () {
         if (updateWave(h, dt, p, hurt, room) || h.from.dead) hazards.splice(i, 1);
         continue;
       }
+      if (h.kind === "wrath") {   // ガイアの大技「大地の怒り」（2026-12-01）：部屋じゅうに光の柱。よけられない。味方（召喚士）のときは敵みんなに当てて、仲間を回復
+        if (!h.ally && h.from && h.from.dead) { hazards.splice(i, 1); continue; }
+        if (h.t >= h.warn && !h.hit) {
+          h.hit = true; shake(3, 0.5); Sound.play("hit");
+          if (h.ally) h.ally(h);
+          else if (!p.down) hurt(h.from, p.x, p.y - 8, h.opts);
+        }
+        if (h.t >= h.warn + h.erupt) hazards.splice(i, 1);
+        continue;
+      }
       if (h.kind === "pass") {   // 召喚士のフェニックス：火の鳥が横切る（2026-12-01。味方だけ）
         if (h.t >= h.warn) h.allyMove(h, dt);
         if (h.t >= h.warn + h.life) hazards.splice(i, 1);
@@ -3126,6 +3326,7 @@ var Bosses = (function () {
       if (h.kind === "tornado") { drawTornado(ctx, h, cam, glow); return; }
       if (h.kind === "vortex") { drawVortex(ctx, h, cam, glow); return; }
       if (h.kind === "pass") { drawPass(ctx, h, cam, glow); return; }
+      if (h.kind === "wrath") { drawWrath(ctx, h, cam, glow); return; }
       if (h.kind === "fissure") {   // 地割れ：線のまんなか（主人公のいた所）を中心に回して、横向きの帯としてかく。部屋の外にははみ出さない
         ctx.save();
         ctx.beginPath(); ctx.rect(-Math.round(cam.x), -Math.round(cam.y), h.rw, h.rh); ctx.clip();
@@ -3205,6 +3406,8 @@ var Bosses = (function () {
     if (h.look === "bolt") { drawBolt(ctx, h, x, y, glow); return; }
     if (h.look === "geyser") { drawGeyser(ctx, h, x, y, glow); return; }
     if (h.look === "burrow") { drawBurrow(ctx, h, x, y, glow); return; }
+    if (h.look === "vine") { drawVineMark(ctx, h, x, y, glow); return; }
+    if (h.look === "petal") { drawPetal(ctx, h, x, y, glow); return; }
     if (h.t < h.warn) {
       ctx.fillStyle = c(0.10 + 0.25 * k + 0.05 * Math.sin(glow * 16));
       ctx.beginPath(); if (ctx.ellipse) ctx.ellipse(x, y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); else ctx.arc(x, y, h.r, 0, Math.PI * 2); ctx.fill();
@@ -4441,6 +4644,41 @@ var Bosses = (function () {
         }
         if (e.state === "windup" || e.state === "venomWarn") Render.text("！", x, y - 38, { size: 11, align: "center", bold: true, color: e.state === "windup" ? "#ffd24a" : "#c08aff" });
       }
+    } else if (d.kind === "gaia_gj") {
+      // ガイア（56×78。2026-12-01）：少し浮いてゆれる。とけこみのあいだは、地面より下を切って沈む／出てくる。消えているあいだは花だけ
+      var gbob = Math.round(Math.sin(glow * 2.5) * 2), gsink = e.state === "sinkDown" || e.state === "sinkUp" ? (e.sinkK || 0) : 0;
+      if (e.state === "sinkDown" || e.state === "sinkUp") {   // 足もとに花の輪
+        for (var gf = 0; gf < 8; gf++) {
+          var gfa = gf / 8 * Math.PI * 2 + glow, gfx = x + Math.cos(gfa) * 16, gfy = y + 6 + Math.sin(gfa) * 6;
+          Render.rect(Math.round(gfx) - 1, Math.round(gfy) - 1, 3, 3, gf % 2 ? "#ff8ab0" : "#fffbe0"); Render.rect(Math.round(gfx), Math.round(gfy), 1, 1, "#ffd84a");
+        }
+      }
+      if (!e.hidden) {
+        if (gsink < 0.98) {
+          Render.rect(x - 14, y + 6, 28, 5, "rgba(0,0,0," + (0.3 * (1 - gsink)).toFixed(2) + ")");
+          var gfr = (e.state === "seedWarn" || e.state === "wrath" || e.state === "vine") ? "raise" : "stand";
+          if (e.state === "wrath" || e.state === "seedWarn") {   // 杖の先が光る（ためるほど大きく）
+            var gk = e.state === "wrath" ? (e.wrathK || 0) : 0.5;
+            Combat.glowDot(ctx, x + 16, y - 62 + gbob, 6 + 18 * gk + Math.sin(glow * 20) * 2, "#fffbe0", "#9cff7a", 0.5 + 0.4 * gk);
+          }
+          ctx.save();
+          if (gsink > 0) { ctx.beginPath(); ctx.rect(x - 60, y - 140, 120, 146); ctx.clip(); }
+          Monsters.drawBoss(ctx, e, x, y + 12 - 4 + gbob + Math.round(gsink * 80), gfr);
+          ctx.restore();
+        }
+      }
+      if (e.slashT > 0) {
+        var gks = 1 - e.slashT / 0.25, gsx = x + e.face.x * 18, gsy = y - 10 + e.face.y * 12;
+        ctx.strokeStyle = "rgba(180,255,140," + (1 - gks).toFixed(2) + ")"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(gsx, gsy, 14, -1.2 + gks * 2, 0.2 + gks * 2); ctx.stroke();
+      }
+      if (e.state === "tired") {
+        for (var gts = 0; gts < 3; gts++) {
+          var gta = glow * 4 + gts * 2.1, gtx = Math.round(x + Math.cos(gta) * 14), gty = Math.round(y - 70 + Math.sin(gta) * 3);
+          Render.rect(gtx, gty - 1, 1, 3, "#ffe066"); Render.rect(gtx - 1, gty, 3, 1, "#ffe066");
+        }
+      }
+      if (e.state === "windup") Render.text("！", x, y - 74, { size: 11, align: "center", bold: true, color: "#ffd24a" });
     } else if (d.kind === "phoenix_gj") {
       // フェニックス（72×68。大怪鳥の形に、炎のとさかと長い尾羽。2026-12-01）：絵は e.alt だけ上に描く。足もと（たまご）は y
       if (e.state === "egg") {   // よみがえりのたまご：ひびは、たまごの HP がへるほどふえる。足もとの輪は、のこり時間

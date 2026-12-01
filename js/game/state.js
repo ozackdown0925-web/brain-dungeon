@@ -235,10 +235,11 @@ var GameState = (function () {
     return !!(b && b.kills > 0);
   }
   // 大事なもの（2026-12-01）：幻獣をたおしたことがあれば持っている。全開放の試しのときも持っていることにする。
-  // 冒険のメニューの「道具」から、1つの階で1回だけ使える（なくならない）。不死鳥の羽＝フェニックス、世界蛇のうろこ＝ヨルムンガンド
+  // 冒険のメニューの「道具」から、1つの階で1回だけ使える（なくならない）。不死鳥の羽＝フェニックス、世界蛇のうろこ＝ヨルムンガンド、大地のめぐみ＝ガイア
   var KEY_ITEMS = [
     { id: "feather", name: "不死鳥の羽", from: "phoenix_gj", desc: "たおれた仲間みんなが、HP 全回復で起き上がる" },
-    { id: "scale", name: "世界蛇のうろこ", from: "jormun_gj", desc: "仲間みんなの MP が全回復する" }
+    { id: "scale", name: "世界蛇のうろこ", from: "jormun_gj", desc: "仲間みんなの MP が全回復する" },
+    { id: "blessing", name: "大地のめぐみ", from: "gaia_gj", desc: "仲間みんなの毒・しびれなどが治り、30秒のあいだ受けるダメージが30%へる" }
   ];
   function keyItems() { return KEY_ITEMS.filter(function (k) { return sandbox || beatBoss(k.from); }); }
   function hasFeather() { return sandbox || beatBoss("phoenix_gj"); }
