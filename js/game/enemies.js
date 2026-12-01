@@ -314,6 +314,11 @@ var Enemies = (function () {
           hz.push({ kind: "circle", look: "geyser", from: e, x: pp.x + Math.cos(la) * lr, y: pp.y + Math.sin(la) * lr * 0.8, r: 22, t: 0, warn: 0.8 + li2 * 0.3, erupt: 0.45, hit: false,
                     seed: Math.random() * 100, opts: { atk: o.atk, mult: o.mult * 0.6, magic: o.magic } });
         }
+      } else if (f.boss === "jormun_gj") {   // 召喚士のヨルムンガンド：こちらを中心に縦・横・斜め2本の4本の地割れ（2026-12-01）
+        var JQL = Math.sqrt(room.pxW * room.pxW + room.pxH * room.pxH);
+        for (var ji = 0; ji < 8; ji++)   // 2回（2回目は 22.5 度回して 0.7 秒あと）
+          hz.push({ kind: "fissure", from: e, x: pp.x, y: pp.y, ang: (ji >= 4 ? Math.PI / 8 : 0) + (ji % 4) * Math.PI / 4, len: JQL, w: 28, rw: room.pxW, rh: room.pxH, t: 0, warn: ji >= 4 ? 1.7 : 1.0, erupt: 0.5, hit: false,
+                    seed: Math.random() * 100, opts: { atk: o.atk, mult: o.mult * 0.5, magic: o.magic, status: o.status } });
       } else if (f.boss === "phoenix_gj") {   // 召喚士のフェニックス：こちらのまわりに火の玉を順に4つ（2026-12-01）
         for (var pi2 = 0; pi2 < 4; pi2++) {
           var pa2 = Math.random() * Math.PI * 2, pr2 = pi2 === 0 ? 0 : 24 + Math.random() * 40, px2 = pp.x + Math.cos(pa2) * pr2, py2 = pp.y + Math.sin(pa2) * pr2 * 0.8;

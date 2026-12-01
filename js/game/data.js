@@ -511,7 +511,8 @@ var GameData = (function () {
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "levia_gj", stat: "best", color: "#5aa9ff", mult: 1.2, elem: "water" }] },
     { id: "sm.phoenix", job: "summoner", star: 5, name: "よびだし：フェニックス", desc: "ためてから、幻獣フェニックスを呼ぶ。火の鳥が敵の上を3回横切って焼き（1回ごとに1体に1回。火）、たおれていない仲間みんなに「不死鳥の加護」をつける（その階のあいだ、HPが0になったとき1回だけ、HP 1/4 でよみがえる）。フェニックスの祠でフェニックスをたおしていると覚える。", short: "フェニックス", boss: "phoenix_gj", cond: { line: "summoner" }, mp: 65, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "phoenix_gj", stat: "best", color: "#ff8a3d", mult: 2.0, elem: "fire" }] },
-    { id: "sm.jormun", job: "summoner", star: 6, name: "ヨルムンガンド", desc: "幻獣ヨルムンガンドを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ヨルムン", future: true, cond: { line: "summoner" }, mp: 0, ct: 0, fx: [] },
+    { id: "sm.jormun", job: "summoner", star: 6, name: "よびだし：ヨルムンガンド", desc: "ためてから、幻獣ヨルムンガンドを呼ぶ。敵の多いところを中心に、縦・横・斜めの4本の地割れが2回起き、線の上の敵みんなにダメージ（1回の地割れで1体に1回。闇。毒になることがある）。ヨルムンガンドの祠でヨルムンガンドをたおしていると覚える。", short: "ヨルムン", boss: "jormun_gj", cond: { line: "summoner" }, mp: 70, ct: 60,
+      fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "jormun_gj", stat: "best", color: "#7aa84a", mult: 4.0, elem: "dark", status: { type: "venom", chance: 0.4, dur: 6 } }] },
     { id: "sm.gaia",  job: "summoner", star: 7, name: "ガイア", desc: "幻獣ガイアを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ガイア", future: true, cond: { only: "summoner" }, mp: 0, ct: 0, fx: [] }
   ];
   var SKILL = {};
@@ -1183,6 +1184,25 @@ var GameData = (function () {
     frainFirst: 12, frainEvery: 20, frainEveryHalf: 16, frainTime: 5, frainTimeHalf: 6.5, frainGap: 0.3, frainGapHalf: 0.22, frainR: 20, frainWarn: 0.9, frainMult: 1.3, tired: 2.5, poolTime: 2, poolMult: 0.35,
     eggHp: 0.12, eggTime: 10, rebornHp: 0.5, eggEmber: 0.8, eggEmberR: 18, eggEmberMult: 0.9, rebornSpeed: 1.15
   };
+  // ヨルムンガンド（召喚士の幻獣・5体目。2026-12-01）：世界をとりまく大蛇。とがった頭（黒みどり・黄色い目・白いきば・むらさきのとげのひれ）と、長い節の体（頭のあとをくねくねついてくる。segs 個）。
+  //   攻撃が当たるのは頭だけ。体にふれてもダメージはない（とぐろのときはべつ）。
+  //   しっぽ払い：近くにいると、体をしならせてなぎはらう（まわり whipReach）。
+  //   毒の息（jvenomEvery 秒ごと）：口をあけてためてから、こちらへ扇に毒の霧（のこる。猛毒になることがある）。
+  //   地もぐり（jburrowEvery 秒ごと）：床にもぐり（攻撃が当たらない）、プレイヤーの足もとに土の印が出て追ってくる。burrowLock 秒前に止まり、そこから飛び出す（burrows 回）。
+  //   大技「とぐろ」（jcoilEvery 秒ごと）：プレイヤーのまわりを体でぐるりと囲む（半径 coilR0 → coilRMin へ coilTime 秒でちぢむ）。体にふれると押しもどされて少しダメージ。
+  //     頭（輪の上をゆっくり回る）に coilHits 回攻撃を当てると、ほどけてつかれる（すきあり）。間に合わないと、しめつけで大ダメージ。
+  //   大技「地割れ」（2026-12-01 保護者の案。とぐろと bigMoves の順にかわるがわる）：頭を地面にたたきつけると、プレイヤーを中心に縦・横・斜め2本の4本の線が光り、
+  //     quakeWarn 秒後に地面がさけて大ダメージ（線のあいだへにげる）。たたきつけは quakeWaves 回（2回目は線を 22.5 度回す。HP 半分から回数が増え、予告が短くなる）。
+  //   光が弱点、闇は効かない。
+  ENEMIES.jormun_gj = {
+    name: "ヨルムンガンド", kind: "jormun_gj", boss: true, genju: true, hp: 30000, patk: 155, matk: 0, pdef: 15, mdef: 14,
+    res: { light: 1.3, dark: 0 }, speed: 42, speedHalf: 50, r: 16, color: "#1e4024", segs: 22, segGap: 9,
+    whipReach: 26, windup: 0.5, windupHalf: 0.4, cooldown: 1.4, cooldownHalf: 1.1, whipMult: 1.3,
+    jvenomFirst: 3, jvenomEvery: 8, jvenomEveryHalf: 6.5, venomWarn: 0.7, venomClouds: 4, venomCloudsHalf: 6, venomSpread: 0.4, venomR: 22, venomTime: 3.5, venomMult: 0.5,
+    jburrowFirst: 9, jburrowEvery: 13, jburrowEveryHalf: 10, burrows: 3, burrowsHalf: 4, burrowWarn: 1.2, burrowLock: 0.35, burrowR: 26, burrowMult: 1.6, burrowGap: 0.35,
+    jcoilFirst: 18, jcoilEvery: 26, jcoilEveryHalf: 21, coilR0: 120, coilRMin: 30, coilTime: 7, coilTimeHalf: 6, coilSpin: 0.6, coilHits: 3, coilWallMult: 0.4, coilCrushMult: 2.5, tired: 3,
+    bigMoves: ["quake", "coil"], quakeWaves: 2, quakeWavesHalf: 3, quakeW: 28, quakeWarn: 1.6, quakeWarnHalf: 1.35, quakeGap: 1.1, quakeErupt: 0.5, quakeMult: 2.0, quakeRest: 1.2
+  };
   ENEMIES.cerberus_gj = {
     name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 24000, patk: 140, matk: 0, pdef: 13, mdef: 12,
     res: { water: 1.3, fire: 0 }, speed: 34, speedHalf: 40, r: 18, color: "#3a3250",
@@ -1525,6 +1545,17 @@ var GameData = (function () {
       }
     },
     // リヴァイアサンの祠（3体目。2026-12-01）：魔王城12階の主をたおすと開く。広間は柱の少ない「幻獣の広間」（大渦から歩いてにげる）
+    // ヨルムンガンドの祠（5体目。2026-12-01）：魔王城20階の主をたおすと開く
+    gj_jormun: {
+      id: "gj_jormun", shrine: true, genju: "jormun_gj", castle: 20, tagline: "世界をとりまく大蛇がねむる祠。", intro: ["床に大きなうろこのあとがのこる、長い長い祠。", "ここには、世界をひとまわりするほど大きな蛇がいるという。"],
+      region: "noctgard", name: "ヨルムンガンドの祠", short: "ヨルムンガンド", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
+      foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
+      bosses: {
+        1: { enemy: "jormun_gj", title: "世界蛇をしずめし者", room: "shrine",
+             before: ["床がゆれて、石のすきまから黒い霧がもれてきた。", "広間のまわりを、何かがぐるりと動いている……！", "ヨルムンガンドが、黄色い目を光らせて頭をもたげた！"],
+             after: ["ヨルムンガンドは、ゆっくりと地の底へもどっていった。", "あとに、みどり色にかがやくうろこが1まい、のこっている……。"] }
+      }
+    },
     // フェニックスの祠（4体目。2026-12-01）：魔王城16階の主をたおすと開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）
     gj_phoenix: {
       id: "gj_phoenix", shrine: true, genju: "phoenix_gj", castle: 16, tagline: "炎の鳥がねむる祠。", intro: ["床の石があたたかい、赤い祠。", "ここには、何度でもよみがえる火の鳥がいるという。"],
