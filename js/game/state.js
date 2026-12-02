@@ -29,10 +29,11 @@ var GameState = (function () {
   function upgrade(g) {
     game = g;   // learnSkills の中で図鑑を見るため（魔物使いのスキル）
     g.party.forEach(function (h) {
-      // 職に合わない装備は倉庫へ（2026-10-26：剣闘士を重装備から軽装備にした）
+      // 職に合わない装備は倉庫へ（2026-10-26：剣闘士を重装備から軽装備にした。2026-12-02：騎士王を大剣・グラディエーターを斧にした）
+      var gearOff = false;
       if (h.equip) ["weapon", "armor"].forEach(function (slot) {
         var it = h.equip[slot], J = GameData.JOBS[h.job];
-        if (it && J && !(slot === "weapon" ? J.weapons.indexOf(it.base) >= 0 : it.base === J.armor)) { h.equip[slot] = null; g.storage.push(it); }
+        if (it && J && !(slot === "weapon" ? J.weapons.indexOf(it.base) >= 0 : it.base === J.armor)) { h.equip[slot] = null; g.storage.push(it); gearOff = true; }
       });
       if (!h.equip) h.equip = { weapon: null, armor: null };
       if (!h.setB) h.setB = [null, null, null];
@@ -50,6 +51,7 @@ var GameState = (function () {
         if (sk.passive) { var f = h.pset.indexOf(null); if (f >= 0 && h.pset.indexOf(id) < 0) h.pset[f] = id; return null; }
         return id;
       });
+      if (gearOff) fixSkills(h);   // 武器が変わって条件に合わなくなったスキルを外す
       learnSkills(h);
     });
     if (!g.items) g.items = {};
