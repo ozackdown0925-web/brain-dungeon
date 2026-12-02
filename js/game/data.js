@@ -1149,8 +1149,8 @@ var GameData = (function () {
     clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
     featherFirst: 2, featherEvery: 3.2, featherEveryHalf: 2.6, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
     gdiveFirst: 6, gdiveEvery: 8, gdiveEveryHalf: 6.5, diveWarn: 0.8, diveSpeed: 340, diveMult: 1.7, diveMax: 300,
-    // 追ってくる印の lock（2026-12-03）：走って印の外（半径＋6）へ出られる時間の 1.5 倍くらいにする（歩く速さ 52 ドット/秒）。0.35 秒だと走っても全部当たった
-    thunderFirst: 4, thunderEvery: 9, thunderEveryHalf: 7, bolts: 6, boltsHalf: 9, boltGap: 0.45, boltGapHalf: 0.38, boltR: 24, boltWarn: 1.35, boltLock: 0.85, boltMult: 1.3,
+    // 追ってくる印の lock（2026-12-03）：走って印の外（半径＋6）へ出られる時間の 1.05 倍（歩く速さ 52 ドット/秒）。0.35 秒だと走っても全部当たった。1.5 倍は楽すぎ、保護者「ギリギリ1発は当たるくらい」
+    thunderFirst: 4, thunderEvery: 9, thunderEveryHalf: 7, bolts: 6, boltsHalf: 9, boltGap: 0.45, boltGapHalf: 0.38, boltR: 24, boltWarn: 1.26, boltLock: 0.61, boltMult: 1.3,
     galeFirst: 14, galeEvery: 22, galeEveryHalf: 18, galeTime: 5, galeTimeHalf: 6.5, galePush: 62, galeRain: 0.28, galeRainHalf: 0.2, galeBand: 40, galeBandMult: 0.9, tired: 2.5
   };
   // リヴァイアサン（召喚士の幻獣・3体目。2026-12-01）：水竜を、深い青黒の体・金の目・赤いふちのひれ・金のとげにした海の竜。
@@ -1165,7 +1165,7 @@ var GameData = (function () {
     res: { grass: 1.3, water: 0 }, speed: 32, speedHalf: 38, r: 18, color: "#132842",
     reach: 24, windup: 0.5, windupHalf: 0.4, cooldown: 1.3, cooldownHalf: 1.0, biteMult: 1.25,
     jetFirst: 3, jetEvery: 9, jetEveryHalf: 7.5, jetWarn: 0.9, jetLen: 260, jetW: 16, jetMult: 1.5, jets: 5, jetsHalf: 7, jetSpread: 0.26, jetGap: 0.13, jetTime: 0.35,
-    geyserFirst: 7, geyserEvery: 10, geyserEveryHalf: 8, geysers: 5, geysersHalf: 7, geyserGap: 0.4, geyserWarn: 1.35, geyserLock: 0.85, geyserR: 22, geyserMult: 1.3,
+    geyserFirst: 7, geyserEvery: 10, geyserEveryHalf: 8, geysers: 5, geysersHalf: 7, geyserGap: 0.4, geyserWarn: 1.22, geyserLock: 0.57, geyserR: 22, geyserMult: 1.3,
     whirlFirst: 15, whirlEvery: 24, whirlEveryHalf: 19, whirlWarn: 1.2, whirlTime: 6, whirlTimeHalf: 7.5, whirlR: 150, whirlPull: 18, whirlPullIn: 36,
     whirlInner: 0.35, whirlMid: 0.7, whirlInnerMult: 1.4, whirlMidMult: 0.6, whirlGeyser: 1.1, tired: 3
   };
@@ -1183,7 +1183,7 @@ var GameData = (function () {
     res: { fire: 1.3, grass: 0 }, speed: 34, speedHalf: 40, r: 16, color: "#4f9a48", keepAway: 70,
     staffReach: 26, windup: 0.55, windupHalf: 0.45, cooldown: 1.4, cooldownHalf: 1.1, staffMult: 1.2,
     gseedFirst: 2, gseedEvery: 3.6, gseedEveryHalf: 2.8, seedWarn: 0.5, seeds: 3, seedsHalf: 5, seedSpread: 0.25, seedSpeed: 150, seedMult: 0.9,
-    gvineFirst: 6, gvineEvery: 10, gvineEveryHalf: 8, vines: 2, vinesHalf: 3, vineWarn: 1.4, vineLock: 0.85, vineR: 22, vineMult: 1.2, vineHold: 1.2, vineGap: 0.4,
+    gvineFirst: 6, gvineEvery: 10, gvineEveryHalf: 8, vines: 2, vinesHalf: 3, vineWarn: 1.47, vineLock: 0.57, vineR: 22, vineMult: 1.2, vineHold: 1.2, vineGap: 0.4,
     gpetalFirst: 4, gpetalEvery: 9, petalNear: 80, petalR: 70, petalWarn: 1.0, petalTime: 1.2, petalMult: 0.6, petalSleep: 0.5,
     gsinkFirst: 8, gsinkEvery: 12, gsinkEveryHalf: 9, sinkTime: 1.0,
     gwrathFirst: 16, gwrathEvery: 26, gwrathEveryHalf: 22, wrathCharge: 3.0, wrathPct: 0.45, wrathPctHalf: 0.55, wrathErupt: 0.8, tired: 2.5
@@ -1262,7 +1262,7 @@ var GameData = (function () {
     res: { light: 1.3, dark: 0 }, speed: 42, speedHalf: 50, r: 16, color: "#1e4024", segs: 22, segGap: 9,
     whipReach: 26, windup: 0.5, windupHalf: 0.4, cooldown: 1.4, cooldownHalf: 1.1, whipMult: 1.3,
     jvenomFirst: 3, jvenomEvery: 8, jvenomEveryHalf: 6.5, venomWarn: 0.7, venomClouds: 4, venomCloudsHalf: 6, venomSpread: 0.4, venomR: 22, venomTime: 3.5, venomMult: 0.5,
-    jburrowFirst: 9, jburrowEvery: 13, jburrowEveryHalf: 10, burrows: 3, burrowsHalf: 4, burrowWarn: 1.45, burrowLock: 0.9, burrowR: 26, burrowMult: 1.6, burrowGap: 0.35,
+    jburrowFirst: 9, jburrowEvery: 13, jburrowEveryHalf: 10, burrows: 3, burrowsHalf: 4, burrowWarn: 1.5, burrowLock: 0.65, burrowR: 26, burrowMult: 1.6, burrowGap: 0.35,
     jcoilFirst: 18, jcoilEvery: 26, jcoilEveryHalf: 21, coilR0: 120, coilRMin: 30, coilTime: 7, coilTimeHalf: 6, coilSpin: 0.6, coilHits: 3, coilWallMult: 0.4, coilCrushMult: 2.5, tired: 3,
     bigMoves: ["quake", "coil"], quakeWaves: 2, quakeWavesHalf: 3, quakeW: 28, quakeWarn: 1.6, quakeWarnHalf: 1.35, quakeGap: 1.1, quakeErupt: 0.5, quakeMult: 2.0, quakeRest: 1.2
   };
