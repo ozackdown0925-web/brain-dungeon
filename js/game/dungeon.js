@@ -365,6 +365,7 @@ var Dungeon = (function () {
     var ROOMS = roomsFor(dungeon), theme = GameData.dungeonOf(dungeon).theme;
     var mid = Math.floor(rnd() * ROOMS.length);
     if (mid === 0) mid = 1; // 入口の部屋（ひろば）とちがう型にする
+    if (info.room === "throne") return throneFloor(info, theme);
     var plan = [
       { x: 1, y: 1, kind: "start", tpl: ROOMS[0], doors: ["e"] },
       { x: 2, y: 1, kind: "room", tpl: ROOMS[mid], doors: ["w", "e"] },
@@ -388,6 +389,27 @@ var Dungeon = (function () {
     return {
       floor: floor, seed: seed, cells: cells, start: key(1, 1), exit: key(3, 1), boss: true, bossInfo: info,
       bossDown: false, bossMet: false, lock: null, hasKey: false, hasCKey: false
+    };
+  }
+
+  // 魔王の階（2026-12-02 保護者の希望）：下の大広間（敵なし・回復の泉）から、上（北）へ進む。大広間の北には豪華な扉（近づくと開く。鍵はいらない）。
+  //   扉の向こうが玉座の間で、魔王は奥の玉座の前にいる
+  function throneFloor(info, theme) {
+    var cells = {};
+    var hall = { x: 1, y: 2, kind: "start", doors: ["n"], name: ThroneHallRoom.name, visited: false, chests: [], key: null, traps: [], enemies: [] };
+    hall.room = buildRoom(ThroneHallRoom, hall.doors); hall.room.theme = theme; hall.center = centerSpot(hall.room);
+    hall.spring = { x: hall.center.x - 72, y: hall.center.y + 56 };
+    hall.carpet = true; hall.grandDoor = true;
+    var bc = { x: 1, y: 1, kind: "exit", doors: ["s"], name: ThroneBossRoom.name, visited: false, chests: [], key: null, traps: [], enemies: [] };
+    bc.room = buildRoom(ThroneBossRoom, bc.doors); bc.room.theme = info.theme || theme; bc.center = centerSpot(bc.room);
+    bc.enemies = [{ type: info.enemy, tx: 0, ty: 0, x: 20 * World.TILE + 8, y: 5 * World.TILE + 8, dead: false, boss: true }];
+    bc.bossCell = true; bc.carpet = true; bc.throne = { x: 20 * World.TILE + 8, y: 3 * World.TILE };
+    cells[key(1, 2)] = hall; cells[key(1, 1)] = bc;
+    doorTiles(hall.room.w, hall.room.h, "n").forEach(function (p) { hall.room.setTile(p.x, p.y, "L"); });
+    bc.locked = true;
+    return {
+      floor: 1, seed: 0, cells: cells, start: key(1, 2), exit: key(1, 1), boss: true, bossInfo: info,
+      bossDown: false, bossMet: false, lock: { cell: key(1, 1), parent: key(1, 2), dir: "n", open: false, grand: true }, hasKey: false, hasCKey: false
     };
   }
 
