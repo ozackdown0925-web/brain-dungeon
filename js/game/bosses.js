@@ -2539,7 +2539,7 @@ var Bosses = (function () {
       else { e.state = "gaRapid"; e.t = 0.35; e.shotsLeft = d.rapidN; Battle.pop(e.x, e.y - 40, "ラピッドショット", "#c8a0ff", 8); }
     } else if (J === "timesage") {
       if (which === 0) {   // ディレイ：主人公に時計の輪（少し追ってくる）。中にいると、おそくなる
-        hazards.push({ kind: "circle", look: "clock", from: e, x: p.x, y: p.y, r: d.delayR, t: 0, warn: d.delayWarn, lock: 0.4, track: p, erupt: 0.4, hit: false, seed: Math.random() * 100,
+        hazards.push({ kind: "circle", look: "clock", from: e, x: p.x, y: p.y, r: d.delayR, t: 0, warn: d.delayWarn, lock: d.delayLock, track: p, erupt: 0.4, hit: false, seed: Math.random() * 100,
                        opts: { mult: d.delayMult, magic: true, status: { type: "slow", chance: 1, dur: d.delaySlow } } });
         Battle.pop(e.x, e.y - 40, "ディレイ", "#c8a0ff", 8);
       } else {   // アクセル：自分が速くなり、闇の玉を扇に

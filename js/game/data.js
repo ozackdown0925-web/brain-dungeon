@@ -1149,7 +1149,8 @@ var GameData = (function () {
     clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
     featherFirst: 2, featherEvery: 3.2, featherEveryHalf: 2.6, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
     gdiveFirst: 6, gdiveEvery: 8, gdiveEveryHalf: 6.5, diveWarn: 0.8, diveSpeed: 340, diveMult: 1.7, diveMax: 300,
-    thunderFirst: 4, thunderEvery: 9, thunderEveryHalf: 7, bolts: 6, boltsHalf: 9, boltGap: 0.45, boltGapHalf: 0.38, boltR: 24, boltWarn: 1.0, boltLock: 0.35, boltMult: 1.3,
+    // 追ってくる印の lock（2026-12-03）：走って印の外（半径＋6）へ出られる時間の 1.5 倍くらいにする（歩く速さ 52 ドット/秒）。0.35 秒だと走っても全部当たった
+    thunderFirst: 4, thunderEvery: 9, thunderEveryHalf: 7, bolts: 6, boltsHalf: 9, boltGap: 0.45, boltGapHalf: 0.38, boltR: 24, boltWarn: 1.35, boltLock: 0.85, boltMult: 1.3,
     galeFirst: 14, galeEvery: 22, galeEveryHalf: 18, galeTime: 5, galeTimeHalf: 6.5, galePush: 62, galeRain: 0.28, galeRainHalf: 0.2, galeBand: 40, galeBandMult: 0.9, tired: 2.5
   };
   // リヴァイアサン（召喚士の幻獣・3体目。2026-12-01）：水竜を、深い青黒の体・金の目・赤いふちのひれ・金のとげにした海の竜。
@@ -1164,7 +1165,7 @@ var GameData = (function () {
     res: { grass: 1.3, water: 0 }, speed: 32, speedHalf: 38, r: 18, color: "#132842",
     reach: 24, windup: 0.5, windupHalf: 0.4, cooldown: 1.3, cooldownHalf: 1.0, biteMult: 1.25,
     jetFirst: 3, jetEvery: 9, jetEveryHalf: 7.5, jetWarn: 0.9, jetLen: 260, jetW: 16, jetMult: 1.5, jets: 5, jetsHalf: 7, jetSpread: 0.26, jetGap: 0.13, jetTime: 0.35,
-    geyserFirst: 7, geyserEvery: 10, geyserEveryHalf: 8, geysers: 5, geysersHalf: 7, geyserGap: 0.4, geyserWarn: 1.0, geyserLock: 0.35, geyserR: 22, geyserMult: 1.3,
+    geyserFirst: 7, geyserEvery: 10, geyserEveryHalf: 8, geysers: 5, geysersHalf: 7, geyserGap: 0.4, geyserWarn: 1.35, geyserLock: 0.85, geyserR: 22, geyserMult: 1.3,
     whirlFirst: 15, whirlEvery: 24, whirlEveryHalf: 19, whirlWarn: 1.2, whirlTime: 6, whirlTimeHalf: 7.5, whirlR: 150, whirlPull: 18, whirlPullIn: 36,
     whirlInner: 0.35, whirlMid: 0.7, whirlInnerMult: 1.4, whirlMidMult: 0.6, whirlGeyser: 1.1, tired: 3
   };
@@ -1182,7 +1183,7 @@ var GameData = (function () {
     res: { fire: 1.3, grass: 0 }, speed: 34, speedHalf: 40, r: 16, color: "#4f9a48", keepAway: 70,
     staffReach: 26, windup: 0.55, windupHalf: 0.45, cooldown: 1.4, cooldownHalf: 1.1, staffMult: 1.2,
     gseedFirst: 2, gseedEvery: 3.6, gseedEveryHalf: 2.8, seedWarn: 0.5, seeds: 3, seedsHalf: 5, seedSpread: 0.25, seedSpeed: 150, seedMult: 0.9,
-    gvineFirst: 6, gvineEvery: 10, gvineEveryHalf: 8, vines: 2, vinesHalf: 3, vineWarn: 1.2, vineLock: 0.3, vineR: 22, vineMult: 1.2, vineHold: 1.2, vineGap: 0.4,
+    gvineFirst: 6, gvineEvery: 10, gvineEveryHalf: 8, vines: 2, vinesHalf: 3, vineWarn: 1.4, vineLock: 0.85, vineR: 22, vineMult: 1.2, vineHold: 1.2, vineGap: 0.4,
     gpetalFirst: 4, gpetalEvery: 9, petalNear: 80, petalR: 70, petalWarn: 1.0, petalTime: 1.2, petalMult: 0.6, petalSleep: 0.5,
     gsinkFirst: 8, gsinkEvery: 12, gsinkEveryHalf: 9, sinkTime: 1.0,
     gwrathFirst: 16, gwrathEvery: 26, gwrathEveryHalf: 22, wrathCharge: 3.0, wrathPct: 0.45, wrathPctHalf: 0.55, wrathErupt: 0.8, tired: 2.5
@@ -1220,11 +1221,11 @@ var GameData = (function () {
   ENEMIES.mirror_knightking = mirrorDef("knightking", "騎士王の影", "greatsword", { crossLen: 54, crossW: 18, crossWarn: 0.65, crossMult: 1.0,
     guardTime: 1.3, counterR: 52, counterMult: 1.4, bladeCharge: 1.0, bladeWarn: 1.4, bladeW: 92, bladeLen: 640 });
   ENEMIES.mirror_dragoon = mirrorDef("dragoon", "竜騎士の影", "spear", { reach: 26, lanceUp: 0.45, lanceWarn: 0.75, lanceR: 22, lanceMult: 1.1,
-    rushWarn: 0.7, rushW: 24, rushDist: 190, rushMult: 1.1, diveUp: 0.6, diveWarn: 3.0, diveLock: 1.0, diveR: 40 });
+    rushWarn: 0.7, rushW: 24, rushDist: 190, rushMult: 1.1, diveUp: 0.6, diveWarn: 3.0, diveLock: 1.3, diveR: 40 });
   ENEMIES.mirror_grandarcher = mirrorDef("grandarcher", "グランドアーチャーの影", "bow", { keepAway: 110, stormWarn: 0.45, stormSpeed: 210, stormMult: 1.0,
     whirlR: 26, whirlWarn: 0.9, whirlMult: 0.8, rapidN: 6, rapidGap: 0.13, rapidMult: 0.5, rapidSpeed: 190,
     astralCharge: 1.0, astralWarn: 1.6, astralGap: 66, astralW: 26, ultMult: 1.8 });
-  ENEMIES.mirror_timesage = mirrorDef("timesage", "時の賢者の影", "staff", { keepAway: 100, delayR: 44, delayWarn: 1.0, delayMult: 0.4, delaySlow: 4,
+  ENEMIES.mirror_timesage = mirrorDef("timesage", "時の賢者の影", "staff", { keepAway: 100, delayR: 44, delayWarn: 1.6, delayLock: 1.1, delayMult: 0.4, delaySlow: 4,
     accelTime: 8, accelSpeed: 1.4, orbs: 3, orbSpread: 0.3, orbSpeed: 130, orbMult: 0.8,
     chronoCharge: 1.5, chronoSlow: 2.5, meteors: 16, meteorR: 26, meteorWarn: 2.2, meteorMult: 1.6 });
   ENEMIES.darklord_boss.mirrorJobs = ["knightking", "dragoon", "grandarcher", "timesage"];
@@ -1243,7 +1244,7 @@ var GameData = (function () {
     clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
     featherFirst: 2, featherEvery: 3.4, featherEveryHalf: 2.8, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
     pdashFirst: 5, pdashEvery: 8, pdashEveryHalf: 6.5, pdashWarn: 0.8, pdashSpeed: 340, pdashMult: 1.6, pdashMax: 320, trailTime: 3, trailR: 14, trailMult: 0.5, trailGap: 18,
-    frainFirst: 12, frainEvery: 20, frainEveryHalf: 16, frainTime: 5, frainTimeHalf: 6.5, frainGap: 0.3, frainGapHalf: 0.22, frainR: 20, frainWarn: 0.9, frainMult: 1.3, tired: 2.5, poolTime: 2, poolMult: 0.35,
+    frainFirst: 12, frainEvery: 20, frainEveryHalf: 16, frainTime: 5, frainTimeHalf: 6.5, frainGap: 0.3, frainGapHalf: 0.22, frainR: 20, frainWarn: 1.1, frainMult: 1.3, tired: 2.5, poolTime: 2, poolMult: 0.35,
     eggHp: 0.12, eggTime: 10, rebornHp: 0.5, eggEmber: 0.8, eggEmberR: 18, eggEmberMult: 0.9, rebornSpeed: 1.15
   };
   // ヨルムンガンド（召喚士の幻獣・5体目。2026-12-01）：世界をとりまく大蛇。とがった頭（黒みどり・黄色い目・白いきば・むらさきのとげのひれ）と、長い節の体（頭のあとをくねくねついてくる。segs 個）。
@@ -1261,7 +1262,7 @@ var GameData = (function () {
     res: { light: 1.3, dark: 0 }, speed: 42, speedHalf: 50, r: 16, color: "#1e4024", segs: 22, segGap: 9,
     whipReach: 26, windup: 0.5, windupHalf: 0.4, cooldown: 1.4, cooldownHalf: 1.1, whipMult: 1.3,
     jvenomFirst: 3, jvenomEvery: 8, jvenomEveryHalf: 6.5, venomWarn: 0.7, venomClouds: 4, venomCloudsHalf: 6, venomSpread: 0.4, venomR: 22, venomTime: 3.5, venomMult: 0.5,
-    jburrowFirst: 9, jburrowEvery: 13, jburrowEveryHalf: 10, burrows: 3, burrowsHalf: 4, burrowWarn: 1.2, burrowLock: 0.35, burrowR: 26, burrowMult: 1.6, burrowGap: 0.35,
+    jburrowFirst: 9, jburrowEvery: 13, jburrowEveryHalf: 10, burrows: 3, burrowsHalf: 4, burrowWarn: 1.45, burrowLock: 0.9, burrowR: 26, burrowMult: 1.6, burrowGap: 0.35,
     jcoilFirst: 18, jcoilEvery: 26, jcoilEveryHalf: 21, coilR0: 120, coilRMin: 30, coilTime: 7, coilTimeHalf: 6, coilSpin: 0.6, coilHits: 3, coilWallMult: 0.4, coilCrushMult: 2.5, tired: 3,
     bigMoves: ["quake", "coil"], quakeWaves: 2, quakeWavesHalf: 3, quakeW: 28, quakeWarn: 1.6, quakeWarnHalf: 1.35, quakeGap: 1.1, quakeErupt: 0.5, quakeMult: 2.0, quakeRest: 1.2
   };
@@ -1270,7 +1271,7 @@ var GameData = (function () {
     res: { water: 1.3, fire: 0 }, speed: 34, speedHalf: 40, r: 18, color: "#3a3250",
     reach: 22, windup: 0.45, cooldown: 1.4, cooldownHalf: 1.1, biteMult: 0.55, bites: 3, biteGap: 0.18,
     chargeWarn: 0.85, chargeSpeed: 300, chargeMult: 1.8, chargeEvery: 9,
-    tbreathFirst: 4, tbreathEvery: 9, tbreathEveryHalf: 7.5, tbreathWarn: 1.0, tbreathNext: 0.75, tbreathNextHalf: 0.6, tbreathLock: 0.3, tbreathVolleys: 3, tbreathGap: 0.5, tbreathMult: 1.3, fireSpeed: 140, fireSpeedHalf: 160, fireR: 10,
+    tbreathFirst: 4, tbreathEvery: 9, tbreathEveryHalf: 7.5, tbreathWarn: 1.0, tbreathNext: 0.95, tbreathNextHalf: 0.8, tbreathLock: 0.55, tbreathVolleys: 3, tbreathGap: 0.5, tbreathMult: 1.3, fireSpeed: 140, fireSpeedHalf: 160, fireR: 10,
     hellFirst: 12, hellEvery: 20, hellEveryHalf: 16, hellHowl: 0.9, hellWarn: 1.3, hellStep: 1.2, hellR: 24, hellMult: 2.0, hellSets: 2, hellSetsHalf: 3, tired: 3
   };
 

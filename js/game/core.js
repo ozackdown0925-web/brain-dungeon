@@ -632,7 +632,7 @@
       if (!asleep && !para && A.busy <= 0 && A.turn <= 0) {
         A.move = Math.min(1, (A.move || 0) + dt / ACCEL_TIME); // 少しずつ速くなる
         // 部屋の敵を全滅させたら、武器をしまって走る（探索しやすいように。2026-10-17）
-        var sp = SPEED * (A.running ? CLEAR_SPEED : 1) * (c.stats.speedMul || 1) * (1 + Party.eff(c, "speed")) * (c.status.slow ? 0.6 : 1);   // slow：鏡の王（時の賢者の影）のディレイ・クロノフォール（2026-12-02）。speedMul：パッシブ「疾走」。speed：アクセル
+        var sp = SPEED * (A.running ? CLEAR_SPEED : 1) * (c.stats.speedMul || 1) * (1 + Party.eff(c, "speed")) * (c.status.slow ? 0.75 : 1);   // slow：鏡の王（時の賢者の影）のディレイ・クロノフォール（2026-12-02）。speedMul：パッシブ「疾走」。speed：アクセル
         Enemies.moveBlocked(room, A, a.x * sp * A.move * dt, a.y * sp * A.move * dt); // 敵はすり抜けない
         A.walk += dt * 8 * A.move * (A.running ? 1.8 : 1);
       }
