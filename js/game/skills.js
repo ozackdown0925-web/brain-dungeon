@@ -45,13 +45,13 @@ var Combat = (function () {
       var rv0 = Battle.resOf(e, elem), up = 1;
       if (c.stats.weak && rv0 > 1) up *= (rv0 + c.stats.weak) / rv0;
       if (c.stats.elemDmg && ELEM_COLOR[elem]) up *= 1 + c.stats.elemDmg;
-      if (c.stats.bossDmg && e.def.boss) up *= 1 + c.stats.bossDmg;
+      if (c.stats.bossDmg && (e.def.boss || e.def.bossPart)) up *= 1 + c.stats.bossDmg;
       if (spec.farMul) up *= spec.farMul;   // 風読み：遠くの敵ほど強い（飛ぶ攻撃）
       if (up !== 1) res.amount = Math.max(1, Math.round(res.amount * up));
       // 闘技場の相手：1回で HP の 45% までしかへらない（2026-11-01 保護者：ヘッドショットの会心などで一撃で倒せてしまった。どんな技でも3回は当てる）
       if (e.rival && res.amount > Math.ceil(e.maxHp * RIVAL_CAP)) res.amount = Math.ceil(e.maxHp * RIVAL_CAP);
-      if (e.def.boss && !e.rival) {
-        var soft = e.maxHp * BOSS_SOFT;
+      if ((e.def.boss || e.def.bossPart) && !e.rival) {   // bossPart：魔獣の水晶・手（2026-12-03。強い一撃でいっきにこわれないよう、魔獣の HP で考える）
+        var soft = (e.def.bossPart && e.owner ? e.owner.maxHp : e.maxHp) * BOSS_SOFT;
         if (res.amount > soft) res.amount = Math.round(soft + (res.amount - soft) * BOSS_SOFT_RATE);
       }
       // ドワーフキングの盾がまえ（2026-11-07）：前からの攻撃は減る。横・後ろからはふつう

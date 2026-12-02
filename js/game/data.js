@@ -1249,8 +1249,8 @@ var GameData = (function () {
   //   2段階目：手（beast_hand。HP handHp）をこわす。手は裂け目のふちをつかんでこじ開けているので、攻撃はしない（2026-12-03 保護者）。
   //     魔獣は闇にそまった幻獣の大技を順に（ultEvery 秒ごと）：リヴァイアサンの大渦 → ケルベロスの地獄の炎 → ガルーダの黒い雷。あいだに闇の息。
   //   3段階目：顔が descend ドット下りてきて、顔に攻撃がとどく。大技は 闇の光線（顔からキングスブレードのような帯を beams 回）→ 闇の半分（画面の左か右の半分 → 反対がわ）→ 闇の大地の怒り（よけられない。最大 HP の wrathPct）。あいだに闇の息。
-  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, sky: true, maou: 3, hp: 9000, patk: 170, matk: 170, pdef: 15, mdef: 15,
-    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 3000, crystalHp: 2500, descend: 14, wakeDy: 90,
+  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, sky: true, maou: 3, hp: 16000, patk: 170, matk: 170, pdef: 15, mdef: 15,
+    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 6000, crystalHp: 5000, descend: 14, wakeDy: 90,
     yEnter: -60, y1: 40, y2: 62, y3: 86, railY: 100, railDx: 92, descendSpeed: 40, swayX: 70, swayTime: 9, blockRX: 40, blockRY: 34,   // 夜空の中の高さ（1→2→3段階）・左右のゆれ・顔のまわりの入れないところ（2026-12-03）
     crystalDx: 150, crystalY: 165, crystalOrbFirst: 2.5, crystalOrbEvery: 4, crystalBeamFirst: 4, crystalBeamEvery: 6.5, crystalBeamWarn: 1.0, crystalBeamLen: 420, crystalBeamW: 26, crystalBeamMult: 1.1,
     orbFirst: 3, orbEvery1: 4.5, orbEvery: 3.2,
@@ -1263,8 +1263,8 @@ var GameData = (function () {
     beams: 3, beamLen: 520, beamW: 44, beamWarn: 1.0, beamGap: 1.3, beamMult: 1.8,
     halfWarn: 1.6, halfWarn2: 1.4, halfMult: 2.0,
     wrathCharge: 3.0, wrathErupt: 0.8, wrathPct: 0.4 };
-  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", hp: 3000, patk: 170, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
-  ENEMIES.beast_crystal = { name: "闇の水晶", kind: "beast_crystal", hp: 2500, patk: 170, matk: 170, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#6a2aa8" };
+  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", bossPart: true, hp: 6000, patk: 170, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
+  ENEMIES.beast_crystal = { name: "闇の水晶", kind: "beast_crystal", bossPart: true, hp: 5000, patk: 170, matk: 170, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#6a2aa8" };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
