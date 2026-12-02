@@ -1187,6 +1187,21 @@ var GameData = (function () {
     gsinkFirst: 8, gsinkEvery: 12, gsinkEveryHalf: 9, sinkTime: 1.0,
     gwrathFirst: 16, gwrathEvery: 26, gwrathEveryHalf: 22, wrathCharge: 3.0, wrathPct: 0.45, wrathPctHalf: 0.55, wrathErupt: 0.8, tired: 2.5
   };
+  // 魔王・第1形態「闇の王」（魔王城25階・玉座の間。2026-12-02。数字は仮）：フードとマントで全身がかくれた、大剣を持つ王。主人公の1.5倍くらい。
+  //   3回切り（近いとき）：剣をふり上げてから comboHits 回、comboGap 秒ごとに切る。
+  //   闇の玉（orbEvery 秒ごと・はなれているとき）：手をかざしてから、こちらへ闇の玉を扇に（HP 半分から5つ）。
+  //   消えてうしろに出る（blinkEvery 秒ごと）：すっと消え、主人公のうしろに赤い印 → blinkWarn 秒後に出てきて、すぐ3回切り。
+  //   大技「闇の大剣」（bladeEvery 秒ごと）：大剣をかかげる。主人公のいる所を中心に、床に十字の赤い剣の形 → 十字に斬撃（HP 半分からは、つづけて×の形も）。
+  //     線の上にいなければ当たらない。そのあと tired 秒つかれる（すきあり）。
+  //   第2形態（鏡の王）・第3形態（魔獣）はあとで作る。今は、この姿をたおすと戦いが終わる。
+  ENEMIES.darklord_boss = {
+    name: "闇の王", kind: "darklord_boss", boss: true, maou: 1, hp: 12000, patk: 165, matk: 160, pdef: 15, mdef: 15,
+    res: {}, speed: 42, speedHalf: 50, r: 11, color: "#3e2458",
+    reach: 22, windup: 0.5, windupHalf: 0.4, comboHits: 3, comboGap: 0.28, comboMult: 0.75, cooldown: 1.3, cooldownHalf: 1.0,
+    orbFirst: 3, orbEvery: 4.5, orbEveryHalf: 3.6, orbWarn: 0.5, orbs: 3, orbsHalf: 5, orbSpread: 0.32, orbSpeed: 130, orbMult: 0.9,
+    blinkFirst: 8, blinkEvery: 11, blinkEveryHalf: 8, blinkOut: 0.4, blinkWarn: 0.7, blinkDist: 30,
+    bladeFirst: 14, bladeEvery: 22, bladeEveryHalf: 18, bladeWarn: 1.5, bladeWarnHalf: 1.3, bladeGap: 0.9, bladeLen: 420, bladeW: 26, bladeErupt: 0.45, bladeMult: 2.0, tired: 2.2
+  };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
@@ -1574,6 +1589,19 @@ var GameData = (function () {
         1: { enemy: "jormun_gj", title: "世界蛇をしずめし者", room: "shrine",
              before: ["床がゆれて、石のすきまから黒い霧がもれてきた。", "広間のまわりを、何かがぐるりと動いている……！", "ヨルムンガンドが、黄色い目を光らせて頭をもたげた！"],
              after: ["ヨルムンガンドは、ゆっくりと地の底へもどっていった。", "あとに、みどり色にかがやくうろこが1まい、のこっている……。"] }
+      }
+    },
+    // 玉座の間（試し。2026-12-02）：魔王と戦ってみるための仮のダンジョン。本当は魔王城25階（玉座の間）。
+    //   魔王城ができるまでは、幻獣の祠と同じく、デバッグ用のセーブと全開放の試しのときだけ地図に出す（worldmap.js）。魔王城ができたら消して、25階へ移す。
+    //   今は第1形態（闇の王）だけ。前後の文は Claude が書いた仮の文（保護者があとで直す）
+    maou_trial: {
+      id: "maou_trial", shrine: true, castle: 25, tagline: "魔王が待つ玉座の間（試し）。", intro: ["黒い石の長い廊下。奥に、大きな扉がある。", "扉の向こうに、魔王が待っているという。"],
+      region: "noctgard", name: "玉座の間（試し）", short: "玉座の間", floors: 1, needs: null, depthBase: 125, theme: "temple", tier: 4,
+      foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
+      bosses: {
+        1: { enemy: "darklord_boss", title: "魔王に挑みし者", room: "throne",
+             before: ["玉座の間は、しんと静まりかえっている。", "玉座から、マントの影がゆっくりと立ち上がった。", "「よくぞ来た。だが、ここが旅の終わりだ」", "闇の王が、大剣をぬいた！"],
+             after: ["闇の王がひざをついた。", "「……まだだ。まだ終わらぬ……」", "（第2形態・第3形態は、これから作ります）"] }
       }
     },
     // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」
