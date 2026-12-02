@@ -680,7 +680,7 @@
     Party.tick(dt);
     Combat.update(dt);
     Enemies.update(dt, room, A, hurtActive, Combat.hooks.onKill);
-    Enemies.list.forEach(function (e) { room.keepInside(e); });
+    Enemies.list.forEach(function (e) { if (!e.def.sky) room.keepInside(e); });   // sky：夜空の魔獣は部屋の上の外にも出る
     if (!dg.training) updateNest(dt);
     Battle.update(dt);
     if (run.over) return; // 倒れて冒険が終わったとき
@@ -1054,7 +1054,7 @@
     if (room.pxH <= view.h) cam.y = -Math.round((view.h - room.pxH) / 2);
     else {
       // 大怪鳥が崖の外の空にいるあいだは、画面を少し上へずらして、空のボスも見えるようにする（2026-11-09）
-      var ccur = dg && dg.cells[curKey], top0 = ccur && ccur.carpet ? -44 : 0;   // 魔王の階：上の扉と玉座が画面の上の表示にかくれないよう、部屋の上の外まで見せる（2026-12-02）
+      var ccur = dg && dg.cells[curKey], top0 = ccur && ccur.carpet ? -44 : ccur && ccur.balcony ? -50 : 0;   // バルコニー：戦いのあいだは、夜空の魔獣の下 2/3 くらいが見える高さまで（2026-12-03 保護者）   // 魔王の階：上の扉と玉座が画面の上の表示にかくれないよう、部屋の上の外まで見せる（2026-12-02）
       var cy0 = clamp(A.y - view.h / 2, top0, room.pxH - view.h);
       var up = boss && !boss.dead && (boss.overSky || (ccur && (ccur.throne || ccur.balcony)));   // 玉座の間でも、魔王が見えるようにずらす（2026-12-02）
       skyLift += ((up ? 1 : 0) - skyLift) * 0.06;
@@ -1065,9 +1065,10 @@
     // 魔獣の登場（2026-12-03）：裂け目が見えるように、画面を魔獣の方へ
     camFocusK += ((boss && boss.camFocus ? 1 : 0) - camFocusK) * 0.06;
     if (camFocusK < 0.01) camFocusK = 0;
+    var ccur0 = dg && dg.cells[curKey];
     if (camFocusK > 0 && boss) {
       var fcx = room.pxW <= view.w ? cam.x : clamp(boss.x - view.w / 2, 0, room.pxW - view.w);
-      var fcy = room.pxH <= view.h ? cam.y : clamp(boss.y - view.h / 2 + 20, -44, room.pxH - view.h);
+      var fcy = clamp(boss.y - view.h / 2 + 20, ccur0 && ccur0.balcony ? -150 : -44, Math.max(-44, room.pxH - view.h));   // 魔獣の登場：バルコニーでは夜空の上まで
       cam.x = Math.round(cam.x + (fcx - cam.x) * camFocusK); cam.y = Math.round(cam.y + (fcy - cam.y) * camFocusK);
     }
     var q = Bosses.shakeOffset();   // ゴーレムの大きな攻撃で、画面がゆれる
@@ -1265,11 +1266,11 @@
   var glow = 0;
   // 魔王城のバルコニー（2026-12-03 保護者の案）：上の 1/3 は夜空（星と月）。夜空との境に石の手すり
   function drawBalcony(c, ctx, T, glow) {
-    var sx = Math.round(-cam.x), top = Math.round(-cam.y), W = room.pxW, skyH = 7 * T;
+    var sx = Math.round(-cam.x), top = Math.round(-cam.y), W = room.pxW, skyH = 5 * T;
     var y0 = Math.min(0, top), y1 = top + skyH;
     var g = ctx.createLinearGradient(0, y0, 0, y1);
     g.addColorStop(0, "#04030c"); g.addColorStop(0.7, "#120a2a"); g.addColorStop(1, "#2a1440");
-    ctx.fillStyle = g; ctx.fillRect(Math.min(0, sx), y0, Math.max(view.w, W + sx), y1 - y0);
+    ctx.fillStyle = g; ctx.fillRect(0, y0, view.w, y1 - y0);
     for (var i = 0; i < 70; i++) {   // 星（ちかちか）
       var px = sx + ((i * 97.3) % W), py = y0 + ((i * 53.7) % (y1 - y0 - 10)), tw = 0.4 + 0.6 * Math.abs(Math.sin(glow * (0.8 + (i % 5) * 0.3) + i));
       Render.rect(Math.round(px), Math.round(py), i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1, "rgba(230,225,255," + tw.toFixed(2) + ")");

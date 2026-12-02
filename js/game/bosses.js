@@ -2750,6 +2750,7 @@ var Bosses = (function () {
   function beastReady() { return BEAST.rift.complete && BEAST.rift.naturalWidth > 0; }
   // 手のやすむ場所（裂け目のふち）：魔獣のまんなかからのずれ
   function handRest(owner, side) {
+    if (owner.stage >= 2 && owner.def.railY) return { x: owner.x + (side === "l" ? -1 : 1) * owner.def.railDx, y: owner.def.railY };   // 2段階目：手が手すりをつかむ（攻撃がとどく）
     var a = BEAST.handAt[side], im = side === "l" ? BEAST.handL : BEAST.handR, w = im.naturalWidth || 42, h = im.naturalHeight || 50;
     return { x: owner.x - 96 + a.x + w / 2, y: owner.y - 96 + a.y + h / 2 };
   }
@@ -2890,7 +2891,9 @@ var Bosses = (function () {
   function startBeast(e, room) {
     var d = e.def, sc = e.mScale || 1;
     e.state = "idle"; e.t = 0; e.untouchable = true; e.camFocus = false; e.emerged = false; e.hp = e.maxHp; e.stage = 1; e.ultI = 0;
-    e.ai.bbreath = d.breathFirst; e.ai.bstar = d.ultFirst; e.ai.borb = 99;
+    e.ai.bbreath = d.breathFirst; e.ai.bstar = d.ultFirst; e.ai.borb = d.orbFirst;
+    if (e.baseX === undefined) e.baseX = e.x;
+    e.ty = d.y1; e.swayT = 0;
     e.hands = ["l", "r"].map(function (side) {
       var r = handRest(e, side), h = Enemies.spawn("beast_hand", r.x, r.y, 1);
       h.hp = h.maxHp = Math.round(d.handHp * sc); h.patk = e.patk; h.summoned = true; h.owner = e; h.side = side; h.state = "rest"; h.alt = 0; h.face = { x: 0, y: 1 };
@@ -2898,7 +2901,7 @@ var Bosses = (function () {
       return h;
     });
     e.crystals = [-1, 1].map(function (sx, i) {
-      var c = Enemies.spawn("beast_crystal", e.x + sx * d.crystalDx, e.y + d.crystalDy, 1);
+      var c = Enemies.spawn("beast_crystal", e.baseX + sx * d.crystalDx, d.crystalY, 1);
       c.hp = c.maxHp = Math.round(d.crystalHp * sc); c.patk = e.patk; c.matk = e.matk; c.summoned = true; c.owner = e; c.side = sx; c.state = "rest"; c.face = { x: 0, y: 1 };
       c.ai = c.ai || {}; c.cOrb = d.crystalOrbFirst + i * 1.2; c.cBeam = d.crystalBeamFirst + i * 2.5;
       return c;
@@ -2918,22 +2921,25 @@ var Bosses = (function () {
     e.face = { x: 0, y: 1 };
     if (!e.bInit) {   // バルコニー：はじめは見えない。主人公が奥へ進むと、少し待ってメッセージ、次元が裂けて出てくる
       e.bInit = true; e.state = "dormant"; e.untouchable = true; e.noBar = true; e.mScale = e.maxHp / d.hp;
+      e.wakeY = e.y + d.wakeDy; e.baseX = e.x; e.y = d.y1;   // 夜空の高いところ（攻撃はとどかない。2026-12-03 保護者）
     }
     if (e.state === "dormant") {
-      if (!p.down && p.y < e.y + d.wakeDy) {
+      if (!p.down && p.y < e.wakeY) {
         e.morph = { kind: 2, t: 0.8, dur: 9.4, moved: true }; e.state = "morph"; e.camFocus = true; e.hp = 1;
+        e.y = d.yEnter;   // 登場は夜空の高いところ（画面が上へスクロールして夜空を映す）。戦いが始まると y1 まで下りてくる（2026-12-03 保護者）
       }
       return;
     }
-    if (e.stage === 1 && (e.crystals || []).every(function (c) { return c.dead; })) {   // 水晶を2つこわした：2段階目
-      e.stage = 2; e.state = "roar"; e.t = 1.2; shake(3, 0.8); Sound.play("boss");
+    beastMove(e, dt, room, p);
+    if (e.stage === 1 && (e.crystals || []).every(function (c) { return c.dead; })) {   // 水晶を2つこわした：2段階目。少し下りてくる
+      e.stage = 2; e.state = "roar"; e.t = 1.2; shake(3, 0.8); Sound.play("boss"); e.ty = d.y2;
       (e.hands || []).forEach(function (h) { h.untouchable = false; });
       e.ai.bstar = 3; e.ai.bbreath = 6;
       Battle.pop(e.x, e.y + 70, "魔獣がおこった！ 手をこわせ！", "#ffd24a", 10);
       return;
     }
     if (e.stage === 2 && (e.hands || []).every(function (h) { return h.dead; }) && e.state !== "ultWait") {   // 手を2本こわした：顔が少し下りてくる
-      e.stage = 3; e.state = "emerge"; e.t = 1.4; shake(3, 1.0); Sound.play("boss"); removeHazards(e); e.ultI = 0;
+      e.stage = 3; e.state = "emerge"; e.t = 1.4; shake(3, 1.0); Sound.play("boss"); removeHazards(e); e.ultI = 0; e.ty = d.y3;
       Battle.pop(e.x, e.y + 70, "魔獣の顔が下りてきた！ 顔をねらえ！", "#ffd24a", 10);
       return;
     }
@@ -2941,6 +2947,13 @@ var Bosses = (function () {
       e.t -= dt; e.emergeK = Math.min(1, 1 - e.t / 1.4);
       if (e.t <= 0) { e.emerged = true; e.untouchable = false; e.emergeK = 1; e.state = "idle"; e.ai.bstar = 3; e.ai.bbreath = 5; }
       return;
+    }
+    if (!p.down && e.state !== "roar") {   // 大技のあいだも、闇の玉と闇の息は止まらない（2026-12-03 保護者「よけられるのがほとんど」）
+      if (e.ai.borb <= 0) {
+        e.ai.borb = e.stage === 1 ? d.orbEvery1 : d.orbEvery;
+        beastOrb(e, e, api, Math.atan2(p.y - e.y, p.x - e.x), d.orbN, d.orbSpread);
+      }
+      if (e.ai.bbreath <= 0 && e.state !== "idle") { beastBreath(e, p); e.ai.bbreath = (e.stage === 1 ? d.breathEvery1 : d.breathEvery); }
     }
     if (e.state === "bolts") { beastBolts(e, dt, p); return; }
     if (e.state === "half2") {   // 闇の半分：反対がわの半分
@@ -2961,15 +2974,19 @@ var Bosses = (function () {
       return;
     }
     if (e.state === "roar" || e.state === "breathWarn" || e.state === "ultWait" || e.state === "tired") { e.t -= dt; if (e.t <= 0) e.state = "idle"; return; }
-    if (e.stage === 1 || p.down) return;   // 1段階目は水晶が戦う
+    if (p.down) return;
+    if (e.stage === 1) {   // 1段階目は水晶が戦う。魔獣は夜空から息と玉だけ
+      if (e.ai.bbreath <= 0) { beastBreath(e, p); e.ai.bbreath = d.breathEvery1; e.state = "breathWarn"; e.t = d.breathWarn + 0.4; }
+      return;
+    }
     if (e.ai.bstar <= 0) {   // 大技（順番に）
       var list = e.stage === 2 ? ["vortex", "hell", "bolt"] : ["beam", "half", "wrath"], u = list[e.ultI % list.length];
       e.ultI++; e.ai.bstar = d.ultEvery; e.ai.bbreath = Math.max(e.ai.bbreath, 2.5);
       Sound.play("skill");
       if (u === "vortex") {   // 闇の大渦（リヴァイアサン）：まんなかへ引きよせる。外へ歩いてにげる
         var vt = d.whirlTime;
-        hazards.push({ kind: "vortex", dark: true, from: e, x: room.pxW / 2, y: room.pxH / 2 + 24, r: d.whirlR, t: 0, warn: d.whirlWarn, life: vt, tick: 0, seed: Math.random() * 100 });
-        e.state = "ultWait"; e.t = d.whirlWarn + vt;
+        hazards.push({ kind: "vortex", dark: true, from: e, x: room.pxW / 2, y: room.pxH / 2 + 40, r: d.whirlR, t: 0, warn: d.whirlWarn, life: vt, tick: 0, seed: Math.random() * 100 });
+        e.state = "bolts"; e.t = d.whirlWarn + 0.6; e.boltsLeft = d.vortexBolts; e.boltGap = d.vortexBoltGap;   // 大渦のあいだ、ときどき闇の雷（リヴァイアサンの水柱のかわり）
         Battle.pop(e.x, e.y + 70, "闇の大渦！ 外へ歩いてにげろ！", "#ef5b5b", 10);
       } else if (u === "hell") {   // 闇の地獄の炎（ケルベロス）：床の組ごとに順に火柱。光っていない床へ
         var step = d.hellR * 2, shift = Math.floor(Math.random() * d.hellSets);
@@ -2984,12 +3001,12 @@ var Bosses = (function () {
         e.state = "ultWait"; e.t = d.hellWarn + d.hellSets * d.hellStep + 0.4;
         Battle.pop(e.x, e.y + 70, "闇の地獄の炎！ 光っていない床へ！", "#ef5b5b", 10);
       } else if (u === "bolt") {   // 闇の黒い雷（ガルーダ）：足もとに印（追ってくる）→ 太い雷。boltN 回
-        e.state = "bolts"; e.t = 0.2; e.boltsLeft = d.bolts;
+        e.state = "bolts"; e.t = 0.2; e.boltsLeft = d.bolts; e.boltGap = d.boltGap;
         Battle.pop(e.x, e.y + 70, "闇の雷！ 印から走ってにげろ！", "#ef5b5b", 10);
       } else if (u === "wrath") {   // 闇の大地の怒り（ガイア）：ためて部屋じゅうに闇の柱。よけられない
         hazards.push({ kind: "wrath", dark: true, from: e, x: 0, y: 0, rw: room.pxW, rh: room.pxH, t: 0, warn: d.wrathCharge, erupt: d.wrathErupt, hit: false, seed: Math.random() * 100,
                        opts: { pct: d.wrathPct, unavoidable: true, magic: true } });
-        e.state = "ultWait"; e.t = d.wrathCharge + d.wrathErupt + 0.8;
+        e.state = "bolts"; e.t = 0.6; e.boltsLeft = d.wrathBolts; e.boltGap = d.wrathBoltGap;   // ためのあいだも、闇の雷が追ってくる
         Battle.pop(e.x, e.y + 70, "闇の大地の怒り！ よけられない！ 回復しておこう！", "#c8a0ff", 10);
       } else if (u === "half") {   // 闇の半分：画面の左か右の半分が光って、闇が落ちる。そのあと反対がわ
         e.halfSide = Math.random() < 0.5 ? 0 : 1;
@@ -3004,12 +3021,32 @@ var Bosses = (function () {
     }
     if (e.ai.bbreath <= 0) {   // 闇の息：口から主人公の方へ
       e.ai.bbreath = d.breathEvery;
-      var mo = beastMouth(e), ma = Math.atan2(p.y - mo.y, p.x - mo.x);
-      hazards.push({ kind: "cone", look: "ink", from: e, x: mo.x, y: mo.y, ang: ma, spread: d.breathSpread, len: d.breathLen,
-                     t: 0, warn: d.breathWarn, erupt: 0.5, hit: false, seed: Math.random() * 100, opts: { mult: d.breathMult, magic: true } });
+      beastBreath(e, p);
       e.state = "breathWarn"; e.t = d.breathWarn + 0.4;
-      Battle.pop(e.x, e.y + 50, "闇の息！", "#c8a0ff", 9);
       return;
+    }
+  }
+  function beastBreath(e, p) {
+    var d = e.def, mo = beastMouth(e), ma = Math.atan2(p.y - mo.y, p.x - mo.x);
+    hazards.push({ kind: "cone", look: "ink", from: e, x: mo.x, y: mo.y, ang: ma, spread: d.breathSpread, len: d.breathLen,
+                   t: 0, warn: d.breathWarn, erupt: 0.5, hit: false, seed: Math.random() * 100, opts: { mult: d.breathMult, magic: true } });
+    Battle.pop(e.x, e.y + 50, "闇の息！", "#c8a0ff", 9);
+  }
+  // 魔獣の動き（2026-12-03 保護者）：夜空の高いところ（y1）→ 水晶をこわすと y2 → 手をこわすと y3 へゆっくり下りる。いつも左右にゆっくりゆれる。
+  //   顔のまわりには入れない（顔の上を歩けないように）
+  function beastMove(e, dt, room, p) {
+    var d = e.def;
+    if (e.baseX === undefined) e.baseX = e.x;
+    if (e.ty !== undefined && e.y !== e.ty) { var dy = e.ty - e.y, sp = d.descendSpeed * dt; e.y = Math.abs(dy) <= sp ? e.ty : e.y + (dy > 0 ? sp : -sp); }
+    e.swayT = (e.swayT || 0) + dt;
+    e.x = e.baseX + Math.sin(e.swayT * Math.PI * 2 / d.swayTime) * d.swayX * (e.stage === 3 ? 0.6 : 1);
+    if (p.down) return;
+    var k = e.emergeK || 0, fx = e.x, fy = e.y - 8 + d.descend * k, rx = d.blockRX, ry = d.blockRY;
+    var qx = (p.x - fx) / rx, qy = (p.y - fy) / ry, q = Math.sqrt(qx * qx + qy * qy);
+    if (q < 1) {   // 顔の外へおし出す（下か横へ）
+      if (q < 0.001) { qx = 0; qy = 1; q = 1; }
+      var nx = fx + qx / q * rx, ny = fy + qy / q * ry;
+      room.move(p, nx - p.x, ny - p.y);
     }
   }
   // 黒い雷は beast() の外で続ける（あいだも息は出さない）
@@ -3019,7 +3056,7 @@ var Bosses = (function () {
     if (e.t <= 0 && e.boltsLeft > 0) {
       hazards.push({ kind: "circle", look: "bolt", dark: true, from: e, x: p.x, y: p.y, r: d.boltR, t: 0, warn: d.boltWarn, lock: d.boltLock, erupt: 0.35, hit: false, track: p,
                      seed: Math.random() * 100, opts: { mult: d.boltMult, magic: true, big: true } });
-      e.boltsLeft--; e.t = d.boltGap;
+      e.boltsLeft--; e.t = e.boltGap || d.boltGap;
     }
     if (e.t <= 0 && e.boltsLeft <= 0) { e.state = "ultWait"; e.t = d.boltWarn + 0.4; }
   }
@@ -3067,8 +3104,8 @@ var Bosses = (function () {
   function updateHand(e, dt, room, p) {
     var o = e.owner;
     if (!o || o.dead || !o.def || o.def.kind !== "beast_boss") return;
-    var rest = handRest(o, e.side);
-    e.x = rest.x; e.y = rest.y; e.alt = 0; e.state = "rest";
+    var rest = handRest(o, e.side), k = Math.min(1, dt * 3);
+    e.x += (rest.x - e.x) * k; e.y += (rest.y - e.y) * k; e.alt = 0; e.state = "rest";
   }
   function drawHand(e, cam, glow) {
     var ctx = Render.ctx, im = e.side === "l" ? BEAST.handL : BEAST.handR;

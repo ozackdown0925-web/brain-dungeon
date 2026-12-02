@@ -1249,15 +1249,17 @@ var GameData = (function () {
   //   2段階目：手（beast_hand。HP handHp）をこわす。手は裂け目のふちをつかんでこじ開けているので、攻撃はしない（2026-12-03 保護者）。
   //     魔獣は闇にそまった幻獣の大技を順に（ultEvery 秒ごと）：リヴァイアサンの大渦 → ケルベロスの地獄の炎 → ガルーダの黒い雷。あいだに闇の息。
   //   3段階目：顔が descend ドット下りてきて、顔に攻撃がとどく。大技は 闇の光線（顔からキングスブレードのような帯を beams 回）→ 闇の半分（画面の左か右の半分 → 反対がわ）→ 闇の大地の怒り（よけられない。最大 HP の wrathPct）。あいだに闇の息。
-  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, maou: 3, hp: 9000, patk: 170, matk: 170, pdef: 15, mdef: 15,
-    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 3000, crystalHp: 2500, descend: 26, wakeDy: 100,
-    crystalDx: 180, crystalDy: 100, crystalOrbFirst: 2.5, crystalOrbEvery: 5, crystalBeamFirst: 5, crystalBeamEvery: 8, crystalBeamWarn: 1.0, crystalBeamLen: 420, crystalBeamW: 26, crystalBeamMult: 1.1,
+  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, sky: true, maou: 3, hp: 9000, patk: 170, matk: 170, pdef: 15, mdef: 15,
+    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 3000, crystalHp: 2500, descend: 14, wakeDy: 90,
+    yEnter: -60, y1: 40, y2: 62, y3: 86, railY: 100, railDx: 92, descendSpeed: 40, swayX: 70, swayTime: 9, blockRX: 40, blockRY: 34,   // 夜空の中の高さ（1→2→3段階）・左右のゆれ・顔のまわりの入れないところ（2026-12-03）
+    crystalDx: 150, crystalY: 165, crystalOrbFirst: 2.5, crystalOrbEvery: 4, crystalBeamFirst: 4, crystalBeamEvery: 6.5, crystalBeamWarn: 1.0, crystalBeamLen: 420, crystalBeamW: 26, crystalBeamMult: 1.1,
+    orbFirst: 3, orbEvery1: 4.5, orbEvery: 3.2,
     orbN: 5, orbSpread: 0.22, orbSpeed: 120, orbMult: 0.8,
-    breathFirst: 4, breathEvery: 6, breathWarn: 1.0, breathSpread: 0.45, breathLen: 260, breathMult: 1.2,
-    ultFirst: 3, ultEvery: 10, tired: 2.5,
-    whirlR: 150, whirlWarn: 1.2, whirlTime: 6, whirlPull: 18, whirlPullIn: 36, whirlMid: 0.7, whirlInner: 0.35, whirlMidMult: 0.6, whirlInnerMult: 1.4,
+    breathFirst: 5, breathEvery: 4.5, breathEvery1: 7, breathWarn: 1.0, breathSpread: 0.45, breathLen: 260, breathMult: 1.2,
+    ultFirst: 3, ultEvery: 8.5, tired: 2.5,
+    whirlR: 130, whirlWarn: 1.2, whirlTime: 6, whirlPull: 18, whirlPullIn: 36, whirlMid: 0.7, whirlInner: 0.35, whirlMidMult: 0.6, whirlInnerMult: 1.4,
     hellR: 24, hellSets: 3, hellStep: 1.2, hellWarn: 1.3, hellMult: 1.8,
-    bolts: 7, boltR: 24, boltWarn: 1.26, boltLock: 0.61, boltGap: 0.45, boltMult: 1.2,
+    bolts: 10, vortexBolts: 5, vortexBoltGap: 1.1, wrathBolts: 4, wrathBoltGap: 0.5, boltR: 24, boltWarn: 1.26, boltLock: 0.61, boltGap: 0.45, boltMult: 1.2,
     beams: 3, beamLen: 520, beamW: 44, beamWarn: 1.0, beamGap: 1.3, beamMult: 1.8,
     halfWarn: 1.6, halfWarn2: 1.4, halfMult: 2.0,
     wrathCharge: 3.0, wrathErupt: 0.8, wrathPct: 0.4 };
