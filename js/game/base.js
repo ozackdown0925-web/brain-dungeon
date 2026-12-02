@@ -189,7 +189,7 @@ var Base = (function () {
     fillSelect("testCorrect", [0, 1, 2, 3, 4], st2.correct, function (n) { return n + "問"; });
     fillSelect("testMinutes", [1, 3, 5, 10], st2.minutes, function (n) { return n + "分"; });
     document.getElementById("testSeed").value = st2.seed;
-    fillSelect("testLevel", [1, 5, 10, 20, 50, 100], g.party[0].level, function (n) { return "Lv" + n; });
+    fillSelect("testLevel", [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], g.party[0].level, function (n) { return "Lv" + n; });
     fillFloorSelect("testFloor");
 
     document.getElementById("testUnlimited").checked = GameState.unlimited();
