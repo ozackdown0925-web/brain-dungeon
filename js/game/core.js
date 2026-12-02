@@ -310,7 +310,7 @@
       if (ki.from === e.type) legendLine = legendLine.concat(["", "大事なもの「" + ki.name + "」を手に入れた！", "（冒険のメニューの「道具」から、1つの階で1回だけ使える：" + ki.desc + "。使ってもなくならない）"]);
     });
     var after = dg.bossInfo.after.concat(legendLine, ["", "称号「" + dg.bossInfo.title + "」を手に入れた！", "宝箱を開けて、出口へ進もう。"]);
-    showStory(GameData.ENEMIES[e.type].name + "をたおした！", after, "つづける", null);
+    showStory((e.def.defeatName || GameData.ENEMIES[e.type].name) + "をたおした！", after, "つづける", null);
     snapshot();
   }
 
@@ -343,7 +343,8 @@
     var off = document.createElement("canvas"); off.width = W; off.height = H;
     var octx = off.getContext("2d"); octx.imageSmoothingEnabled = false;
     e.flash = 0;
-    Monsters.drawBoss(octx, e, fx, fy + Monsters.bossFoot(e.def.kind), "stand");
+    if (e.def.kind === "mirror_boss") octx.drawImage(Bosses.shadowImg(e.def.job, e.def.weapon, e.face, "stand", "hold"), fx - 30, fy + 14 - 54, 60, 60);   // 鏡の王：最後の影の絵
+    else Monsters.drawBoss(octx, e, fx, fy + Monsters.bossFoot(e.def.kind), "stand");
     // 3×3点ずつのかけらに分ける。上のほうから先に崩れる
     var data = octx.getImageData(0, 0, W, H).data, chunks = [], top = H, bottom = 0;
     for (var cy = 0; cy < H; cy += 3) for (var cx = 0; cx < W; cx += 3) {
@@ -631,7 +632,7 @@
       if (!asleep && !para && A.busy <= 0 && A.turn <= 0) {
         A.move = Math.min(1, (A.move || 0) + dt / ACCEL_TIME); // 少しずつ速くなる
         // 部屋の敵を全滅させたら、武器をしまって走る（探索しやすいように。2026-10-17）
-        var sp = SPEED * (A.running ? CLEAR_SPEED : 1) * (c.stats.speedMul || 1) * (1 + Party.eff(c, "speed"));   // speedMul：パッシブ「疾走」。speed：アクセル
+        var sp = SPEED * (A.running ? CLEAR_SPEED : 1) * (c.stats.speedMul || 1) * (1 + Party.eff(c, "speed")) * (c.status.slow ? 0.6 : 1);   // slow：鏡の王（時の賢者の影）のディレイ・クロノフォール（2026-12-02）。speedMul：パッシブ「疾走」。speed：アクセル
         Enemies.moveBlocked(room, A, a.x * sp * A.move * dt, a.y * sp * A.move * dt); // 敵はすり抜けない
         A.walk += dt * 8 * A.move * (A.running ? 1.8 : 1);
       }

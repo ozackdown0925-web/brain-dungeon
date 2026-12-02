@@ -138,7 +138,7 @@ var Party = (function () {
         }
         s.venom.t -= dt; if (s.venom.t <= 0) delete s.venom;
       }
-      ["para", "sleep"].forEach(function (k) { if (s[k]) { s[k].t -= dt; if (s[k].t <= 0) delete s[k]; } });
+      ["para", "sleep", "slow"].forEach(function (k) { if (s[k]) { s[k].t -= dt; if (s[k].t <= 0) delete s[k]; } });
     });
   }
 

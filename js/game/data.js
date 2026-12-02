@@ -1193,7 +1193,7 @@ var GameData = (function () {
   //   消えてうしろに出る（blinkEvery 秒ごと）：すっと消え、主人公のうしろに赤い印 → blinkWarn 秒後に出てきて、すぐ3回切り。
   //   大技「闇の大剣」（bladeEvery 秒ごと）：大剣をかかげる。主人公のいる所を中心に、床に十字の赤い剣の形 → 十字に斬撃（HP 半分からは、つづけて×の形も）。
   //     線の上にいなければ当たらない。そのあと tired 秒つかれる（すきあり）。
-  //   第2形態（鏡の王）・第3形態（魔獣）はあとで作る。今は、この姿をたおすと戦いが終わる。
+  //   HP が0になると、第2形態「鏡の王」に変身する（bosses.js の guardDeath）。第3形態（魔獣）はあとで作る。
   ENEMIES.darklord_boss = {
     name: "闇の王", kind: "darklord_boss", boss: true, maou: 1, hp: 12000, patk: 165, matk: 160, pdef: 15, mdef: 15,
     res: {}, speed: 42, speedHalf: 50, r: 11, color: "#3e2458",
@@ -1202,6 +1202,33 @@ var GameData = (function () {
     blinkFirst: 8, blinkEvery: 11, blinkEveryHalf: 8, blinkOut: 0.4, blinkWarn: 0.7, blinkDist: 30,
     bladeFirst: 14, bladeEvery: 22, bladeEveryHalf: 18, bladeWarn: 1.5, bladeWarnHalf: 1.3, bladeGap: 0.9, bladeLen: 420, bladeW: 26, bladeErupt: 0.45, bladeMult: 2.0, tired: 2.2
   };
+  // 魔王・第2形態「鏡の王」（2026-12-02。数字は仮）：闇の王をたおすと変身する。こちらの最上級職の影（黒むらさきのシルエット・赤い目・1.5倍）に、
+  //   職を変えながら戦う。1回の戦いで mirrorJobs からランダムに4職（今は4職だけ作った。残りの6職はあとで足す）。職ごとに HP（hp）を持ち、
+  //   ふだんの技2つを skillsBeforeUlt 回（かわりばんこ）使ったら、最強技でしめて次の職へ（HP はその職にのこる）。職の HP を0にすると、最強技の前でも次の職へ。
+  //   4職とも HP が0になると、この姿がたおれる（第3形態の魔獣はあとで作る。今はここで戦いが終わる）。
+  //   騎士王の影：クロスブレイク（主人公のいる所に小さな十字の斬撃）・斬り返し（金の構え。そのあいだに攻撃されると、まわりを斬り返す）・最強技キングスブレード（太い帯）
+  //   竜騎士の影：ドラゴンランス（とび上がって、印の所へ落ちてくる）・ドラゴンラッシュ（線の上を突進）・最強技ドラゴンダイブ（画面の上へ消え、印が追ってくる → 止まったら動く）
+  //   グランドアーチャーの影：はなれて撃つ。ストームアロー（闇の矢と、主人公の所に風の輪）・ラピッドショット（6本）・最強技アストラルレイン（ななめの線がならぶ → 線のない所へ）
+  //   時の賢者の影：はなれて戦う。ディレイ（時計の輪。中にいるとおそくなる）・アクセル（自分が速くなり、闇の玉）・最強技クロノフォール（みんなおそくなり、隕石の影 → 影から出る）
+  function mirrorDef(job, name, weapon, more) {
+    var d = { name: name, defeatName: "鏡の王", kind: "mirror_boss", job: job, weapon: weapon, boss: true, maou: 2, hp: 3800, patk: 165, matk: 160, pdef: 15, mdef: 15,
+              res: {}, speed: 48, r: 10, color: "#3e2458", keepAway: 0, reach: 22, windup: 0.45, cooldown: 1.2, hitMult: 0.9,
+              skillFirst: 2.2, skillEvery: 3.4, skillsBeforeUlt: 4, tired: 1.8, changeTime: 1.4, ultMult: 2.0 };
+    for (var k in more) d[k] = more[k];
+    return d;
+  }
+  ENEMIES.mirror_knightking = mirrorDef("knightking", "騎士王の影", "greatsword", { crossLen: 54, crossW: 18, crossWarn: 0.65, crossMult: 1.0,
+    guardTime: 1.3, counterR: 52, counterMult: 1.4, bladeCharge: 1.0, bladeWarn: 1.4, bladeW: 92, bladeLen: 640 });
+  ENEMIES.mirror_dragoon = mirrorDef("dragoon", "竜騎士の影", "spear", { reach: 26, lanceUp: 0.45, lanceWarn: 0.75, lanceR: 22, lanceMult: 1.1,
+    rushWarn: 0.7, rushW: 24, rushDist: 190, rushMult: 1.1, diveUp: 0.6, diveWarn: 3.0, diveLock: 1.0, diveR: 40 });
+  ENEMIES.mirror_grandarcher = mirrorDef("grandarcher", "グランドアーチャーの影", "bow", { keepAway: 110, stormWarn: 0.45, stormSpeed: 210, stormMult: 1.0,
+    whirlR: 26, whirlWarn: 0.9, whirlMult: 0.8, rapidN: 6, rapidGap: 0.13, rapidMult: 0.5, rapidSpeed: 190,
+    astralCharge: 1.0, astralWarn: 1.6, astralGap: 66, astralW: 26, ultMult: 1.8 });
+  ENEMIES.mirror_timesage = mirrorDef("timesage", "時の賢者の影", "staff", { keepAway: 100, delayR: 44, delayWarn: 1.0, delayMult: 0.4, delaySlow: 4,
+    accelTime: 8, accelSpeed: 1.4, orbs: 3, orbSpread: 0.3, orbSpeed: 130, orbMult: 0.8,
+    chronoCharge: 1.5, chronoSlow: 2.5, meteors: 16, meteorR: 26, meteorWarn: 2.2, meteorMult: 1.6 });
+  ENEMIES.darklord_boss.mirrorJobs = ["knightking", "dragoon", "grandarcher", "timesage"];
+  ENEMIES.darklord_boss.mirrorCount = 4;
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
@@ -1593,7 +1620,7 @@ var GameData = (function () {
     },
     // 玉座の間（試し。2026-12-02）：魔王と戦ってみるための仮のダンジョン。本当は魔王城25階（玉座の間）。
     //   魔王城ができるまでは、幻獣の祠と同じく、デバッグ用のセーブと全開放の試しのときだけ地図に出す（worldmap.js）。魔王城ができたら消して、25階へ移す。
-    //   今は第1形態（闇の王）だけ。前後の文は Claude が書いた仮の文（保護者があとで直す）
+    //   今は第1形態（闇の王）と第2形態（鏡の王）。前後の文は Claude が書いた仮の文（保護者があとで直す）
     maou_trial: {
       id: "maou_trial", shrine: true, castle: 25, tagline: "魔王が待つ玉座の間（試し）。", intro: ["黒い石の長い廊下。奥に、大きな扉がある。", "扉の向こうに、魔王が待っているという。"],
       region: "noctgard", name: "玉座の間（試し）", short: "玉座の間", floors: 1, needs: null, depthBase: 125, theme: "temple", tier: 4,
@@ -1601,7 +1628,7 @@ var GameData = (function () {
       bosses: {
         1: { enemy: "darklord_boss", title: "魔王に挑みし者", room: "throne",
              before: ["玉座の間は、しんと静まりかえっている。", "玉座から、マントの影がゆっくりと立ち上がった。", "「よくぞ来た。だが、ここが旅の終わりだ」", "闇の王が、大剣をぬいた！"],
-             after: ["闇の王がひざをついた。", "「……まだだ。まだ終わらぬ……」", "（第2形態・第3形態は、これから作ります）"] }
+             after: ["鏡の王の影が、音もなくくだけちった。", "「……まだだ。まだ終わらぬ……」", "（第3形態の魔獣は、これから作ります）"] }
       }
     },
     // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」
