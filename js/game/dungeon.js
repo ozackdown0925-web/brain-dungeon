@@ -400,15 +400,22 @@ var Dungeon = (function () {
     hall.room = buildRoom(ThroneHallRoom, hall.doors); hall.room.theme = theme; hall.center = centerSpot(hall.room);
     hall.spring = { x: hall.center.x - 72, y: hall.center.y + 56 };
     hall.carpet = true; hall.grandDoor = true;
-    var bc = { x: 1, y: 1, kind: "exit", doors: ["s"], name: ThroneBossRoom.name, visited: false, chests: [], key: null, traps: [], enemies: [] };
+    var bc = { x: 1, y: 1, kind: "room", doors: ["s", "n"], name: ThroneBossRoom.name, visited: false, chests: [], key: null, traps: [], enemies: [] };
     bc.room = buildRoom(ThroneBossRoom, bc.doors); bc.room.theme = info.theme || theme; bc.center = centerSpot(bc.room);
     bc.enemies = [{ type: info.enemy, tx: 0, ty: 0, x: 20 * World.TILE + 8, y: 5 * World.TILE + 8, dead: false, boss: true }];
     bc.bossCell = true; bc.carpet = true; bc.throne = { x: 20 * World.TILE + 8, y: 3 * World.TILE };
-    cells[key(1, 2)] = hall; cells[key(1, 1)] = bc;
+    // 玉座のうしろの道（北）：鏡の王をたおすまでは、かべ。たおすと玉座がずれて開く（core.js の throneClear）
+    for (var by = 0; by <= 2; by++) for (var bx = 19; bx <= 21; bx++) bc.room.setTile(bx, by, "#");
+    // さらに奥の魔王城のバルコニー（2026-12-03 保護者の案）：ここで魔獣が出てくる。ここが出口の部屋
+    var bal = { x: 1, y: 0, kind: "exit", doors: ["s"], name: BalconyRoom.name, visited: false, chests: [], key: null, traps: [], enemies: [] };
+    bal.room = buildRoom(BalconyRoom, bal.doors); bal.room.theme = info.theme || theme; bal.center = centerSpot(bal.room);
+    bal.enemies = [{ type: "maou_beast", tx: 0, ty: 0, x: 20 * World.TILE, y: 150, dead: false, boss: true }];
+    bal.bossCell = true; bal.balcony = true;
+    cells[key(1, 2)] = hall; cells[key(1, 1)] = bc; cells[key(1, 0)] = bal;
     doorTiles(hall.room.w, hall.room.h, "n").forEach(function (p) { hall.room.setTile(p.x, p.y, "L"); });
     bc.locked = true;
     return {
-      floor: 1, seed: 0, cells: cells, start: key(1, 2), exit: key(1, 1), boss: true, bossInfo: info,
+      floor: 1, seed: 0, cells: cells, start: key(1, 2), exit: key(1, 0), boss: true, bossInfo: info,
       bossDown: false, bossMet: false, lock: { cell: key(1, 1), parent: key(1, 2), dir: "n", open: false, grand: true }, hasKey: false, hasCKey: false
     };
   }

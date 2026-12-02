@@ -100,12 +100,13 @@ var Bosses = (function () {
   // 毎フレーム。p はプレイヤー、hurt(e, x, y, opts) はプレイヤーにダメージ、api は Enemies の中の道具
   function update(e, dt, room, p, hurt, api) {
     if (!e.ai) setup(e);
+    if (e.morph) { updateMorph(e, dt, room); return; }   // 魔王の変身のつなぎ
     var dx = p.x - e.x, dy = p.y - e.y;
     var dist = Math.sqrt(dx * dx + dy * dy) || 0.001;
     var ux = dx / dist, uy = dy / dist, gap = dist - e.r - p.r;
     var d = e.def;
     e.cd = Math.max(0, e.cd - dt);
-    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "jvenom", "jburrow", "jcoil", "gseed", "gvine", "gpetal", "gsink", "gwrath", "dorb", "dblink", "dblade", "mskill", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
+    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "jvenom", "jburrow", "jcoil", "gseed", "gvine", "gpetal", "gsink", "gwrath", "dorb", "dblink", "dblade", "mskill", "bslam", "bbreath", "bstar", "borb", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
     if (d.kind === "wolf_boss") wolf(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "icefang_boss") iceFang(e, dt, room, p, hurt, api, ux, uy, gap, dist);   // 氷牙獣は大オオカミがもと
     else if (d.kind === "frog_boss") frogBoss(e, dt, room, p, hurt, api, ux, uy, gap, dist);
@@ -130,6 +131,7 @@ var Bosses = (function () {
     else if (d.kind === "gaia_gj") gaia(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "darklord_boss") darkLord(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "mirror_boss") mirror(e, dt, room, p, hurt, api, ux, uy, gap, dist);
+    else if (d.kind === "beast_boss") beast(e, dt, room, p, hurt, api, ux, uy);
     else tree(e, dt, room, p, hurt, api, ux, uy, gap, dist);
   }
 
@@ -2379,12 +2381,13 @@ var Bosses = (function () {
     var d0 = e.def, jobs = d0.mirrorJobs.slice(), n = Math.min(d0.mirrorCount, jobs.length);
     for (var i = jobs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = jobs[i]; jobs[i] = jobs[j]; jobs[j] = t; }
     var scale = e.maxHp / d0.hp;
+    e.mScale = scale;
     e.mjobs = jobs.slice(0, n).map(function (job) { return GameData.ENEMIES["mirror_" + job]; });
     e.mi = -1; e.mStage = 0;
     e.maxHp = Math.round(d0.mirrorHp * scale); e.hp = e.maxHp;
     removeHazards(e); e.hidden = false; e.fadeK = 0; e.status = {};
-    Battle.pop(e.x, e.y - 50, "闇の王の姿がくずれ、鏡の王があらわれた！", "#c8a0ff", 10); shake(3, 0.5); Sound.play("boss");
     mirrorChange(e);
+    startMorph1(e);   // 画面が光り、闇の王の白いシルエットが鏡の王の形に変わる
   }
   // 次の職へ（1/4 減ったとき・最強技のあと）。4職を順にまわる
   function mirrorChange(e) {
@@ -2396,7 +2399,7 @@ var Bosses = (function () {
     e.mcount = 0; e.ultDone = false; e.accel = 0; e.alt = 0; e.hidden = false; e.chain = 0; e.chainUlt = false; e.seqChase = 0; e.orbFx = 0; e.jumpKind = "";
     e.ai.mskill = dd.skillFirst;
     e.state = "change"; e.t = dd.changeTime; e.untouchable = true; e.changeFx = dd.changeTime;
-    Battle.pop(e.x, e.y - 40 + (first ? 14 : 0), dd.name + "に変身した！", "#c8a0ff", 9);
+    if (!first) Battle.pop(e.x, e.y - 40, dd.name + "に変身した！", "#c8a0ff", 9);
     Sound.play("skill");
   }
   function mirror(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
@@ -2735,6 +2738,374 @@ var Bosses = (function () {
       Battle.pop(e.x, e.y - 46, "ディバインエンド！ 光の線から横へ！", "#ef5b5b", 10);
     }
   }
+  var hooks = { throneClear: null };   // core.js がセットする（魔王の階で、鏡の王をたおしたとき）
+  // ======== 変身のつなぎ（2026-12-03 保護者の案）と、第3形態「魔獣」 ========
+  // 絵：assets/maou/（保護者が描いた魔獣の絵を、裂け目・顔・左右の手に分けた。192×192 の中の位置）
+  function loadImg(src) { var im = new Image(); im.src = src; return im; }
+  var BEAST = { rift: loadImg("assets/maou/beast_rift.png"), face: loadImg("assets/maou/beast_face.png"),
+                handL: loadImg("assets/maou/beast_hand_l.png"), handR: loadImg("assets/maou/beast_hand_r.png"),
+                faceAt: { x: 44, y: 44 }, handAt: { l: { x: 28, y: 48 }, r: { x: 112, y: 101 } },
+                eyes: [{ x: 37, y: 40 }, { x: 66, y: 40 }], mouth: { x: 52, y: 64 },
+                slitA: { x: 146, y: 14 }, slitB: { x: 64, y: 166 } };   // 裂け目のななめの線（右上 → 左下）
+  function beastReady() { return BEAST.rift.complete && BEAST.rift.naturalWidth > 0; }
+  // 手のやすむ場所（裂け目のふち）：魔獣のまんなかからのずれ
+  function handRest(owner, side) {
+    var a = BEAST.handAt[side], im = side === "l" ? BEAST.handL : BEAST.handR, w = im.naturalWidth || 42, h = im.naturalHeight || 50;
+    return { x: owner.x - 96 + a.x + w / 2, y: owner.y - 96 + a.y + h / 2 };
+  }
+  // 白いシルエット（変身のつなぎ）
+  var whiteCache = {};
+  function whiteOf(key, src) {
+    if (whiteCache[key]) return whiteCache[key];
+    var c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
+    var x = c.getContext("2d"); x.drawImage(src, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#ffffff"; x.fillRect(0, 0, c.width, c.height);
+    return (whiteCache[key] = c);
+  }
+  function flashScreen(ctx, a) {
+    if (a <= 0) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore();
+  }
+  // つなぎ1：闇の王 → 鏡の王（画面が光り、闇の王が白いシルエットになり、その形が最初の影の形に変わる）
+  function startMorph1(e) {
+    e.morph = { kind: 1, t: 0, dur: 2.9 };
+    e.state = "morph"; e.untouchable = true;
+    Sound.play("boss"); shake(3, 0.5);
+  }
+  // つなぎ2：鏡の王 → 魔獣（光って白いシルエットが消え、少し待ってメッセージ、次元が裂けて魔獣が出てくる）
+  function startMorph2(e) {
+    removeHazards(e);
+    e.morph = { kind: 2, t: 0, dur: 9.4, job: e.def.job, weapon: e.def.weapon, face: { x: e.face.x, y: e.face.y }, x0: e.x, y0: e.y, moved: false };
+    e.state = "morph"; e.untouchable = true; e.hp = 1; e.status = {}; e.alt = 0; e.hidden = false;
+    Sound.play("boss"); shake(3, 0.5);
+    Sound.bgm("");   // 無音になる（2026-12-03 保護者の案）
+  }
+  function updateMorph(e, dt, room) {
+    var m = e.morph; m.t += dt;
+    if (m.kind === 2) {
+      if (!m.moved && m.t >= 1.7 && hooks.throneClear) {   // 魔王の階：白いシルエットが消えたら、玉座のうしろの道が開く。魔獣は奥のバルコニーで出てくる（2026-12-03 保護者の案）
+        e.morph = null; hooks.throneClear(e); return;
+      }
+      if (!m.moved && m.t >= 1.7) {   // 白いシルエットが消えたら、魔獣の場所（部屋の上のまんなか）へ
+        m.moved = true;
+        var D = GameData.ENEMIES.maou_beast;
+        e.x = room.pxW / 2; e.y = 104; e.camFocus = true;
+        e.def = D; e.r = D.r; e.maxHp = Math.round(D.hp * (e.mScale || 1)); e.hp = 1; e.face = { x: 0, y: 1 };
+      }
+      if (m.moved && m.t > 6.8) e.noBar = false;
+      if (m.moved && m.t > 6.8) e.hp = Math.max(1, Math.round(e.maxHp * Math.min(1, (m.t - 6.8) / 1.8)));   // HP のバーがたまっていく
+      if (!m.roar && m.t >= 8.0) { m.roar = true; shake(4, 0.8); Sound.play("boss"); Sound.bgm("boss"); Battle.pop(e.x, e.y - 70, "魔獣があらわれた！", "#ef5b5b", 11); }
+      if (m.t >= 4.6 && !m.rip) { m.rip = true; Sound.play("hit"); }
+    }
+    if (m.t < m.dur) return;
+    e.morph = null;
+    if (m.kind === 1) { e.state = "recover"; e.t = 0.3; e.untouchable = false; Battle.pop(e.x, e.y - 54, e.def.name + "に変身した！", "#c8a0ff", 9); return; }
+    startBeast(e, room);
+  }
+  function drawMorph(ctx, e, x, y, glow) {
+    var m = e.morph, t = m.t;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (m.kind === 1) {
+      var lord = Monsters.boss("darklord_boss", "stand", true), sh = shadowImg(e.def.job, e.def.weapon, e.face, "stand", "hold");
+      var wsh = whiteOf("sh|" + e.def.job + "|" + e.def.weapon + "|" + (e.face.x < 0 ? "l" : "r"), sh);
+      var k = Math.max(0, Math.min(1, (t - 1.0) / 1.0));
+      var pulse = 0.85 + 0.15 * Math.sin(glow * 30);
+      if (k < 1) { ctx.globalAlpha = (1 - k) * pulse; ctx.drawImage(lord, Math.round(x - lord.width / 2), Math.round(y + 12 - lord.height)); }
+      if (k > 0) {
+        var s = 0.7 + 0.3 * k;
+        if (t < 2.0) { ctx.globalAlpha = k; ctx.drawImage(wsh, Math.round(x - 30 * s), Math.round(y + 14 - 54 * s), Math.round(60 * s), Math.round(60 * s)); }
+        else {   // 色がもどる
+          var c = Math.min(1, (t - 2.0) / 0.8);
+          ctx.globalAlpha = 1; ctx.drawImage(sh, Math.round(x - 30), Math.round(y + 14 - 54), 60, 60);
+          ctx.globalAlpha = 1 - c; ctx.drawImage(wsh, Math.round(x - 30), Math.round(y + 14 - 54), 60, 60);
+        }
+      }
+      ctx.restore();
+      Combat.glowDot(ctx, x, y - 16, 30 + 10 * Math.sin(glow * 8), "#ffffff", "#c8a0ff", 0.35 * (1 - Math.min(1, t / 2.6)));
+      flashScreen(ctx, 1 - t / 0.35);
+      if (t > 0.95 && t < 1.25) flashScreen(ctx, 0.5 * (1 - (t - 0.95) / 0.3));
+      return;
+    }
+    // つなぎ2
+    if (!m.moved) {
+      var sh2 = shadowImg(m.job, m.weapon, m.face, "stand", "hold"), w2 = whiteOf("sh|" + m.job + "|" + m.weapon + "|" + (m.face.x < 0 ? "l" : "r"), sh2);
+      var f = Math.min(1, t / 1.6), s2 = 1 + 0.25 * f, x0 = Math.round(m.x0 - (e.x - x) - 0), y0 = Math.round(m.y0 - (e.y - y));
+      ctx.globalAlpha = 1 - f; ctx.drawImage(w2, Math.round(x0 - 30 * s2), Math.round(y0 + 14 - 54 * s2 - f * 12), Math.round(60 * s2), Math.round(60 * s2));
+      ctx.restore();
+      for (var q = 0; q < 10; q++) { var qa = q / 10 * Math.PI * 2 + t, qr = 10 + f * 40; Combat.glowDot(ctx, x0 + Math.cos(qa) * qr, y0 - 16 + Math.sin(qa) * qr * 0.6 - f * 20, 3, "#ffffff", "#c8a0ff", 0.8 * (1 - f)); }
+      flashScreen(ctx, 1 - t / 0.35);
+      return;
+    }
+    ctx.restore();
+    // メッセージ（画面のまんなか）
+    if (t > 2.0 && t < 4.0) {
+      var ma = Math.min(1, (t - 2.0) / 0.4, (4.0 - t) / 0.4);
+      Render.text("「……まだだ。まだ終わらぬ……」", x, y + 60, { size: 11, align: "center", bold: true, color: "rgba(232,216,255," + ma.toFixed(2) + ")" });
+    }
+    if (t >= 3.8) drawBeastEntrance(ctx, e, x, y, glow, t - 3.8);
+  }
+  // 魔獣の登場：光るすじ → すきまからつめ → こじ開ける → 闇から顔 → 目が光る
+  function drawBeastEntrance(ctx, e, x, y, glow, t) {
+    if (!beastReady()) return;
+    var ox = x - 96, oy = y - 96, A = BEAST.slitA, B = BEAST.slitB;
+    var ax = ox + A.x, ay = oy + A.y, bx = ox + B.x, by = oy + B.y, mx = (ax + bx) / 2, my = (ay + by) / 2;
+    var line = Math.min(1, t / 0.8), open = Math.max(0, Math.min(1, (t - 1.6) / 1.4)), claw = Math.max(0, Math.min(1, (t - 0.8) / 0.8));
+    var faceK = Math.max(0, Math.min(1, (t - 3.0) / 1.2));
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (open > 0) {   // 裂け目を、ななめの線のまわりの帯の形に切りぬいて、少しずつ広げる
+      var ux = bx - ax, uy = by - ay, ul = Math.sqrt(ux * ux + uy * uy), nx = -uy / ul, ny = ux / ul, wdt = 6 + open * 110;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(ax + nx * wdt, ay + ny * wdt); ctx.lineTo(bx + nx * wdt, by + ny * wdt); ctx.lineTo(bx - nx * wdt, by - ny * wdt); ctx.lineTo(ax - nx * wdt, ay - ny * wdt);
+      ctx.closePath(); ctx.clip();
+      ctx.drawImage(BEAST.rift, Math.round(ox), Math.round(oy));
+      if (faceK > 0) { ctx.globalAlpha = faceK; ctx.drawImage(BEAST.face, Math.round(ox + BEAST.faceAt.x), Math.round(oy + BEAST.faceAt.y)); ctx.globalAlpha = 1; }
+      ctx.restore();
+    }
+    if (line > 0 && open < 1) {   // 空中に光るすじ
+      var l = line * 0.5;
+      ctx.strokeStyle = "rgba(255,200,240," + (0.9 * (1 - open)).toFixed(2) + ")"; ctx.lineWidth = 2 + 2 * Math.sin(glow * 30);
+      ctx.beginPath(); ctx.moveTo(mx + (ax - mx) * l * 2, my + (ay - my) * l * 2); ctx.lineTo(mx + (bx - mx) * l * 2, my + (by - my) * l * 2); ctx.stroke();
+      Combat.glowDot(ctx, mx, my, 10 + 20 * line, "#ffffff", "#d070ff", 0.5 * (1 - open));
+    }
+    if (claw > 0) {   // すきまからつめが出て、ふちをつかむ（開くのといっしょに外へ）
+      ["l", "r"].forEach(function (side) {
+        var im = side === "l" ? BEAST.handL : BEAST.handR, at = BEAST.handAt[side];
+        var hx = ox + at.x, hy = oy + at.y, cx = hx + im.naturalWidth / 2, cy = hy + im.naturalHeight / 2;
+        var pull = 1 - Math.max(open, 0.25 * claw);   // 線の上（まんなか）から外へ
+        ctx.globalAlpha = claw;
+        ctx.drawImage(im, Math.round(hx + (mx - cx) * pull * 0.8), Math.round(hy + (my - cy) * pull * 0.8));
+      });
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    if (t > 4.2) {   // 目が光る
+      var eg = Math.min(1, (t - 4.2) / 0.4);
+      BEAST.eyes.forEach(function (p) { Combat.glowDot(ctx, ox + BEAST.faceAt.x + p.x, oy + BEAST.faceAt.y + p.y, 6 + 3 * Math.sin(glow * 20), "#ffffff", "#ff3040", 0.9 * eg); });
+    }
+  }
+  // 魔獣の戦い（2026-12-03 保護者の案で3段階）：
+  //   1段階目：裂け目の左右の「闇の水晶」をこわす（水晶が攻撃してくる。魔獣にも手にも攻撃はとどかない）
+  //   2段階目：手をこわす（魔獣は闇にそまった幻獣の大技：リヴァイアサンの大渦・ケルベロスの地獄の炎・ガルーダの黒い雷。あいだに闇の息）
+  //   3段階目：顔が少し下りてきて、顔をこわす（闇の大地の怒り・闇の半分（画面の左右の半分）・顔からの闇の光線。あいだに闇の息）
+  function startBeast(e, room) {
+    var d = e.def, sc = e.mScale || 1;
+    e.state = "idle"; e.t = 0; e.untouchable = true; e.camFocus = false; e.emerged = false; e.hp = e.maxHp; e.stage = 1; e.ultI = 0;
+    e.ai.bbreath = d.breathFirst; e.ai.bstar = d.ultFirst; e.ai.borb = 99;
+    e.hands = ["l", "r"].map(function (side) {
+      var r = handRest(e, side), h = Enemies.spawn("beast_hand", r.x, r.y, 1);
+      h.hp = h.maxHp = Math.round(d.handHp * sc); h.patk = e.patk; h.summoned = true; h.owner = e; h.side = side; h.state = "rest"; h.alt = 0; h.face = { x: 0, y: 1 };
+      h.untouchable = true;   // 1段階目は、手にも攻撃はとどかない
+      return h;
+    });
+    e.crystals = [-1, 1].map(function (sx, i) {
+      var c = Enemies.spawn("beast_crystal", e.x + sx * d.crystalDx, e.y + d.crystalDy, 1);
+      c.hp = c.maxHp = Math.round(d.crystalHp * sc); c.patk = e.patk; c.matk = e.matk; c.summoned = true; c.owner = e; c.side = sx; c.state = "rest"; c.face = { x: 0, y: 1 };
+      c.ai = c.ai || {}; c.cOrb = d.crystalOrbFirst + i * 1.2; c.cBeam = d.crystalBeamFirst + i * 2.5;
+      return c;
+    });
+    Battle.pop(e.x, e.y + 70, "左右の闇の水晶をこわせ！", "#ffd24a", 10);
+  }
+  function beastOrb(e, from, api, ang, n, spread) {
+    var d = e.def;
+    for (var k = 0; k < n; k++) skillShot(from, api, ang + (k - (n - 1) / 2) * spread, d.orbSpeed, { stat: "m", elem: "dark", speed: d.orbSpeed, range: 360, size: 4, color: "#c9a8ff" }, { mult: d.orbMult, magic: true });
+  }
+  function beastMouth(e) {
+    var k = e.emergeK || 0;
+    return { x: e.x - 96 + BEAST.faceAt.x + BEAST.mouth.x, y: e.y - 96 + BEAST.faceAt.y + BEAST.mouth.y + k * e.def.descend };
+  }
+  function beast(e, dt, room, p, hurt, api, ux, uy) {
+    var d = e.def, i;
+    e.face = { x: 0, y: 1 };
+    if (!e.bInit) {   // バルコニー：はじめは見えない。主人公が奥へ進むと、少し待ってメッセージ、次元が裂けて出てくる
+      e.bInit = true; e.state = "dormant"; e.untouchable = true; e.noBar = true; e.mScale = e.maxHp / d.hp;
+    }
+    if (e.state === "dormant") {
+      if (!p.down && p.y < e.y + d.wakeDy) {
+        e.morph = { kind: 2, t: 0.8, dur: 9.4, moved: true }; e.state = "morph"; e.camFocus = true; e.hp = 1;
+      }
+      return;
+    }
+    if (e.stage === 1 && (e.crystals || []).every(function (c) { return c.dead; })) {   // 水晶を2つこわした：2段階目
+      e.stage = 2; e.state = "roar"; e.t = 1.2; shake(3, 0.8); Sound.play("boss");
+      (e.hands || []).forEach(function (h) { h.untouchable = false; });
+      e.ai.bstar = 3; e.ai.bbreath = 6;
+      Battle.pop(e.x, e.y + 70, "魔獣がおこった！ 手をこわせ！", "#ffd24a", 10);
+      return;
+    }
+    if (e.stage === 2 && (e.hands || []).every(function (h) { return h.dead; }) && e.state !== "ultWait") {   // 手を2本こわした：顔が少し下りてくる
+      e.stage = 3; e.state = "emerge"; e.t = 1.4; shake(3, 1.0); Sound.play("boss"); removeHazards(e); e.ultI = 0;
+      Battle.pop(e.x, e.y + 70, "魔獣の顔が下りてきた！ 顔をねらえ！", "#ffd24a", 10);
+      return;
+    }
+    if (e.state === "emerge") {
+      e.t -= dt; e.emergeK = Math.min(1, 1 - e.t / 1.4);
+      if (e.t <= 0) { e.emerged = true; e.untouchable = false; e.emergeK = 1; e.state = "idle"; e.ai.bstar = 3; e.ai.bbreath = 5; }
+      return;
+    }
+    if (e.state === "bolts") { beastBolts(e, dt, p); return; }
+    if (e.state === "half2") {   // 闇の半分：反対がわの半分
+      e.t -= dt;
+      if (e.t <= 0) { darkHalf(e, room, 1 - e.halfSide, d.halfWarn2); e.state = "ultWait"; e.t = d.halfWarn2 + 0.6; }
+      return;
+    }
+    if (e.state === "fbeam") {   // 顔からの闇の光線：beamN 回、主人公の方へ
+      e.t -= dt;
+      if (e.t <= 0) {
+        if (e.beamLeft > 0 && !p.down) {
+          var m = beastMouth(e), ba = Math.atan2(p.y - m.y, p.x - m.x);
+          band(e, room, m.x, m.y, ba, d.beamLen, d.beamW, d.beamWarn, { mult: d.beamMult, magic: true, big: true },
+               [{ ef: { kind: "beam", x: m.x, y: m.y, ang: ba, len: d.beamLen, w: d.beamW, grow: 0.3, t: 1.2, max: 1.2, color: "#b070ff" } }]);
+          e.beamLeft--; e.t = d.beamGap;
+        } else { e.state = "ultWait"; e.t = d.beamWarn + 0.6; }
+      }
+      return;
+    }
+    if (e.state === "roar" || e.state === "breathWarn" || e.state === "ultWait" || e.state === "tired") { e.t -= dt; if (e.t <= 0) e.state = "idle"; return; }
+    if (e.stage === 1 || p.down) return;   // 1段階目は水晶が戦う
+    if (e.ai.bstar <= 0) {   // 大技（順番に）
+      var list = e.stage === 2 ? ["vortex", "hell", "bolt"] : ["beam", "half", "wrath"], u = list[e.ultI % list.length];
+      e.ultI++; e.ai.bstar = d.ultEvery; e.ai.bbreath = Math.max(e.ai.bbreath, 2.5);
+      Sound.play("skill");
+      if (u === "vortex") {   // 闇の大渦（リヴァイアサン）：まんなかへ引きよせる。外へ歩いてにげる
+        var vt = d.whirlTime;
+        hazards.push({ kind: "vortex", dark: true, from: e, x: room.pxW / 2, y: room.pxH / 2 + 24, r: d.whirlR, t: 0, warn: d.whirlWarn, life: vt, tick: 0, seed: Math.random() * 100 });
+        e.state = "ultWait"; e.t = d.whirlWarn + vt;
+        Battle.pop(e.x, e.y + 70, "闇の大渦！ 外へ歩いてにげろ！", "#ef5b5b", 10);
+      } else if (u === "hell") {   // 闇の地獄の炎（ケルベロス）：床の組ごとに順に火柱。光っていない床へ
+        var step = d.hellR * 2, shift = Math.floor(Math.random() * d.hellSets);
+        for (var gy = 0, y = 40; y < room.pxH - 24; y += step, gy++) {
+          for (var gx = 0, x = 40 + (gy % 2) * (step / 2); x < room.pxW - 24; x += step, gx++) {
+            if (room.hitsWall(x - 6, y - 6, 12, 12)) continue;
+            var k = (gx + gy + shift) % d.hellSets;
+            hazards.push({ kind: "circle", look: "hellfire", dark: true, from: e, x: x, y: y, r: d.hellR * 0.82, t: 0, warn: d.hellWarn + k * d.hellStep, show: k * d.hellStep, erupt: 0.45, hit: false,
+                           seed: Math.random() * 100, opts: { mult: d.hellMult, magic: true, big: true } });
+          }
+        }
+        e.state = "ultWait"; e.t = d.hellWarn + d.hellSets * d.hellStep + 0.4;
+        Battle.pop(e.x, e.y + 70, "闇の地獄の炎！ 光っていない床へ！", "#ef5b5b", 10);
+      } else if (u === "bolt") {   // 闇の黒い雷（ガルーダ）：足もとに印（追ってくる）→ 太い雷。boltN 回
+        e.state = "bolts"; e.t = 0.2; e.boltsLeft = d.bolts;
+        Battle.pop(e.x, e.y + 70, "闇の雷！ 印から走ってにげろ！", "#ef5b5b", 10);
+      } else if (u === "wrath") {   // 闇の大地の怒り（ガイア）：ためて部屋じゅうに闇の柱。よけられない
+        hazards.push({ kind: "wrath", dark: true, from: e, x: 0, y: 0, rw: room.pxW, rh: room.pxH, t: 0, warn: d.wrathCharge, erupt: d.wrathErupt, hit: false, seed: Math.random() * 100,
+                       opts: { pct: d.wrathPct, unavoidable: true, magic: true } });
+        e.state = "ultWait"; e.t = d.wrathCharge + d.wrathErupt + 0.8;
+        Battle.pop(e.x, e.y + 70, "闇の大地の怒り！ よけられない！ 回復しておこう！", "#c8a0ff", 10);
+      } else if (u === "half") {   // 闇の半分：画面の左か右の半分が光って、闇が落ちる。そのあと反対がわ
+        e.halfSide = Math.random() < 0.5 ? 0 : 1;
+        darkHalf(e, room, e.halfSide, d.halfWarn);
+        e.state = "half2"; e.t = d.halfWarn + 0.5;
+        Battle.pop(e.x, e.y + 70, "闇の半分！ 光っていない方へ！", "#ef5b5b", 10);
+      } else {   // 顔からの闇の光線（キングスブレードのような太い光）
+        e.state = "fbeam"; e.t = 0.3; e.beamLeft = d.beams;
+        Battle.pop(e.x, e.y + 70, "闇の光線！ 帯から横へにげろ！", "#ef5b5b", 10);
+      }
+      return;
+    }
+    if (e.ai.bbreath <= 0) {   // 闇の息：口から主人公の方へ
+      e.ai.bbreath = d.breathEvery;
+      var mo = beastMouth(e), ma = Math.atan2(p.y - mo.y, p.x - mo.x);
+      hazards.push({ kind: "cone", look: "ink", from: e, x: mo.x, y: mo.y, ang: ma, spread: d.breathSpread, len: d.breathLen,
+                     t: 0, warn: d.breathWarn, erupt: 0.5, hit: false, seed: Math.random() * 100, opts: { mult: d.breathMult, magic: true } });
+      e.state = "breathWarn"; e.t = d.breathWarn + 0.4;
+      Battle.pop(e.x, e.y + 50, "闇の息！", "#c8a0ff", 9);
+      return;
+    }
+  }
+  // 黒い雷は beast() の外で続ける（あいだも息は出さない）
+  function beastBolts(e, dt, p) {
+    var d = e.def;
+    e.t -= dt;
+    if (e.t <= 0 && e.boltsLeft > 0) {
+      hazards.push({ kind: "circle", look: "bolt", dark: true, from: e, x: p.x, y: p.y, r: d.boltR, t: 0, warn: d.boltWarn, lock: d.boltLock, erupt: 0.35, hit: false, track: p,
+                     seed: Math.random() * 100, opts: { mult: d.boltMult, magic: true, big: true } });
+      e.boltsLeft--; e.t = d.boltGap;
+    }
+    if (e.t <= 0 && e.boltsLeft <= 0) { e.state = "ultWait"; e.t = d.boltWarn + 0.4; }
+  }
+  function darkHalf(e, room, side, warn) {
+    var W = room.pxW / 2;
+    hazards.push({ kind: "rect", look: "darkhalf", from: e, x: side ? W : 0, y: 0, w: W, h: room.pxH, t: 0, warn: warn, erupt: 0.5, hit: false, seed: Math.random() * 100,
+                   opts: { mult: e.def.halfMult, magic: true, big: true } });
+  }
+  // 闇の水晶（1段階目。こわせる）：闇の玉を扇に飛ばす・主人公の方へ闇の光線
+  function updateCrystal(e, dt, room, p, hurt, api) {
+    var o = e.owner;
+    if (!o || o.dead || !o.def || o.def.kind !== "beast_boss") return;
+    var d = o.def;
+    e.cOrb -= dt; e.cBeam -= dt;
+    if (e.state === "cast") { e.t -= dt; if (e.t <= 0) e.state = "rest"; return; }
+    if (p.down || o.state === "morph") return;
+    var ang = Math.atan2(p.y - e.y, p.x - e.x);
+    if (e.cBeam <= 0) {
+      e.cBeam = d.crystalBeamEvery;
+      band(e, room, e.x, e.y - 10, ang, d.crystalBeamLen, d.crystalBeamW, d.crystalBeamWarn, { mult: d.crystalBeamMult, magic: true },
+           [{ ef: { kind: "beam", x: e.x, y: e.y - 10, ang: ang, len: d.crystalBeamLen, w: d.crystalBeamW, grow: 0.25, t: 0.8, max: 0.8, color: "#c9a8ff" } }]);
+      e.state = "cast"; e.t = d.crystalBeamWarn;
+      return;
+    }
+    if (e.cOrb <= 0) { e.cOrb = d.crystalOrbEvery; beastOrb(o, e, api, ang, d.orbN, d.orbSpread); e.state = "cast"; e.t = 0.4; }
+  }
+  function drawCrystal(e, cam, glow) {
+    var ctx = Render.ctx, x = Math.round(e.x - cam.x), y = Math.round(e.y - cam.y), bob = Math.round(Math.sin(glow * 3 + e.side) * 2);
+    ctx.save();
+    if (e.dead) ctx.globalAlpha = Math.max(0, e.fade / 0.4);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, y + 10, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+    Combat.glowDot(ctx, x, y - 16 + bob, 22 + 3 * Math.sin(glow * 6), "#e8d8ff", "#7a2aa0", e.state === "cast" ? 0.7 : 0.35);
+    var top = y - 40 + bob, mid = y - 16 + bob, bot = y + 4 + bob;
+    function poly(pts, c) { ctx.fillStyle = c; ctx.beginPath(); pts.forEach(function (q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill(); }
+    poly([[x, top], [x + 11, mid], [x, bot], [x - 11, mid]], "#2a1040");
+    poly([[x, top], [x + 11, mid], [x, mid + 4]], "#6a2aa8");
+    poly([[x, top], [x - 11, mid], [x, mid + 4]], "#9a5ae0");
+    poly([[x, mid + 4], [x + 11, mid], [x, bot]], "#3a1458");
+    poly([[x - 3, top + 8], [x - 1, top + 4], [x, mid - 2], [x - 4, mid - 4]], "rgba(240,220,255,0.8)");
+    ctx.strokeStyle = "#1a0828"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 11, mid); ctx.lineTo(x, bot); ctx.lineTo(x - 11, mid); ctx.closePath(); ctx.stroke();
+    if (e.flash > 0) { ctx.globalAlpha = 0.6; poly([[x, top], [x + 11, mid], [x, bot], [x - 11, mid]], "#ffffff"); }
+    ctx.restore();
+  }
+  // 魔獣の手（ふつうの敵。こわせる）：裂け目のふちをつかんで、こじ開けている。攻撃はしない（2026-12-03 保護者「手は開いてるから、手での攻撃は無し」）
+  function updateHand(e, dt, room, p) {
+    var o = e.owner;
+    if (!o || o.dead || !o.def || o.def.kind !== "beast_boss") return;
+    var rest = handRest(o, e.side);
+    e.x = rest.x; e.y = rest.y; e.alt = 0; e.state = "rest";
+  }
+  function drawHand(e, cam, glow) {
+    var ctx = Render.ctx, im = e.side === "l" ? BEAST.handL : BEAST.handR;
+    if (!im.complete || !im.naturalWidth) return;
+    var x = Math.round(e.x - cam.x), y = Math.round(e.y - cam.y), lift = Math.round(e.alt || 0), w = im.naturalWidth, h = im.naturalHeight;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (e.dead) ctx.globalAlpha = Math.max(0, e.fade / 0.4);
+    if (e.state !== "rest") {   // 床のかげ
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, y + 6, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // 空中・床では、つめを下へ向ける（左手は右へ90度、右手は左へ90度）
+      ctx.translate(x, y - lift - 6); ctx.rotate(e.side === "l" ? -Math.PI / 2 : Math.PI / 2 * 0.6);
+      ctx.drawImage(im, -Math.round(w / 2), -Math.round(h / 2));
+    } else ctx.drawImage(im, x - Math.round(w / 2), y - Math.round(h / 2));
+    if (e.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; ctx.drawImage(whiteOf("hand|" + e.side, im), e.state !== "rest" ? -Math.round(w / 2) : x - Math.round(w / 2), e.state !== "rest" ? -Math.round(h / 2) : y - Math.round(h / 2)); }
+    ctx.restore();
+    if (e.state === "stuck") Combat.glowDot(ctx, x, y - 4, 16 + Math.sin(glow * 16) * 2, "#fff3c4", "#ffd24a", 0.25);   // すきあり
+  }
+  // 魔獣の絵：裂け目と顔（手は手の敵がかく）
+  function drawBeast(ctx, e, x, y, glow) {
+    if (!beastReady() || e.state === "dormant") return;
+    var ox = x - 96, oy = y - 96, k = e.emergeK || 0;
+    Combat.glowDot(ctx, x - 4, y - 6, 80 + 6 * Math.sin(glow * 3), "#3a1050", "#7a2aa0", 0.25);
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(BEAST.rift, Math.round(ox), Math.round(oy));
+    var s = 1 + 0.25 * k, fw = BEAST.face.naturalWidth, fh = BEAST.face.naturalHeight;
+    var fx = ox + BEAST.faceAt.x + fw / 2, fy = oy + BEAST.faceAt.y + fh / 2 + e.def.descend * k;
+    ctx.drawImage(BEAST.face, Math.round(fx - fw * s / 2), Math.round(fy - fh * s / 2), Math.round(fw * s), Math.round(fh * s));
+    if (e.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(whiteOf("face", BEAST.face), Math.round(fx - fw * s / 2), Math.round(fy - fh * s / 2), Math.round(fw * s), Math.round(fh * s)); }
+    ctx.restore();
+    BEAST.eyes.forEach(function (p) { Combat.glowDot(ctx, fx + (p.x - fw / 2) * s, fy + (p.y - fh / 2) * s, 4 + 2 * Math.sin(glow * 12), "#ffffff", "#ff3040", 0.7); });
+    if (e.state === "breathWarn") Combat.glowDot(ctx, fx + (BEAST.mouth.x - fw / 2) * s, fy + (BEAST.mouth.y - fh / 2) * s, 8 + 4 * Math.sin(glow * 30), "#e8d8ff", "#7a2aa0", 0.7);
+  }
+  // ボスの崩れる演出の絵（core.js から）
+  function drawBeastStill(octx, fx, fy) {
+    if (!beastReady()) return;
+    octx.drawImage(BEAST.rift, fx - 96, fy - 96); octx.drawImage(BEAST.face, fx - 96 + BEAST.faceAt.x, fy - 96 + BEAST.faceAt.y);
+  }
   function mirrorVis(h) {
     h.vis.forEach(function (v) {
       if (v.done || h.t < h.warn - (v.lead || 0)) return;
@@ -2917,28 +3288,46 @@ var Bosses = (function () {
     }
   }
   // 大地の怒り：ためのあいだは床がだんだん金と緑に光り、光のつぶがのぼる。本番は部屋じゅうに光の柱がふき出す
+  // 魔獣の「闇の半分」（2026-12-03）：予告は半分が赤むらさきにだんだん濃く光る（数つき）。本番は上から闇が落ちて、黒いもやと光のすじ
+  function drawDarkHalf(ctx, h, x, y, glow) {
+    if (h.t < h.warn) {
+      var k = h.t / h.warn, pulse = 0.5 + 0.5 * Math.sin(glow * (10 + 16 * k));
+      ctx.fillStyle = "rgba(150,40,120," + (0.08 + 0.22 * k + 0.08 * pulse * k).toFixed(2) + ")"; ctx.fillRect(x, y, h.w, h.h);
+      ctx.strokeStyle = "rgba(255,90,120," + (0.4 + 0.5 * k).toFixed(2) + ")"; ctx.lineWidth = 3; ctx.strokeRect(x + 2, y + 2, h.w - 4, h.h - 4);
+      Render.text(String(Math.ceil(h.warn - h.t)), x + h.w / 2, y + h.h / 2, { size: 16, align: "center", bold: true, color: "rgba(255,200,220,0.9)" });
+      return;
+    }
+    var q = Math.min(1, (h.t - h.warn) / h.erupt), fade = 1 - q;
+    ctx.fillStyle = "rgba(20,0,35," + (0.75 * fade).toFixed(2) + ")"; ctx.fillRect(x, y, h.w, h.h);
+    for (var i = 0; i < 14; i++) {   // 上から落ちる闇の光のすじ
+      var sx = x + rnd(h.seed + i) * h.w, len = 60 + rnd(h.seed + i * 3) * 80, sy = y + (q * 1.6 + rnd(h.seed + i * 5)) % 1 * h.h - len;
+      var g = ctx.createLinearGradient(0, sy, 0, sy + len);
+      g.addColorStop(0, "rgba(140,70,230,0)"); g.addColorStop(1, "rgba(220,190,255," + fade.toFixed(2) + ")");
+      ctx.fillStyle = g; ctx.fillRect(Math.round(sx), Math.round(sy), 3, Math.round(len));
+    }
+  }
   function drawWrath(ctx, h, cam, glow) {
     var x0 = -cam.x, y0 = -cam.y, W = h.rw, H = h.rh;
     if (h.t < h.warn) {
       var k = h.t / h.warn, pulse = 0.5 + 0.5 * Math.sin(glow * (8 + 14 * k));
-      ctx.fillStyle = "rgba(255,226,110," + (0.04 + 0.16 * k + 0.05 * pulse * k).toFixed(2) + ")"; ctx.fillRect(x0, y0, W, H);
+      ctx.fillStyle = "rgba(" + (h.dark ? "90,30,140" : "255,226,110") + "," + (0.04 + 0.16 * k + 0.05 * pulse * k).toFixed(2) + ")"; ctx.fillRect(x0, y0, W, H);
       for (var i = 0; i < 40; i++) {   // のぼる光のつぶ
         var px = x0 + rnd(h.seed + i) * W, ph = (glow * (0.6 + rnd(h.seed + i * 3)) + rnd(h.seed + i * 7)) % 1, py = y0 + TILE * 2 + rnd(h.seed + i * 5) * (H - TILE * 2) - ph * 30;
-        Combat.glowDot(ctx, px, py, 2 + 2 * k, "#fffbe0", i % 2 ? "#ffd84a" : "#9cff7a", (0.3 + 0.6 * k) * (1 - ph));
+        Combat.glowDot(ctx, px, py, 2 + 2 * k, h.dark ? "#f0e0ff" : "#fffbe0", i % 2 ? (h.dark ? "#a060ff" : "#ffd84a") : (h.dark ? "#5a1a90" : "#9cff7a"), (0.3 + 0.6 * k) * (1 - ph));
       }
       var left = h.warn - h.t;
-      if (!h.ally) Render.text("大地の怒り " + Math.ceil(left), x0 + W / 2, y0 + TILE * 2 + 18, { size: 12, align: "center", bold: true, color: "#ffe066" });
+      if (!h.ally) Render.text((h.dark ? "闇の大地の怒り " : "大地の怒り ") + Math.ceil(left), x0 + W / 2, y0 + TILE * 2 + 18, { size: 12, align: "center", bold: true, color: h.dark ? "#d8b8ff" : "#ffe066" });
       return;
     }
     var q = Math.min(1, (h.t - h.warn) / h.erupt), fade = 1 - q;
-    ctx.fillStyle = "rgba(255,250,210," + (0.55 * fade).toFixed(2) + ")"; ctx.fillRect(x0, y0, W, H);   // ぱっと光る
+    ctx.fillStyle = "rgba(" + (h.dark ? "60,10,90" : "255,250,210") + "," + (0.55 * fade).toFixed(2) + ")"; ctx.fillRect(x0, y0, W, H);   // ぱっと光る
     for (var cx = 20; cx < W; cx += 40) for (var cy = TILE * 2 + 20; cy < H; cy += 36) {   // 光の柱
       var jx = x0 + cx + (rnd(h.seed + cx + cy * 3) - 0.5) * 20, jy = y0 + cy + (rnd(h.seed + cx * 7 + cy) - 0.5) * 16;
       var ph = Math.min(1, q * 3 + rnd(h.seed + cx + cy) * 0.3), ht = 70 * Math.sin(ph * Math.PI / 2), w = 10 * fade + 2;
       var g = ctx.createLinearGradient(0, jy - ht, 0, jy);
-      g.addColorStop(0, "rgba(255,240,150,0)"); g.addColorStop(0.5, "rgba(190,255,140," + (0.6 * fade).toFixed(2) + ")"); g.addColorStop(1, "rgba(255,255,230," + (0.95 * fade).toFixed(2) + ")");
+      g.addColorStop(0, (h.dark ? "rgba(80,20,140,0)" : "rgba(255,240,150,0)")); g.addColorStop(0.5, "rgba(" + (h.dark ? "140,70,230" : "190,255,140") + "," + (0.6 * fade).toFixed(2) + ")"); g.addColorStop(1, "rgba(" + (h.dark ? "230,200,255" : "255,255,230") + "," + (0.95 * fade).toFixed(2) + ")");
       ctx.fillStyle = g; ctx.fillRect(jx - w / 2, jy - ht, w, ht);
-      ctx.fillStyle = "rgba(255,220,90," + (0.5 * fade).toFixed(2) + ")"; ctx.beginPath(); ctx.ellipse(jx, jy, w, w * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(" + (h.dark ? "120,60,200" : "255,220,90") + "," + (0.5 * fade).toFixed(2) + ")"; ctx.beginPath(); ctx.ellipse(jx, jy, w, w * 0.4, 0, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -3073,7 +3462,7 @@ var Bosses = (function () {
   // フェニックスのよみがえり（2026-12-01）：HP が0になったとき、1回だけたまごになる（ダメージを与えるところから呼ぶ。たまごになったら true）
   function guardDeath(e) {
     if (e && !e.dead && e.hp <= 0 && e.def && e.def.kind === "darklord_boss" && !e.mjobs) { startMirror(e); return true; }   // 闇の王 → 鏡の王（2026-12-02）
-    if (e && !e.dead && e.hp <= 0 && e.def && e.def.kind === "mirror_boss") { e.hp = 0; removeHazards(e); return false; }   // 鏡の王：HP は1本。0でたおれる
+    if (e && !e.dead && e.hp <= 0 && e.def && e.def.kind === "mirror_boss") { if (!e.morph) startMorph2(e); return true; }   // 鏡の王 → 魔獣（2026-12-03）
     if (!e || e.dead || e.hp > 0 || !e.def || e.def.kind !== "phoenix_gj" || e.eggUsed) return false;
     var d = e.def;
     e.eggUsed = true; e.hp = Math.round(e.maxHp * d.eggHp); e.state = "egg"; e.t = d.eggTime; e.eggMax = d.eggTime; e.emberT = 1.2; e.status = {};
@@ -4014,6 +4403,7 @@ var Bosses = (function () {
         return;
       }
       var x = h.x - cam.x, y = h.y - cam.y;
+      if (h.look === "darkhalf") { drawDarkHalf(ctx, h, x, y, glow); return; }
       if (h.t < h.warn) drawRootWarn(ctx, h, x, y, glow);
       else drawRootErupt(ctx, h, x, y);
     });
@@ -4192,21 +4582,21 @@ var Bosses = (function () {
     if (h.t < (h.show || 0)) return;
     if (h.t < h.warn) {
       var k = (h.t - (h.show || 0)) / Math.max(0.01, h.warn - (h.show || 0));
-      ctx.fillStyle = "rgba(255,60,30," + (0.10 + 0.30 * k + 0.06 * Math.sin(glow * 18)).toFixed(2) + ")";
+      ctx.fillStyle = "rgba(" + (h.dark ? "120,40,200" : "255,60,30") + "," + (0.10 + 0.30 * k + 0.06 * Math.sin(glow * 18)).toFixed(2) + ")";
       ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "rgba(255,140,60," + (0.5 + 0.45 * k).toFixed(2) + ")"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "rgba(" + (h.dark ? "190,120,255" : "255,140,60") + "," + (0.5 + 0.45 * k).toFixed(2) + ")"; ctx.lineWidth = 2; ctx.stroke();
       var rr = h.r * (1 - k) + 2;   // ちぢむ輪：0になったときに火柱が立つ
-      ctx.strokeStyle = "rgba(255,230,160,0.85)"; ctx.lineWidth = 1;
+      ctx.strokeStyle = (h.dark ? "rgba(230,200,255,0.85)" : "rgba(255,230,160,0.85)"); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
       return;
     }
     var q = Math.min(1, (h.t - h.warn) / h.erupt), fade = 1 - q, hh = 54 * Math.min(1, q * 5) * (0.5 + 0.5 * fade);
     var g = ctx.createLinearGradient(0, y - hh, 0, y);
-    g.addColorStop(0, "rgba(120,20,20,0)"); g.addColorStop(0.35, "rgba(232,70,28," + (0.75 * fade).toFixed(2) + ")"); g.addColorStop(1, "rgba(255,230,140," + (0.95 * fade).toFixed(2) + ")");
+    g.addColorStop(0, (h.dark ? "rgba(30,0,50,0)" : "rgba(120,20,20,0)")); g.addColorStop(0.35, "rgba(" + (h.dark ? "110,40,190" : "232,70,28") + "," + (0.75 * fade).toFixed(2) + ")"); g.addColorStop(1, "rgba(" + (h.dark ? "220,180,255" : "255,230,140") + "," + (0.95 * fade).toFixed(2) + ")");
     ctx.fillStyle = g; ctx.fillRect(Math.round(x - h.r * 0.7), Math.round(y - hh), Math.round(h.r * 1.4), Math.round(hh));
     for (var i = 0; i < 6; i++) {   // 火の粉
       var a = rnd(h.seed + i) * Math.PI * 2, rr2 = h.r * (0.3 + 0.7 * q);
-      Render.rect(Math.round(x + Math.cos(a) * rr2), Math.round(y - q * 30 - rnd(h.seed * 2 + i) * 20), 2, 2, "rgba(255,200,90," + fade.toFixed(2) + ")");
+      Render.rect(Math.round(x + Math.cos(a) * rr2), Math.round(y - q * 30 - rnd(h.seed * 2 + i) * 20), 2, 2, "rgba(" + (h.dark ? "200,150,255" : "255,200,90") + "," + fade.toFixed(2) + ")");
     }
   }
   // ラフレシアの毒の霧：紫のもやが、ゆっくりうずを巻いてのこる。はじめはふわっと広がり、終わりぎわはうすくなる
@@ -4580,22 +4970,22 @@ var Bosses = (function () {
     var x = h.x - cam.x, y = h.y - cam.y, R = h.r, warn = h.t < h.warn, k = warn ? h.t / h.warn : 1;
     var end = h.t > h.warn + h.life - 0.5 ? Math.max(0, (h.warn + h.life - h.t) / 0.5) : 1;
     ctx.save();
-    ctx.fillStyle = "rgba(10,40,90," + (0.35 * k * end).toFixed(2) + ")";
+    ctx.fillStyle = "rgba(" + (h.dark ? "25,5,45" : "10,40,90") + "," + (0.35 * k * end).toFixed(2) + ")";
     ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.7, 0, 0, Math.PI * 2); ctx.fill();
     if (!h.ally) {
-      ctx.fillStyle = "rgba(40,90,170," + (0.25 * k * end).toFixed(2) + ")";
+      ctx.fillStyle = "rgba(" + (h.dark ? "70,30,120" : "40,90,170") + "," + (0.25 * k * end).toFixed(2) + ")";
       ctx.beginPath(); ctx.ellipse(x, y, R * 0.7, R * 0.49, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "rgba(200,60,90," + (0.25 * k * end).toFixed(2) + ")";
       ctx.beginPath(); ctx.ellipse(x, y, R * 0.35, R * 0.245, 0, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.strokeStyle = "rgba(140,208,240," + ((warn ? 0.4 + 0.5 * k : 0.7) * end).toFixed(2) + ")"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(" + (h.dark ? "180,130,240" : "140,208,240") + "," + ((warn ? 0.4 + 0.5 * k : 0.7) * end).toFixed(2) + ")"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
     if (!warn) {
       var rot = -glow * 3;
       // うずの線（2026-12-01：回る白い線に残像。少し前の位置に、うすい線を4本重ねる）
       for (var tr = 4; tr >= 0; tr--) {
         var tRot = rot + tr * 0.14, tA = tr ? 0.42 * (1 - tr / 5) : 0.8;
-        ctx.strokeStyle = (tr ? "rgba(160,215,255," : "rgba(235,250,255,") + (tA * end).toFixed(2) + ")";
+        ctx.strokeStyle = (tr ? (h.dark ? "rgba(170,120,230," : "rgba(160,215,255,") : (h.dark ? "rgba(235,215,255," : "rgba(235,250,255,")) + (tA * end).toFixed(2) + ")";
         ctx.lineWidth = tr ? 2 + tr * 0.6 : 2.5;
         for (var arm = 0; arm < 6; arm++) {
           ctx.beginPath();
@@ -4609,7 +4999,7 @@ var Bosses = (function () {
       }
       for (var f = 0; f < 18; f++) {   // 泡
         var fa = rot * 1.3 + f * 0.9, fr = R * ((f * 0.137 + glow * 0.4) % 1);
-        Render.rect(Math.round(x + Math.cos(fa) * fr), Math.round(y + Math.sin(fa) * fr * 0.7), 2, 2, "rgba(240,250,255," + (0.6 * end).toFixed(2) + ")");
+        Render.rect(Math.round(x + Math.cos(fa) * fr), Math.round(y + Math.sin(fa) * fr * 0.7), 2, 2, "rgba(" + (h.dark ? "220,190,255" : "240,250,255") + "," + (0.6 * end).toFixed(2) + ")");
       }
     }
     ctx.restore();
@@ -4627,13 +5017,13 @@ var Bosses = (function () {
       return;
     }
     var q = (h.t - h.warn) / h.erupt, fade = Math.max(0, 1 - q);
-    if (q < 0.25) { ctx.fillStyle = "rgba(255,255,255," + (0.5 * (1 - q / 0.25)).toFixed(2) + ")"; ctx.beginPath(); ctx.ellipse(x, y, h.r * 1.6, h.r * 1.1, 0, 0, Math.PI * 2); ctx.fill(); }   // 落ちた瞬間の白い光
+    if (q < 0.25) { ctx.fillStyle = "rgba(" + (h.dark ? "180,120,255" : "255,255,255") + "," + (0.5 * (1 - q / 0.25)).toFixed(2) + ")"; ctx.beginPath(); ctx.ellipse(x, y, h.r * 1.6, h.r * 1.1, 0, 0, Math.PI * 2); ctx.fill(); }   // 落ちた瞬間の白い光
     ctx.fillStyle = "rgba(200,160,255," + (0.45 * fade).toFixed(2) + ")";
     ctx.beginPath(); ctx.ellipse(x, y, h.r * (1 + q * 0.4), h.r * 0.7 * (1 + q * 0.4), 0, 0, Math.PI * 2); ctx.fill();
     var pts = [], yy = y - 200, xx = x, sd = h.seed;
     while (yy < y) { pts.push([xx, yy]); yy += 14 + (sd * 7 % 6); sd += 1.37; xx = x + Math.sin(sd * 3.1) * 9 * (1 - (yy - (y - 200)) / 260); }
     pts.push([x, y]);
-    [[16, "rgba(70,20,140," + (0.5 * fade).toFixed(2) + ")"], [9, "rgba(150,80,240," + (0.85 * fade).toFixed(2) + ")"], [4, "rgba(230,200,255," + fade.toFixed(2) + ")"], [2, "rgba(255,255,255," + fade.toFixed(2) + ")"]].forEach(function (L) {
+    [[16, "rgba(" + (h.dark ? "20,0,40" : "70,20,140") + "," + (0.5 * fade).toFixed(2) + ")"], [9, "rgba(" + (h.dark ? "90,30,170" : "150,80,240") + "," + (0.85 * fade).toFixed(2) + ")"], [4, "rgba(230,200,255," + fade.toFixed(2) + ")"], [2, "rgba(255,255,255," + fade.toFixed(2) + ")"]].forEach(function (L) {
       ctx.strokeStyle = L[1]; ctx.lineWidth = L[0]; ctx.beginPath();
       pts.forEach(function (pt, i) { if (i) ctx.lineTo(pt[0], pt[1]); else ctx.moveTo(pt[0], pt[1]); });
       ctx.stroke();
@@ -4751,6 +5141,7 @@ var Bosses = (function () {
   // ボスの絵
   function draw(e, cam, glow) {
     var x = Math.round(e.x - cam.x), y = Math.round(e.y - cam.y), d = e.def, ctx = Render.ctx;
+    if (e.morph) { drawMorph(ctx, e, x, y, glow); return; }
     if (d.kind === "icefang_boss") drawIceFang(ctx, e, x, y, glow);
     else if (d.kind === "wolf_boss") {
       // 段階7-2c：ドット絵（monsters.js、52×40）。足もとは y＋11
@@ -5353,6 +5744,8 @@ var Bosses = (function () {
       if (e.state === "windup") Render.text("！", x, y - 74, { size: 11, align: "center", bold: true, color: "#ffd24a" });
     } else if (d.kind === "mirror_boss") {
       drawMirror(ctx, e, x, y, glow);
+    } else if (d.kind === "beast_boss") {
+      drawBeast(ctx, e, x, y, glow);
     } else if (d.kind === "darklord_boss") {
       // 闇の王（32×46。2026-12-02）：足もとに闇のもや。消えるときはうすくなり、消えているあいだは出てくる所に赤い印だけ
       if (e.state === "blinkWait" && e.blinkTo) {
@@ -5565,7 +5958,7 @@ var Bosses = (function () {
   }
   function addDust(x, y) { dust.push({ x: x, y: y, t: 0, max: 0.6, s: Math.random() }); }
 
-  return { shadowImg: shadowImg, hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
+  return { hooks: hooks, shadowImg: shadowImg, updateHand: updateHand, drawHand: drawHand, updateCrystal: updateCrystal, drawCrystal: drawCrystal, drawBeastStill: drawBeastStill, hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
            rayLength: rayLength, drawChargeLine: drawChargeLine, addDust: addDust, drawRock: drawRock, drawDarkArrow: drawDarkArrow,
            rockBreak: rockBreak, guardFront: guardFront, crackShell: crackShell, shellMult: shellMult, octoMult: octoMult, douse: douse, giantMult: giantMult, fdragonMult: fdragonMult, drawBubble: drawBubble, drawWeb: drawWeb, drawTomahawk: drawTomahawk, shakeOffset: shakeOffset, addAlly: addAlly, drawDarkBolt: drawDarkBolt, drawBigFireball: drawBigFireball, drawDarkOrb: drawDarkOrb, addFog: addFog, blizzard: blizzard,
            frost: function () { return frost; }, meltArmor: meltArmor, armorMult: armorMult, icicleImg: icicleImg };

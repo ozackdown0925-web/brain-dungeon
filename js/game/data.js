@@ -1194,7 +1194,7 @@ var GameData = (function () {
   //   消えてうしろに出る（blinkEvery 秒ごと）：すっと消え、主人公のうしろに赤い印 → blinkWarn 秒後に出てきて、すぐ3回切り。
   //   大技「闇の大剣」（bladeEvery 秒ごと）：大剣をかかげる。主人公のいる所を中心に、床に十字の赤い剣の形 → 十字に斬撃（HP 半分からは、つづけて×の形も）。
   //     線の上にいなければ当たらない。そのあと tired 秒つかれる（すきあり）。
-  //   HP が0になると、第2形態「鏡の王」に変身する（bosses.js の guardDeath）。第3形態（魔獣）はあとで作る。
+  //   HP が0になると、第2形態「鏡の王」に変身する（bosses.js の guardDeath）。第3形態は魔獣（maou_beast）。
   ENEMIES.darklord_boss = {
     name: "闇の王", kind: "darklord_boss", boss: true, maou: 1, hp: 12000, patk: 165, matk: 160, pdef: 15, mdef: 15,
     res: {}, speed: 42, speedHalf: 50, r: 11, color: "#3e2458",
@@ -1207,7 +1207,7 @@ var GameData = (function () {
   //   職を変えながら戦う。1回の戦いで mirrorJobs（召喚士をのぞく10職）からランダムに4職。HP は1本（darklord_boss の mirrorHp。2026-12-03 保護者：職ごとの HP は大変）。
   //   ふだんの技2つを skillsBeforeUlt 回（かわりばんこ）使ったら最強技（★7）を出して次の職へ。HP が 1/4 へるごとにも次の職へ。4職を順にまわる。
   //   技は仲間が使うときと同じ見た目・同じ動き（2026-12-03 保護者「技のエフェクトが違う」）。よけられるように、地面に予告を出す。
-  //   HP が0になると、この姿がたおれる（第3形態の魔獣はあとで作る。今はここで戦いが終わる）。
+  //   HP が0になると、第3形態の魔獣に変わる（2026-12-03）。
   function mirrorDef(job, name, weapon, more) {
     var d = { name: name, defeatName: "鏡の王", kind: "mirror_boss", job: job, weapon: weapon, boss: true, maou: 2, hp: 3800, patk: 165, matk: 160, pdef: 15, mdef: 15,
               res: {}, speed: 48, r: 10, color: "#3e2458", keepAway: 0, reach: 22, windup: 0.45, cooldown: 1.2, hitMult: 0.9,
@@ -1242,6 +1242,27 @@ var GameData = (function () {
   ENEMIES.darklord_boss.mirrorJobs = ["knightking", "dragoon", "grandarcher", "timesage", "archmage", "wushen", "archbishop", "swordsaint", "champion", "holylancer"];
   ENEMIES.darklord_boss.mirrorCount = 4;
   ENEMIES.darklord_boss.mirrorHp = 9000;   // 鏡の王の HP は1本（2026-12-03 保護者）。1/4 へるごと・最強技のあとに次の職へ
+  // 魔王・第3形態「魔獣」（2026-12-03。数字は仮）：鏡の王をたおすと、画面が光って白いシルエットが消え、メッセージのあと次元が裂けて出てくる（保護者の案）。
+  //   絵は保護者が描いた魔獣（assets/maou/。裂け目・顔・左右の手に分けた）。部屋の上のまんなかの裂け目から顔を出し、裂け目のふちを左右の手がつかむ。
+  //   戦いは3段階（2026-12-03 保護者の案）。魔獣の HP のバーは顔の HP（1・2段階目は顔に攻撃がとどかない）。
+  //   1段階目：裂け目の左右の闇の水晶（beast_crystal。HP crystalHp）をこわす。水晶が闇の玉（扇に orbN こ）と闇の光線を撃つ。
+  //   2段階目：手（beast_hand。HP handHp）をこわす。手は裂け目のふちをつかんでこじ開けているので、攻撃はしない（2026-12-03 保護者）。
+  //     魔獣は闇にそまった幻獣の大技を順に（ultEvery 秒ごと）：リヴァイアサンの大渦 → ケルベロスの地獄の炎 → ガルーダの黒い雷。あいだに闇の息。
+  //   3段階目：顔が descend ドット下りてきて、顔に攻撃がとどく。大技は 闇の光線（顔からキングスブレードのような帯を beams 回）→ 闇の半分（画面の左か右の半分 → 反対がわ）→ 闇の大地の怒り（よけられない。最大 HP の wrathPct）。あいだに闇の息。
+  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, maou: 3, hp: 9000, patk: 170, matk: 170, pdef: 15, mdef: 15,
+    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 3000, crystalHp: 2500, descend: 26, wakeDy: 100,
+    crystalDx: 180, crystalDy: 100, crystalOrbFirst: 2.5, crystalOrbEvery: 5, crystalBeamFirst: 5, crystalBeamEvery: 8, crystalBeamWarn: 1.0, crystalBeamLen: 420, crystalBeamW: 26, crystalBeamMult: 1.1,
+    orbN: 5, orbSpread: 0.22, orbSpeed: 120, orbMult: 0.8,
+    breathFirst: 4, breathEvery: 6, breathWarn: 1.0, breathSpread: 0.45, breathLen: 260, breathMult: 1.2,
+    ultFirst: 3, ultEvery: 10, tired: 2.5,
+    whirlR: 150, whirlWarn: 1.2, whirlTime: 6, whirlPull: 18, whirlPullIn: 36, whirlMid: 0.7, whirlInner: 0.35, whirlMidMult: 0.6, whirlInnerMult: 1.4,
+    hellR: 24, hellSets: 3, hellStep: 1.2, hellWarn: 1.3, hellMult: 1.8,
+    bolts: 7, boltR: 24, boltWarn: 1.26, boltLock: 0.61, boltGap: 0.45, boltMult: 1.2,
+    beams: 3, beamLen: 520, beamW: 44, beamWarn: 1.0, beamGap: 1.3, beamMult: 1.8,
+    halfWarn: 1.6, halfWarn2: 1.4, halfMult: 2.0,
+    wrathCharge: 3.0, wrathErupt: 0.8, wrathPct: 0.4 };
+  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", hp: 3000, patk: 170, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
+  ENEMIES.beast_crystal = { name: "闇の水晶", kind: "beast_crystal", hp: 2500, patk: 170, matk: 170, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#6a2aa8" };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
@@ -1633,7 +1654,7 @@ var GameData = (function () {
     },
     // 玉座の間（試し。2026-12-02）：魔王と戦ってみるための仮のダンジョン。本当は魔王城25階（玉座の間）。
     //   魔王城ができるまでは、幻獣の祠と同じく、デバッグ用のセーブと全開放の試しのときだけ地図に出す（worldmap.js）。魔王城ができたら消して、25階へ移す。
-    //   今は第1形態（闇の王）と第2形態（鏡の王）。前後の文は Claude が書いた仮の文（保護者があとで直す）
+    //   第1形態（闇の王）→ 第2形態（鏡の王）→ 第3形態（魔獣）。前後の文は Claude が書いた仮の文（保護者があとで直す）
     maou_trial: {
       id: "maou_trial", shrine: true, castle: 25, tagline: "魔王が待つ玉座の間（試し）。", intro: ["黒い石の長い廊下。奥に、大きな扉がある。", "扉の向こうに、魔王が待っているという。"],
       region: "noctgard", name: "玉座の間（試し）", short: "玉座の間", floors: 1, needs: null, depthBase: 125, theme: "temple", tier: 4,
@@ -1641,7 +1662,7 @@ var GameData = (function () {
       bosses: {
         1: { enemy: "darklord_boss", title: "魔王に挑みし者", room: "throne",
              before: ["玉座の間は、しんと静まりかえっている。", "玉座から、マントの影がゆっくりと立ち上がった。", "「よくぞ来た。だが、ここが旅の終わりだ」", "闇の王が、大剣をぬいた！"],
-             after: ["鏡の王の影が、音もなくくだけちった。", "「……まだだ。まだ終わらぬ……」", "（第3形態の魔獣は、これから作ります）"] }
+             after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "裂け目がとじ、夜のバルコニーに静けさがもどった。", "（エンディングと闇の闘技場は、これから作ります）"] }
       }
     },
     // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」
