@@ -268,6 +268,21 @@
     chooseEl.hidden = false;
   }
 
+  // 魔王の階の中間地点（2026-12-03 保護者）：鏡の王をたおしたことがあれば、はじめからか玉座の間からかを選ぶ
+  function chooseThroneStart() {
+    choosing = true; Input.releaseAll();
+    document.getElementById("chooseTitle").textContent = "どこから挑む？";
+    var lead = document.getElementById("chooseLead"); lead.textContent = "";
+    ["前に、鏡の王をたおしている。", "玉座の間（鏡の王をたおしたところ）から、魔獣に挑むこともできる。"].forEach(function (t) { var d = document.createElement("div"); d.className = "story"; d.textContent = t; lead.appendChild(d); });
+    var box = document.getElementById("chooseList"); box.textContent = "";
+    [["玉座の間から挑む", startFromThrone], ["はじめから（闇の王から）", null]].forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "btn wide"; b.textContent = o[0];
+      b.addEventListener("click", function () { choosing = false; chooseEl.hidden = true; updateButtons(true); if (o[1]) o[1](); });
+      box.appendChild(b);
+    });
+    chooseEl.hidden = false;
+  }
   // ダンジョンにはじめて入ったとき（2026-11-04）：そのダンジョンの短い文を1回だけ出す。読んでいるあいだは、時間も敵も止まる
   function showIntro() {
     var id = dg.dungeon, D = GameData.dungeonOf(id);
@@ -279,6 +294,7 @@
   // ボスをたおした：子オオカミは逃げ、つるが消え、ごほうびの宝箱（レア以上）2つと出口が現れる
   function bossDefeated(e) {
     dg.bossDown = true; boss = null;
+    if (dg.bossInfo && dg.bossInfo.room === "throne") setMaouCheck(false);   // 魔王をたおしたら、中間地点は消す
     Bosses.bossDown();
     Enemies.alive().forEach(function (o) { if (o.type === "wolf_pup" || o.summoned) { o.dead = true; o.fade = 0.4; } });   // 呼ばれた敵（子オオカミ・毒ガエル・瘴気の霊）も消える
     var c = dg.cells[curKey];
@@ -315,8 +331,8 @@
   }
 
   // ---------- 演出 ----------
-  function startExitCine(ex) {
-    cine = { kind: "exit", t: 0, dur: 1.6, x: ex.x, y: ex.y };
+  function startExitCine(ex, kind) {
+    cine = { kind: kind || "exit", t: 0, dur: 1.6, x: ex.x, y: ex.y };
     Input.releaseAll(); A.move = 0;
     Sound.play("door");
   }
@@ -408,6 +424,7 @@
     if (cine.t < cine.dur) return;
     var done = cine; cine = null;
     if (done.kind === "exit") { run.blackout = true; finish("clear"); }
+    else if (done.kind === "escape") { run.blackout = true; finish("escape"); }
     else bossDefeated(done.e);
   }
 
@@ -504,13 +521,38 @@
     e.dead = true; e.fade = 0; if (e.slot) e.slot.dead = true;
     boss = null; Bosses.bossDown();
     if (!c || !c.throne) return;
-    c.bossCell = false; c.backOpen = true;
-    c.throne = { x: c.throne.x - 56, y: c.throne.y };
-    for (var y = 0; y <= 2; y++) for (var x = 19; x <= 21; x++) room.setTile(x, y, y === 0 ? ":" : ".");
-    setDoor(c, "s", ":");
-    say("……玉座がずれて、うしろに道が開いた");
+    openThrone(c);
+    // 中間地点（2026-12-03 保護者）：玉座の間に出口の光。ここで脱出してもよいし、そのまま奥へ挑んでもよい。次は玉座の間から挑める
+    setMaouCheck(true);
+    run.bossSave = null; run.bossRetried = false;   // 魔獣とのやり直しは、バルコニーに入ったときの HP・時間から（もう1回）
+    say("……玉座がずれて、うしろに道が開いた（出口の光でいったん帰ることもできる）");
     snapshot();
   };
+  // 玉座の間を「鏡の王をたおしたあと」のようすにする：玉座がずれて北に道・南の扉も開く・出口の光
+  function openThrone(c) {
+    c.bossCell = false; c.backOpen = true;
+    c.enemies.forEach(function (slot) { slot.dead = true; });
+    if (!c.thronePushed) { c.thronePushed = true; c.throne = { x: c.throne.x - 56, y: c.throne.y }; }
+    for (var y = 0; y <= 2; y++) for (var x = 19; x <= 21; x++) c.room.setTile(x, y, y === 0 ? ":" : ".");
+    setDoor(c, "s", ":");
+    c.escape = { x: c.center.x + 72, y: c.center.y + 40 };
+  }
+  var tryCheck = {};   // 試しモードでは、セーブに残さず、開いているあいだだけ覚える
+  function maouCheckOn() { return trial.tryMode ? !!tryCheck[dg.dungeon] : GameState.maouCheck(dg.dungeon); }
+  function setMaouCheck(on) { if (trial.tryMode) tryCheck[dg.dungeon] = on; else GameState.setMaouCheck(dg.dungeon, on); }
+  function throneKey() { for (var k in dg.cells) if (dg.cells[k].throne) return k; return null; }
+  // 中間地点から始める：大広間の扉は開いていて、玉座の間（鏡の王をたおしたあと）に立つ。音楽はなし
+  function startFromThrone() {
+    var k = throneKey(); if (!k) return;
+    if (dg.lock) dg.lock.open = true;
+    dg.bossMet = true;
+    openThrone(dg.cells[k]);
+    dg.cells[dg.start].visited = true;
+    enterRoom(k, "s");
+    Sound.bgm("");
+    say("玉座の間から挑む。奥のバルコニーへ進もう");
+    snapshot();
+  }
   Combat.hooks.onKill = function (e) {
     if (dg && dg.arena) { arenaKill(e); return; }      // 闘技場：相手の1人をたおした
     if (dg && dg.training) { trainKill(e); return; }   // 訓練場：ごほうびはなし。像はすぐ元にもどる
@@ -699,6 +741,12 @@
     // 鍵・宝箱・鍵の扉・罠
     if (checkThings(dt)) return;
 
+    // 玉座の間の出口の光（魔王の階の中間地点）：入ると脱出（クリアではない）
+    var ccE = dg.cells[curKey];
+    if (ccE && ccE.escape && !dg.bossDown) {
+      var esx = A.x - ccE.escape.x, esy = A.y - ccE.escape.y;
+      if (esx * esx + esy * esy < 10 * 10) { startExitCine(ccE.escape, "escape"); return; }
+    }
     // 出口：入るとクリア
     if (curKey === dg.exit && (!dg.boss || dg.bossDown)) {
       var ex = dg.cells[curKey].center, edx = A.x - ex.x, edy = A.y - ex.y;
@@ -1083,6 +1131,7 @@
     room.drawCrowns(cam, view, A.y + 6, false);   // キャラより手前（南）の行の木の葉は、キャラの後ろ
     drawThings();
     if (curKey === dg.exit && (!dg.boss || dg.bossDown)) drawExit();
+    else if (dg.cells[curKey].escape && !dg.bossDown) drawExit(dg.cells[curKey].escape, "出口（いったん帰る）");
     Enemies.draw(cam);
     drawFalls();
     drawGust();
@@ -1095,7 +1144,7 @@
     drawSnowfall();
     drawHud();
     if (run.fade > 0) Render.rect(0, 0, view.w, view.h, "rgba(0,0,0," + Math.min(1, run.fade / 0.3).toFixed(2) + ")");
-    if (cine && cine.kind === "exit") drawExitCine();
+    if (cine && (cine.kind === "exit" || cine.kind === "escape")) drawExitCine();
     if (run.blackout) Render.rect(0, 0, view.w, view.h, "#000");   // 出口の演出のあと、結果の画面のうしろは暗いまま
   }
 
@@ -1288,8 +1337,8 @@
     Render.rect(sx, ry, W, T, "#2a2436"); Render.rect(sx, ry, W, 3, "#5a5270"); Render.rect(sx, ry + T - 2, W, 2, "#14101c");
     for (var bx = 6; bx < W; bx += 16) { Render.rect(sx + bx, ry + 4, 5, T - 7, "#3e3650"); Render.rect(sx + bx, ry + 4, 1, T - 7, "#6a6280"); }
   }
-  function drawExit() {
-    var ex = dg.cells[curKey].center, ctx = Render.ctx;
+  function drawExit(at, label) {
+    var ex = at || dg.cells[curKey].center, ctx = Render.ctx;
     var x = Math.round(ex.x - cam.x), y = Math.round(ex.y - cam.y);
     var pulse = 0.5 + 0.5 * Math.sin(glow * 4);
     // まんなかがいちばん明るく、外に向かって金色からとうめいになる光（2026-10-18 保護者の希望）
@@ -1301,7 +1350,7 @@
     gr.addColorStop(1, "rgba(242,193,78,0)");
     ctx.fillStyle = gr;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    Render.text("出口", x, y - 26, { size: 8, align: "center", bold: true, color: "#f2c14e" });
+    Render.text(label || "出口", x, y - 26, { size: 8, align: "center", bold: true, color: "#f2c14e" });
   }
 
   function bar(x, y, w, h, v, color) {
@@ -1567,9 +1616,9 @@
   function finish(kind) {
     if (run.over) return;
     run.over = true; choosing = true; A.down = true; Input.releaseAll();
-    var titles = { clear: GameData.floorLabel(dg.floor, dg.dungeon) + "をクリア！", timeout: "時間切れ…", wipe: "3人ともたおれた…", quit: "冒険をやめた" };
+    var titles = { clear: GameData.floorLabel(dg.floor, dg.dungeon) + "をクリア！", timeout: "時間切れ…", wipe: "3人ともたおれた…", quit: "冒険をやめた", escape: "玉座の間から脱出した" };
     document.getElementById("chooseTitle").textContent = titles[kind];
-    Sound.bgm(""); Sound.play(kind === "clear" ? "clear" : "fail");
+    Sound.bgm(""); Sound.play(kind === "clear" ? "clear" : kind === "escape" ? "door" : "fail");
     if (kind === "clear") {
       run.clearGold = Loot.clearGold(dg.power, settings.correct); run.gold += run.clearGold;
       // クリア報酬：経験値 (20＋5×深さ)×(1＋0.25×正解数)、熟練度 10（倒れていない仲間に）
@@ -1598,7 +1647,8 @@
       "手に入れたもの：" + run.gold + "G" + (run.clearGold ? "（クリア報酬 " + run.clearGold + "G をふくむ）" : "") + "　鉱石 " + run.mat.iron + "　魔石 " + run.mat.stone + (run.mat.gem ? "　宝玉 " + run.mat.gem : ""),
       "経験値 " + Party.members().map(function (m, i) { return m.name + " +" + Math.round(run.exp[i]); }).join("　"),
       trial.tryMode ? "試しモードなので、拾った物も経験値も持ち帰らない（記録にもセーブにも残らない）。" :
-      kind === "clear" ? "拾った物と経験値を持って、拠点にもどろう。" : "拾った物と経験値は持ち帰れるが、階層は進まない。"
+      kind === "clear" ? "拾った物と経験値を持って、拠点にもどろう。" : "拾った物と経験値は持ち帰れるが、階層は進まない。",
+      dg.bossInfo && dg.bossInfo.room === "throne" && !dg.bossDown && maouCheckOn() ? "次は、玉座の間（鏡の王をたおしたところ）から魔獣に挑める。" : ""
     ];
     var lead = document.getElementById("chooseLead"); lead.textContent = "";
     lines.forEach(function (t) { if (!t) return; var d = document.createElement("div"); d.textContent = t; lead.appendChild(d); });
@@ -1637,6 +1687,7 @@
       settings.correct = trial.correct; settings.dungeon = trial.dungeon || "forest1";
       startFloor(floor, seed); updateButtons(true); Sound.bgm("dungeon");
       showIntro();
+      if (dg.bossInfo && dg.bossInfo.room === "throne" && maouCheckOn() && !choosing) chooseThroneStart();
     },
     // 途中で閉じた冒険の続き（その階層の入口から）
     resume: function (a) {

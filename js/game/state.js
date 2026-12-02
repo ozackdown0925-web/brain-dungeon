@@ -131,6 +131,14 @@ var GameState = (function () {
     game.region = id; save();
   }
   // 地方とダンジョンの、はじめの文（2026-11-04）を見たか。key は地方の id かダンジョンの id。見たら seenIntro で印をつける
+  // 魔王の階の中間地点（2026-12-03 保護者）：鏡の王をたおしたら印をつけ、次は玉座の間から挑める。魔王をたおすと消す
+  function maouCheck(id) { return !!(game && game.maouCheck && game.maouCheck[id]); }
+  function setMaouCheck(id, on) {
+    if (!game || maouCheck(id) === !!on) return;
+    if (!game.maouCheck) game.maouCheck = {};
+    if (on) game.maouCheck[id] = true; else delete game.maouCheck[id];
+    save();
+  }
   function introSeen(key) { return !!(game && game.introSeen && game.introSeen[key]); }
   function seenIntro(key) {
     if (!game || introSeen(key)) return;
@@ -1179,7 +1187,7 @@ var GameState = (function () {
     STAR_NEED: STAR_NEED, STAR_NEED_UPPER: STAR_NEED_UPPER, STAR_NEED_TOP: STAR_NEED_TOP, MAX_STAR: MAX_STAR, MAX_LEVEL: MAX_LEVEL,
     trainingLeft: trainingLeft, addTraining: addTraining, TRAIN_SEC_PER_DAY: TRAIN_SEC_PER_DAY,
     arena: arena, arenaToday: arenaToday, arenaLeft: arenaLeft, arenaPass: arenaPass, arenaPassCount: arenaPassCount, setArenaPass: setArenaPass, ARENA_PASS_STEPS: ARENA_PASS_STEPS, ARENA_PER_DAY: ARENA_PER_DAY, recordArena: recordArena,
-    get: function () { return game; }, activeSlots: activeSlots, upperOpen: upperOpen, progressOf: progressOf, unlocked: unlocked, dungeonTier: dungeonTier, regionOpen: regionOpen, region: region, setRegion: setRegion, baseName: baseName, introSeen: introSeen, seenIntro: seenIntro, newGame: newGame, load: load, save: save, wipe: wipe, adopt: adopt, wipeLocal: wipeLocal, summary: summary,
+    get: function () { return game; }, activeSlots: activeSlots, upperOpen: upperOpen, progressOf: progressOf, unlocked: unlocked, dungeonTier: dungeonTier, regionOpen: regionOpen, region: region, setRegion: setRegion, baseName: baseName, introSeen: introSeen, seenIntro: seenIntro, maouCheck: maouCheck, setMaouCheck: setMaouCheck, newGame: newGame, load: load, save: save, wipe: wipe, adopt: adopt, wipeLocal: wipeLocal, summary: summary,
     inSandbox: inSandbox, beginSandbox: beginSandbox, endSandbox: endSandbox,
     todayStr: todayStr, adventuredToday: adventuredToday, adventuresToday: adventuresToday, perDayToday: perDayToday, isWeekend: isWeekend, parent: parent, setParent: setParent, restToday: restToday, log: log, logRest: logRest, logRefused: logRefused, dkTaught: dkTaught, markTaught: markTaught, beginTry: beginTry, unlimited: unlimited, setUnlimited: setUnlimited, setAdventure: setAdventure, adventure: adventure, adventureDate: adventureDate,
     history: history, restore: restore, shelfReward: shelfReward, shelfToNext: shelfToNext, SHELF_STEP: SHELF_STEP,
