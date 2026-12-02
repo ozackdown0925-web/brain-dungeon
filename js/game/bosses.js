@@ -78,7 +78,7 @@ var Bosses = (function () {
     if (e.def.kind === "jormun_gj" && (e.state === "windup" || e.state === "venomWarn")) { e.state = "recover"; e.t = 0.4; }   // ヨルムンガンド：しっぽ払い・毒の息の構えなら、やめる
     if (e.def.kind === "gaia_gj" && (e.state === "windup" || e.state === "seedWarn")) { e.state = "recover"; e.t = 0.4; }
     if (e.def.kind === "mirror_boss") {   // 鏡の王：構え・ためている途中なら、やめる（空にいるあいだは止まらない）
-      if (e.state === "windup" || e.state === "kkGuard" || e.state === "gaStorm" || e.state === "gaRapid" || e.state === "tsCast") { e.state = "recover"; e.t = 0.4; }
+      if (e.state === "windup" || e.state === "kkGuard" || e.state === "hlGuard" || e.state === "gaStorm" || e.state === "gaRapid" || e.state === "tsCast") { e.state = "recover"; e.t = 0.4; }
     }
     if (e.def.kind === "darklord_boss") {   // 闇の王：ふり上げ・闇の玉の構えなら、やめる。消えている途中なら、印の所に出てくる
       if (e.state === "windup" || e.state === "orbWarn") { e.state = "recover"; e.t = 0.4; }
@@ -2394,7 +2394,7 @@ var Bosses = (function () {
       if (e.mjobs[ni].hp > 0 && (ni !== e.mi || k === n)) {
         var s = e.mjobs[ni], first = e.mi < 0;
         e.mi = ni; e.def = s.def; e.maxHp = Math.round(s.def.hp * e.hpScale); e.hp = s.hp; e.r = s.def.r;
-        e.mcount = 0; e.ultDone = false; e.accel = 0; e.alt = 0; e.hidden = false;
+        e.mcount = 0; e.ultDone = false; e.accel = 0; e.alt = 0; e.hidden = false; e.chain = 0; e.chainUlt = false; e.seqChase = 0;
         e.ai.mskill = s.def.skillFirst;
         e.state = "change"; e.t = s.def.changeTime; e.untouchable = true; e.changeFx = s.def.changeTime;
         var left = e.mjobs.filter(function (q) { return q.hp > 0; }).length;
@@ -2432,7 +2432,26 @@ var Bosses = (function () {
       if (e.t <= 0) { e.state = "windup"; e.t = 0.15; }
       return;
     }
-    if (e.state === "kkUlt" || e.state === "gaUlt" || e.state === "tsUlt") {   // 最強技をためている／出しているあいだ
+    if (e.state === "hlGuard") {   // ファランクス：盾の構え。攻撃されたら、主人公の方へ槍で突き返す
+      e.face = { x: ux, y: uy }; e.t -= dt;
+      if (e.hp < e.guardHp) {
+        hazards.push({ kind: "fissure", look: "darkblade", from: e, x: e.x + ux * d.thrustLen / 2, y: e.y + uy * d.thrustLen / 2, ang: Math.atan2(uy, ux), len: d.thrustLen / 2, w: d.thrustW,
+                       rw: room.pxW, rh: room.pxH, t: 0, warn: 0.25, erupt: 0.3, hit: false, seed: Math.random() * 100, opts: { mult: d.thrustMult } });
+        Battle.pop(e.x, e.y - 40, "突き返し！", "#ffd24a", 9); Sound.play("swing"); e.slashT = 0.22;
+        e.state = "recover"; e.t = 0.6; return;
+      }
+      if (e.t <= 0) { e.state = "windup"; e.t = 0.15; }
+      return;
+    }
+    if (e.state === "mSeq") {   // 順に出す技（プロミネンス・審判の光・大車輪・魔炎連舞・ヴォルテックス）
+      e.t -= dt; e.seqT -= dt;
+      if (e.seqChase && !p.down) { var vs = e.seqChase * dt; room.move(e, ux * vs, uy * vs); e.slashT = 0.1; }
+      if (e.seqT <= 0 && e.seqLeft > 0) { e.seqFn(e, e.seqI, room, p); e.seqI++; e.seqLeft--; e.seqT = e.seqGap; }
+      if (e.seqLeft <= 0 && e.t <= 0) { e.seqChase = 0; e.ultK = 0; if (e.seqUlt) { e.state = "tired"; e.t = d.tired; } else { e.state = "recover"; e.t = 0.4; } }
+      if (e.seqUlt) e.ultK = Math.min(1, (e.ultK || 0) + dt);
+      return;
+    }
+    if (e.state === "kkUlt" || e.state === "gaUlt" || e.state === "tsUlt" || e.state === "mUlt") {   // 最強技をためている／出しているあいだ
       e.t -= dt; e.ultK = Math.min(1, (e.ultK || 0) + dt);
       if (e.t <= 0) { e.state = "tired"; e.t = d.tired; e.ultK = 0; }
       return;
@@ -2457,7 +2476,11 @@ var Bosses = (function () {
       if (e.t <= 0 && e.rushLeft > 0) {
         var st = Math.min(e.rushLeft, 900 * dt);
         room.move(e, e.rushDir.x * st, e.rushDir.y * st); e.rushLeft -= st; e.slashT = 0.1;
-        if (e.rushLeft <= 0) { e.state = "recover"; e.t = 0.5; }
+        if (e.rushLeft <= 0) {
+          if (e.chain > 0) { e.chain--; startRush(e, room, p, e.def.musouDist, e.def.musouW, e.def.musouWarn, e.def.ultMult); }   // 無双乱舞：つぎの突進
+          else if (e.chainUlt) { e.chainUlt = false; e.state = "tired"; e.t = e.def.tired; }
+          else { e.state = "recover"; e.t = 0.5; }
+        }
       }
       return;
     }
@@ -2549,7 +2572,92 @@ var Bosses = (function () {
         Battle.pop(e.x, e.y - 40, "アクセル！", "#8ad8ff", 8);
       }
       e.state = "tsCast"; e.t = 0.5;
+    } else if (J === "archmage") {
+      if (which === 0) {   // プロミネンス：主人公の方へ、炎の輪が3つ順に
+        var pa = Math.atan2(uy, ux), px0 = p.x - Math.cos(pa) * d.promGap, py0 = p.y - Math.sin(pa) * d.promGap;
+        for (var pi = 0; pi < 3; pi++) darkRing(e, px0 + Math.cos(pa) * d.promGap * pi, py0 + Math.sin(pa) * d.promGap * pi, d.promR, d.promWarn + pi * d.promStep, { mult: d.promMult, magic: true });
+        Battle.pop(e.x, e.y - 40, "プロミネンス", "#c8a0ff", 8);
+      } else {   // テンペスト：闇の玉を扇に
+        var ta = Math.atan2(uy, ux);
+        for (var ti = 0; ti < d.tempN; ti++) api.addArrow(e, ta + (ti - (d.tempN - 1) / 2) * d.tempSpread, d.tempSpeed, { orb: true, magic: true, mult: d.tempMult, dy: -12, life: 3 });
+        Battle.pop(e.x, e.y - 40, "テンペスト", "#c8a0ff", 8);
+      }
+      e.state = "tsCast"; e.t = 0.5;
+    } else if (J === "wushen") {
+      if (which === 0) {   // 岩石投げ：主人公の所に岩が落ちる
+        hazards.push({ kind: "circle", look: "dmeteor", from: e, x: p.x, y: p.y, r: d.rockR, t: 0, warn: d.rockWarn, erupt: 0.4, hit: false, seed: Math.random() * 100, opts: { mult: d.rockMult } });
+        Battle.pop(e.x, e.y - 40, "岩石投げ", "#c8a0ff", 8);
+      } else {   // 闘気解放：まわりの輪
+        darkRing(e, e.x, e.y, d.auraR, d.auraWarn, { mult: d.auraMult });
+        Battle.pop(e.x, e.y - 40, "闘気解放", "#c8a0ff", 8);
+      }
+      e.state = "tsCast"; e.t = 0.5;
+    } else if (J === "archbishop") {
+      if (which === 0) {   // サンクチュアリ：自分の HP を少し回復し、まわりに光の輪
+        var hl = Math.round(e.maxHp * d.sanctHeal);
+        e.hp = Math.min(e.maxHp, e.hp + hl);
+        Battle.pop(e.x, e.y - 52, "+" + hl, "#7be08a", 9);
+        darkRing(e, e.x, e.y, d.sanctR, d.sanctWarn, { mult: d.sanctMult, magic: true });
+        Battle.pop(e.x, e.y - 40, "サンクチュアリ", "#c8a0ff", 8);
+      } else {   // アストラルオーラ：まわりへ8方向に光の玉
+        var a0 = Math.random() * Math.PI;
+        for (var ai = 0; ai < d.auraOrbs; ai++) api.addArrow(e, a0 + ai / d.auraOrbs * Math.PI * 2, d.auraOrbSpeed, { orb: true, magic: true, mult: d.auraOrbMult, dy: -12, life: 3 });
+        Battle.pop(e.x, e.y - 40, "アストラルオーラ", "#c8a0ff", 8);
+      }
+      e.state = "tsCast"; e.t = 0.5;
+    } else if (J === "swordsaint") {
+      if (which === 0) {   // 聖光剣：前へ長い斬撃
+        slashLine(e, room, ux, uy, d.lightLen, d.lightW, d.lightWarn, d.lightMult, false);
+        Battle.pop(e.x, e.y - 40, "聖光剣", "#c8a0ff", 8);
+      } else {   // スプラッシュブレイド：少しためて、まわりへ8方向に水の玉
+        startSeq(e, 1, 0, d.splashWarn + 0.2, function (ee) {
+          var b0 = Math.random() * Math.PI;
+          for (var bi = 0; bi < d.splashN; bi++) api.addArrow(ee, b0 + bi / d.splashN * Math.PI * 2, d.splashSpeed, { orb: true, magic: true, mult: d.splashMult, dy: -12, life: 3 });
+          ee.slashT = 0.22; Sound.play("swing");
+        }, false, 0);
+        e.seqT = d.splashWarn;
+        Battle.pop(e.x, e.y - 40, "スプラッシュブレイド", "#c8a0ff", 8);
+        return;
+      }
+      e.state = "tsCast"; e.t = 0.5;
+    } else if (J === "champion") {
+      if (which === 0) {   // 大車輪：まわりの輪を2回
+        startSeq(e, 2, d.wheelGap, d.wheelGap + d.wheelWarn + 0.2, function (ee) { darkRing(ee, ee.x, ee.y, d.wheelR, d.wheelWarn, { mult: d.wheelMult }); ee.slashT = 0.22; }, false, 0);
+        Battle.pop(e.x, e.y - 40, "大車輪", "#c8a0ff", 8);
+        return;
+      }
+      slashLine(e, room, ux, uy, d.ironLen, d.ironW, d.ironWarn, d.ironMult, false);   // 斬鉄剣：前へ太い斬撃
+      Battle.pop(e.x, e.y - 40, "斬鉄剣", "#c8a0ff", 8);
+      e.state = "tsCast"; e.t = 0.6;
+    } else if (J === "holylancer") {
+      if (which === 0) {   // ファランクス：盾の構え
+        e.state = "hlGuard"; e.t = d.guardTime; e.guardHp = e.hp;
+        Battle.pop(e.x, e.y - 40, "ファランクス", "#ffd24a", 8);
+        return;
+      }
+      startSeq(e, 3, d.judgeStep, d.judgeStep * 2 + d.judgeWarn + 0.2, function (ee, i, rm, pp) {   // 審判の光：主人公の所に光の柱が3つ順に
+        if (!pp.down) darkRing(ee, pp.x, pp.y, d.judgeR, d.judgeWarn, { mult: d.judgeMult, magic: true });
+      }, false, 0);
+      Battle.pop(e.x, e.y - 40, "審判の光", "#c8a0ff", 8);
     }
+  }
+  // 鏡の王の技の部品
+  function darkRing(e, x, y, r, warn, opts) {
+    hazards.push({ kind: "circle", look: "dring", from: e, x: x, y: y, r: r, t: 0, warn: warn, erupt: 0.4, hit: false, seed: Math.random() * 100, opts: opts });
+  }
+  function slashLine(e, room, ux, uy, len, w, warn, mult, big) {   // 自分から前へまっすぐの斬撃
+    hazards.push({ kind: "fissure", look: "darkblade", from: e, x: e.x + ux * len / 2, y: e.y + uy * len / 2, ang: Math.atan2(uy, ux), len: len / 2, w: w,
+                   rw: room.pxW, rh: room.pxH, t: 0, warn: warn, erupt: 0.3, hit: false, seed: Math.random() * 100, opts: { mult: mult, big: big } });
+  }
+  function startRush(e, room, p, dist, w, warn, mult) {   // 線の予告のあと、線にそって突進（dgRush）
+    var dx = p.x - e.x, dy = p.y - e.y, dl = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / dl, uy = dy / dl;
+    e.rushDir = { x: ux, y: uy }; e.rushLeft = dist; e.face = { x: ux, y: uy };
+    hazards.push({ kind: "fissure", look: "darkband", from: e, x: e.x + ux * dist / 2, y: e.y + uy * dist / 2, ang: Math.atan2(uy, ux), len: dist / 2 + 20, w: w,
+                   rw: room.pxW, rh: room.pxH, t: 0, warn: warn, erupt: 0.3, hit: false, seed: Math.random() * 100, opts: { mult: mult } });
+    e.state = "dgRush"; e.t = warn;
+  }
+  function startSeq(e, n, gap, total, fn, ult, chase) {   // n 回、gap 秒おきに fn。total 秒たったら終わる
+    e.state = "mSeq"; e.seqLeft = n; e.seqI = 0; e.seqGap = gap; e.seqT = 0; e.t = total; e.seqFn = fn; e.seqUlt = ult; e.seqChase = chase || 0; e.ultK = 0;
   }
   // 最強技（★7）
   function mirrorUlt(e, room, p, ux, uy) {
@@ -2586,6 +2694,47 @@ var Bosses = (function () {
       e.state = "tsUlt"; e.t = d.chronoCharge + d.meteorWarn + 1.4; e.ultK = 0;
       e.clockFx = d.chronoCharge + 0.6;
       Battle.pop(e.x, e.y - 46, "クロノフォール！ 隕石の影から出ろ！", "#ef5b5b", 10);
+    } else if (J === "archmage") {   // アビスゲート：主人公の所に大きな闇の門。外へ走ってにげる
+      if (!p.down) hazards.push({ kind: "circle", look: "dring", from: e, x: p.x, y: p.y, r: d.abyssR, t: 0, warn: d.abyssCharge + d.abyssWarn, erupt: 0.6, hit: false,
+                                  seed: Math.random() * 100, opts: { mult: d.ultMult, big: true, magic: true } });
+      e.state = "mUlt"; e.t = d.abyssCharge + d.abyssWarn + 0.8; e.ultK = 0;
+      Battle.pop(e.x, e.y - 46, "アビスゲート！ 闇の門の外へ走れ！", "#ef5b5b", 10);
+    } else if (J === "wushen") {   // 無双乱舞：線の予告のあと突進を4回
+      e.chain = d.musouN - 1; e.chainUlt = true;
+      startRush(e, room, p, d.musouDist, d.musouW, d.musouWarn + 0.4, d.ultMult);
+      Battle.pop(e.x, e.y - 46, "無双乱舞！ 線から横へよけつづけろ！", "#ef5b5b", 10);
+    } else if (J === "archbishop") {   // セイクレッド：たて3本・よこ3本の光の帯。すきまへ
+      var sd2 = Math.random() * 100, ox = (Math.random() - 0.5) * d.sacredGap, oy = (Math.random() - 0.5) * d.sacredGap;
+      for (var q = -1; q <= 1; q++) {
+        hazards.push({ kind: "fissure", look: "darkband", gold: true, from: e, x: p.x + ox + q * d.sacredGap, y: p.y, ang: Math.PI / 2, len: 700, w: d.sacredW, rw: room.pxW, rh: room.pxH,
+                       t: 0, warn: d.sacredCharge + d.sacredWarn, erupt: 0.5, hit: false, seed: sd2 + q, opts: { mult: d.ultMult, big: true, magic: true } });
+        hazards.push({ kind: "fissure", look: "darkband", gold: true, from: e, x: p.x, y: p.y + oy + q * d.sacredGap, ang: 0, len: 700, w: d.sacredW, rw: room.pxW, rh: room.pxH,
+                       t: 0, warn: d.sacredCharge + d.sacredWarn, erupt: 0.5, hit: false, seed: sd2 + 5 + q, opts: { mult: d.ultMult, big: true, magic: true } });
+      }
+      e.state = "mUlt"; e.t = d.sacredCharge + d.sacredWarn + 0.7; e.ultK = 0;
+      Battle.pop(e.x, e.y - 46, "セイクレッド！ 帯のすきまへ！", "#ef5b5b", 10);
+    } else if (J === "swordsaint") {   // 魔炎連舞：主人公の所に十字の斬撃が6回つづけて
+      startSeq(e, d.dancesN, d.danceGap, d.danceGap * (d.dancesN - 1) + d.danceWarn + 0.4, function (ee, i, rm, pp) {
+        if (pp.down) return;
+        var sd3 = Math.random() * 100, a3 = (i % 2) ? 0 : Math.PI / 4;
+        for (var c = 0; c < 2; c++) hazards.push({ kind: "fissure", look: "darkblade", from: ee, x: pp.x, y: pp.y, ang: a3 + c * Math.PI / 2, len: d.danceLen, w: d.danceW,
+                                                    rw: rm.pxW, rh: rm.pxH, t: 0, warn: d.danceWarn, erupt: 0.3, hit: false, seed: sd3 + c, opts: { mult: d.ultMult, big: true } });
+        ee.slashT = 0.22;
+      }, true, 0);
+      Battle.pop(e.x, e.y - 46, "魔炎連舞！ 止まらず動きつづけろ！", "#ef5b5b", 10);
+    } else if (J === "champion") {   // ヴォルテックス：回りながら追ってきて、まわりを何回も斬る
+      var n4 = Math.floor(d.vortexTime / d.vortexGap);
+      startSeq(e, n4, d.vortexGap, d.vortexTime + 0.3, function (ee) { darkRing(ee, ee.x, ee.y, d.vortexR, d.vortexWarn, { mult: d.ultMult, big: true }); }, true, d.vortexSpeed);
+      Battle.pop(e.x, e.y - 46, "ヴォルテックス！ 回るあいだは、はなれろ！", "#ef5b5b", 10);
+    } else if (J === "holylancer") {   // ディバインエンド：扇に3本の金の帯
+      var a5 = Math.atan2(uy, ux), sd5 = Math.random() * 100;
+      for (var f = -1; f <= 1; f++) {
+        var af = a5 + f * d.divineSpread;
+        hazards.push({ kind: "fissure", look: "darkband", gold: true, from: e, x: e.x, y: e.y, ang: af, len: d.divineLen, w: d.divineW, rw: room.pxW, rh: room.pxH,
+                       t: 0, warn: d.divineCharge + d.divineWarn, erupt: 0.5, hit: false, seed: sd5 + f, opts: { mult: d.ultMult, big: true } });
+      }
+      e.state = "mUlt"; e.t = d.divineCharge + d.divineWarn + 0.7; e.ultK = 0; e.face = { x: ux, y: uy };
+      Battle.pop(e.x, e.y - 46, "ディバインエンド！ 帯のあいだへ！", "#ef5b5b", 10);
     }
   }
   function hurtSlow(e, p, dur) { if (!p.down) hazards.push({ kind: "circle", look: "none", from: e, x: p.x, y: p.y, r: 999, t: 0, warn: 0.01, erupt: 0.01, hit: false, opts: { noDamage: true, status: { type: "slow", chance: 1, dur: dur } } }); }
@@ -2679,8 +2828,8 @@ var Bosses = (function () {
       Combat.glowDot(ctx, x, y - 16, 14 + 20 * ck, "#e8d8ff", "#7a52a8", 0.7 * ck);
       for (var q = 0; q < 12; q++) { var qa = glow * 6 + q / 12 * Math.PI * 2, qr = 10 + 24 * ck; Render.rect(Math.round(x + Math.cos(qa) * qr), Math.round(y - 16 + Math.sin(qa) * qr * 0.6), 2, 2, "#c8a0ff"); }
     }
-    if (e.state === "kkGuard") Combat.glowDot(ctx, x, y - 16, 20 + Math.sin(glow * 16) * 2, "#fff3c4", "#ffd24a", 0.45);   // 斬り返しの金の構え
-    if (e.state === "kkUlt" || e.state === "gaUlt" || e.state === "tsUlt") Combat.glowDot(ctx, x, y - 20, 10 + 18 * (e.ultK || 0) + Math.sin(glow * 20) * 2, "#ffd0e0", "#b02030", 0.35 + 0.4 * (e.ultK || 0));
+    if (e.state === "kkGuard" || e.state === "hlGuard") Combat.glowDot(ctx, x, y - 16, 20 + Math.sin(glow * 16) * 2, "#fff3c4", "#ffd24a", 0.45);   // 斬り返しの金の構え
+    if (e.state === "kkUlt" || e.state === "gaUlt" || e.state === "tsUlt" || e.state === "mUlt" || (e.state === "mSeq" && e.seqUlt) || e.chainUlt) Combat.glowDot(ctx, x, y - 20, 10 + 18 * (e.ultK || 0) + Math.sin(glow * 20) * 2, "#ffd0e0", "#b02030", 0.35 + 0.4 * (e.ultK || 0));
     if (e.accel > 0) for (var a = 0; a < 3; a++) Render.rect(Math.round(x - e.face.x * (8 + a * 5)), Math.round(y - 14 + a * 4), 6, 1, "rgba(138,216,255,0.7)");   // アクセルの風
     if (e.clockFx > 0) {   // クロノフォール：部屋じゅうに時計の文字ばん
       e.clockFx -= 1 / 60;
@@ -2694,7 +2843,7 @@ var Bosses = (function () {
     var lift = Math.round(e.alt || 0);
     Render.rect(x - 9, y + 10, 18, 4, "rgba(0,0,0,0.35)");
     for (var m = 0; m < 4; m++) { var ma = glow * 1.5 + m * 1.6, mk = (glow * 0.8 + m * 0.25) % 1; Combat.glowDot(ctx, x + Math.cos(ma) * 8, y + 10 - mk * 10 - lift, 3 * (1 - mk) + 2, "#2a1040", "#7a52a8", 0.3 * (1 - mk)); }
-    var attacking = e.state === "windup" || e.slashT > 0 || e.state === "dgRush" || e.state === "gaRapid" || e.state === "gaStorm";
+    var attacking = e.state === "windup" || e.slashT > 0 || e.state === "dgRush" || e.state === "mSeq" || e.state === "gaRapid" || e.state === "gaStorm";
     var img = shadowImg(d.job, d.weapon, e.face, attacking ? "attack" : "stand", attacking ? "attack" : "hold");
     ctx.save(); ctx.imageSmoothingEnabled = false;
     if (e.state === "change") ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(glow * 20));
