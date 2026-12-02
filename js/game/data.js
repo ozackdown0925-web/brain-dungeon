@@ -1204,13 +1204,10 @@ var GameData = (function () {
     bladeFirst: 14, bladeEvery: 22, bladeEveryHalf: 18, bladeWarn: 1.5, bladeWarnHalf: 1.3, bladeGap: 0.9, bladeLen: 420, bladeW: 26, bladeErupt: 0.45, bladeMult: 2.0, tired: 2.2
   };
   // 魔王・第2形態「鏡の王」（2026-12-02。数字は仮）：闇の王をたおすと変身する。こちらの最上級職の影（黒むらさきのシルエット・赤い目・1.5倍）に、
-  //   職を変えながら戦う。1回の戦いで mirrorJobs（召喚士をのぞく10職）からランダムに4職。職ごとに HP（hp）を持ち、
-  //   ふだんの技2つを skillsBeforeUlt 回（かわりばんこ）使ったら、最強技でしめて次の職へ（HP はその職にのこる）。職の HP を0にすると、最強技の前でも次の職へ。
-  //   4職とも HP が0になると、この姿がたおれる（第3形態の魔獣はあとで作る。今はここで戦いが終わる）。
-  //   騎士王の影：クロスブレイク（主人公のいる所に小さな十字の斬撃）・斬り返し（金の構え。そのあいだに攻撃されると、まわりを斬り返す）・最強技キングスブレード（太い帯）
-  //   竜騎士の影：ドラゴンランス（とび上がって、印の所へ落ちてくる）・ドラゴンラッシュ（線の上を突進）・最強技ドラゴンダイブ（画面の上へ消え、印が追ってくる → 止まったら動く）
-  //   グランドアーチャーの影：はなれて撃つ。ストームアロー（闇の矢と、主人公の所に風の輪）・ラピッドショット（6本）・最強技アストラルレイン（ななめの線がならぶ → 線のない所へ）
-  //   時の賢者の影：はなれて戦う。ディレイ（時計の輪。中にいるとおそくなる）・アクセル（自分が速くなり、闇の玉）・最強技クロノフォール（みんなおそくなり、隕石の影 → 影から出る）
+  //   職を変えながら戦う。1回の戦いで mirrorJobs（召喚士をのぞく10職）からランダムに4職。HP は1本（darklord_boss の mirrorHp。2026-12-03 保護者：職ごとの HP は大変）。
+  //   ふだんの技2つを skillsBeforeUlt 回（かわりばんこ）使ったら最強技（★7）を出して次の職へ。HP が 1/4 へるごとにも次の職へ。4職を順にまわる。
+  //   技は仲間が使うときと同じ見た目・同じ動き（2026-12-03 保護者「技のエフェクトが違う」）。よけられるように、地面に予告を出す。
+  //   HP が0になると、この姿がたおれる（第3形態の魔獣はあとで作る。今はここで戦いが終わる）。
   function mirrorDef(job, name, weapon, more) {
     var d = { name: name, defeatName: "鏡の王", kind: "mirror_boss", job: job, weapon: weapon, boss: true, maou: 2, hp: 3800, patk: 165, matk: 160, pdef: 15, mdef: 15,
               res: {}, speed: 48, r: 10, color: "#3e2458", keepAway: 0, reach: 22, windup: 0.45, cooldown: 1.2, hitMult: 0.9,
@@ -1218,39 +1215,33 @@ var GameData = (function () {
     for (var k in more) d[k] = more[k];
     return d;
   }
-  ENEMIES.mirror_knightking = mirrorDef("knightking", "騎士王の影", "greatsword", { crossLen: 54, crossW: 18, crossWarn: 0.65, crossMult: 1.0,
-    guardTime: 1.3, counterR: 52, counterMult: 1.4, bladeCharge: 1.0, bladeWarn: 1.4, bladeW: 92, bladeLen: 640 });
-  ENEMIES.mirror_dragoon = mirrorDef("dragoon", "竜騎士の影", "spear", { reach: 26, lanceUp: 0.45, lanceWarn: 0.75, lanceR: 22, lanceMult: 1.1,
+  ENEMIES.mirror_knightking = mirrorDef("knightking", "騎士王の影", "greatsword", { crossLen: 54, crossW: 18, crossWarn: 0.6, crossMult: 0.9,
+    guardTime: 1.5, counterR: 40, counterMult: 1.4, bladeW: 100, bladeLen: 330, bladeWarn: 1.6 });
+  ENEMIES.mirror_dragoon = mirrorDef("dragoon", "竜騎士の影", "spear", { reach: 26, lanceUp: 0.45, lanceWarn: 0.75, lanceR: 16, lanceMult: 1.1,
     rushWarn: 0.7, rushW: 24, rushDist: 190, rushMult: 1.1, diveUp: 0.6, diveWarn: 3.0, diveLock: 1.3, diveR: 40 });
-  ENEMIES.mirror_grandarcher = mirrorDef("grandarcher", "グランドアーチャーの影", "bow", { keepAway: 110, stormWarn: 0.45, stormSpeed: 210, stormMult: 1.0,
-    whirlR: 26, whirlWarn: 0.9, whirlMult: 0.8, rapidN: 6, rapidGap: 0.13, rapidMult: 0.5, rapidSpeed: 190,
-    astralCharge: 1.0, astralWarn: 1.6, astralGap: 66, astralW: 26, ultMult: 1.8 });
+  ENEMIES.mirror_grandarcher = mirrorDef("grandarcher", "グランドアーチャーの影", "bow", { keepAway: 110, stormMult: 1.0,
+    whirlR: 26, whirlWarn: 0.9, whirlMult: 0.8, rapidN: 6, rapidGap: 0.12, rapidMult: 0.5,
+    astralCharge: 1.0, astralN: 26, astralGap: 0.06, astralR: 70, astralHit: 16, astralMult: 0.45 });
   ENEMIES.mirror_timesage = mirrorDef("timesage", "時の賢者の影", "staff", { keepAway: 100, delayR: 44, delayWarn: 1.6, delayLock: 1.1, delayMult: 0.4, delaySlow: 4,
     accelTime: 8, accelSpeed: 1.4, orbs: 3, orbSpread: 0.3, orbSpeed: 130, orbMult: 0.8,
-    chronoCharge: 1.5, chronoSlow: 2.5, meteors: 16, meteorR: 26, meteorWarn: 2.2, meteorMult: 1.6 });
-  // 残りの6職（2026-12-03。数字は仮）
-  //   大魔導師の影：はなれて戦う。プロミネンス（主人公の方へ、炎の輪が3つ順に）・テンペスト（闇の玉を扇に5つ）・最強技アビスゲート（主人公の所に大きな闇の門 → 外へ走ってにげる）
-  //   武神の影：近くで戦う・速い。岩石投げ（主人公の所に岩が落ちる）・闘気解放（まわりの輪）・最強技無双乱舞（線の予告のあと突進を4回）
-  //   大司教の影：はなれて戦う。サンクチュアリ（自分の HP を少し回復し、まわりに光の輪）・アストラルオーラ（まわりへ8方向に光の玉）・最強技セイクレッド（たて3本・よこ3本の光の帯 → すきまへ）
-  //   魔剣聖の影：近くで戦う。聖光剣（前へ長い斬撃）・スプラッシュブレイド（まわりへ8方向に水の玉）・最強技魔炎連舞（主人公の所に十字の斬撃が6回つづけて）
-  //   グラディエーターの影：近くで戦う・おそいが重い。大車輪（まわりの輪を2回）・斬鉄剣（前へ太い斬撃）・最強技ヴォルテックス（回りながら追ってきて、まわりを何回も斬る）
-  //   パラディンの影：ファランクス（盾の構え。そのあいだに攻撃されると、槍で前を突き返す）・審判の光（主人公の所に光の柱が3つ順に）・最強技ディバインエンド（扇に3本の金の帯）
-  ENEMIES.mirror_archmage = mirrorDef("archmage", "大魔導師の影", "staff", { keepAway: 110, promR: 26, promWarn: 0.8, promStep: 0.3, promGap: 44, promMult: 1.0,
-    tempN: 5, tempSpread: 0.28, tempSpeed: 140, tempMult: 0.8, abyssCharge: 0.8, abyssR: 80, abyssWarn: 2.2 });
+    chronoCharge: 1.5, chronoSlow: 2.5, meteors: 16, meteorR: 26, meteorWarn: 2.2 });
+  ENEMIES.mirror_archmage = mirrorDef("archmage", "大魔導師の影", "staff", { keepAway: 110, promN: 4, promNear: 30, promGap: 26, promR: 20, promWarn: 0.7, promStep: 0.15, promMult: 1.0,
+    rootW: 30, rootWarn: 1.0, rootMult: 1.1, abyssR: 72, abyssWarn: 1.8, abyssTime: 2.4, abyssTick: 0.3, abyssPull: 30 });
   ENEMIES.mirror_wushen = mirrorDef("wushen", "武神の影", "fist", { speed: 56, reach: 20, windup: 0.35, cooldown: 0.9, hitMult: 0.7,
-    rockR: 26, rockWarn: 0.95, rockMult: 1.1, auraR: 50, auraWarn: 0.75, auraMult: 1.2,
-    musouN: 4, musouWarn: 0.6, musouW: 24, musouDist: 170, ultMult: 1.4 });
-  ENEMIES.mirror_archbishop = mirrorDef("archbishop", "大司教の影", "staff", { keepAway: 100, sanctHeal: 0.08, sanctR: 46, sanctWarn: 0.8, sanctMult: 0.9,
-    auraOrbs: 8, auraOrbSpeed: 120, auraOrbMult: 0.8, sacredCharge: 0.8, sacredWarn: 1.6, sacredW: 26, sacredGap: 72 });
-  ENEMIES.mirror_swordsaint = mirrorDef("swordsaint", "魔剣聖の影", "sword", { lightLen: 70, lightW: 20, lightWarn: 0.6, lightMult: 1.1,
-    splashN: 8, splashSpeed: 130, splashMult: 0.8, splashWarn: 0.5, dancesN: 6, danceGap: 0.45, danceWarn: 0.75, danceLen: 54, danceW: 18, ultMult: 1.3 });
+    rockMult: 1.1, meteorUp: 0.3, meteorWarn: 0.9, meteorR: 38, meteorMult: 1.3,
+    musouN: 7, musouGap: 0.3, musouCharge: 0.6, musouR: 16, musouChase: 42, ultMult: 0.55 });
+  ENEMIES.mirror_archbishop = mirrorDef("archbishop", "大司教の影", "staff", { keepAway: 100, sanctHeal: 0.06, sanctR: 46, sanctWarn: 0.8, sanctMult: 0.9,
+    auraOrbs: 8, auraOrbSpeed: 120, auraOrbMult: 0.8, sacredCharge: 1.0, sacredGap: 0.8, sacredWarn: 1.2, sacredR: 40, ultMult: 1.4 });
+  ENEMIES.mirror_swordsaint = mirrorDef("swordsaint", "魔剣聖の影", "sword", { spellR: 22, spellWarn: 0.55, spellMult: 1.2,
+    splashN: 6, splashWarn: 1.0, splashSpeed: 150, splashMult: 0.7, danceN: 5, danceGap: 0.42, danceCharge: 0.8, danceR: 30, danceChase: 40, ultMult: 0.8 });
   ENEMIES.mirror_champion = mirrorDef("champion", "グラディエーターの影", "axe", { speed: 42, reach: 24, windup: 0.55, cooldown: 1.4, hitMult: 1.1,
-    wheelR: 50, wheelWarn: 0.65, wheelGap: 0.55, wheelMult: 1.0, ironLen: 90, ironW: 28, ironWarn: 0.7, ironMult: 1.4,
-    vortexTime: 3.6, vortexSpeed: 50, vortexGap: 0.45, vortexR: 40, vortexWarn: 0.3, ultMult: 1.0 });
-  ENEMIES.mirror_holylancer = mirrorDef("holylancer", "パラディンの影", "spear", { reach: 26, guardTime: 1.4, thrustLen: 90, thrustW: 24, thrustMult: 1.4,
-    judgeR: 24, judgeWarn: 0.85, judgeStep: 0.35, judgeMult: 1.0, divineCharge: 0.9, divineWarn: 1.5, divineW: 54, divineSpread: 0.55, divineLen: 640 });
+    wheelN: 8, wheelGap: 0.2, wheelR: 28, wheelMult: 0.35, wheelSpeed: 35, ironLen: 60, ironW: 30, ironWarn: 1.0, ironMult: 1.6,
+    vortexCharge: 1.0, vortexGap: 0.65, vortexDist: 200, vortexW: 26, vortexWarn: 0.6, ultMult: 1.2 });
+  ENEMIES.mirror_holylancer = mirrorDef("holylancer", "パラディンの影", "spear", { reach: 26, judgeR: 18, judgeWarn: 0.8, judgeStep: 0.35, judgeMult: 1.0,
+    spearR: 40, spearWarn: 1.0, spearMult: 1.2, divineR: 56, divineCharge: 1.2, divineRingMult: 1.0, divineDist: 300, divineW: 30 });
   ENEMIES.darklord_boss.mirrorJobs = ["knightking", "dragoon", "grandarcher", "timesage", "archmage", "wushen", "archbishop", "swordsaint", "champion", "holylancer"];
   ENEMIES.darklord_boss.mirrorCount = 4;
+  ENEMIES.darklord_boss.mirrorHp = 9000;   // 鏡の王の HP は1本（2026-12-03 保護者）。1/4 へるごと・最強技のあとに次の職へ
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
