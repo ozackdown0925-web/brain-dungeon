@@ -1250,7 +1250,7 @@ var GameData = (function () {
   //     魔獣は闇にそまった幻獣の大技を順に（ultEvery 秒ごと）：リヴァイアサンの大渦 → ケルベロスの地獄の炎 → ガルーダの黒い雷。あいだに闇の息。
   //   3段階目：顔が descend ドット下りてきて、顔に攻撃がとどく。大技は 闇の光線（顔からキングスブレードのような帯を beams 回）→ 闇の半分（画面の左か右の半分 → 反対がわ）→ 闇の大地の怒り（よけられない。最大 HP の wrathPct）。あいだに闇の息。
   ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, maou: 3, hp: 9000, patk: 170, matk: 170, pdef: 15, mdef: 15,
-    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 3000, crystalHp: 2500, descend: 26,
+    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 3000, crystalHp: 2500, descend: 26, wakeDy: 100,
     crystalDx: 180, crystalDy: 100, crystalOrbFirst: 2.5, crystalOrbEvery: 5, crystalBeamFirst: 5, crystalBeamEvery: 8, crystalBeamWarn: 1.0, crystalBeamLen: 420, crystalBeamW: 26, crystalBeamMult: 1.1,
     orbN: 5, orbSpread: 0.22, orbSpeed: 120, orbMult: 0.8,
     breathFirst: 4, breathEvery: 6, breathWarn: 1.0, breathSpread: 0.45, breathLen: 260, breathMult: 1.2,
@@ -1662,7 +1662,7 @@ var GameData = (function () {
       bosses: {
         1: { enemy: "darklord_boss", title: "魔王に挑みし者", room: "throne",
              before: ["玉座の間は、しんと静まりかえっている。", "玉座から、マントの影がゆっくりと立ち上がった。", "「よくぞ来た。だが、ここが旅の終わりだ」", "闇の王が、大剣をぬいた！"],
-             after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "裂け目がとじ、玉座の間に静けさがもどった。", "（エンディングと闇の闘技場は、これから作ります）"] }
+             after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "裂け目がとじ、夜のバルコニーに静けさがもどった。", "（エンディングと闇の闘技場は、これから作ります）"] }
       }
     },
     // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」

@@ -498,6 +498,19 @@
     say(Enemies.hostile().length ? "巣をこわした！ のこりの敵をたおそう" : "巣をこわした！");
   }
 
+  // 魔王の階（2026-12-03 保護者の案）：鏡の王をたおすと無音になり、玉座がずれて、うしろに奥のバルコニーへの道が開く
+  Bosses.hooks.throneClear = function (e) {
+    var c = dg.cells[curKey];
+    e.dead = true; e.fade = 0; if (e.slot) e.slot.dead = true;
+    boss = null; Bosses.bossDown();
+    if (!c || !c.throne) return;
+    c.bossCell = false; c.backOpen = true;
+    c.throne = { x: c.throne.x - 56, y: c.throne.y };
+    for (var y = 0; y <= 2; y++) for (var x = 19; x <= 21; x++) room.setTile(x, y, y === 0 ? ":" : ".");
+    setDoor(c, "s", ":");
+    say("……玉座がずれて、うしろに道が開いた");
+    snapshot();
+  };
   Combat.hooks.onKill = function (e) {
     if (dg && dg.arena) { arenaKill(e); return; }      // 闘技場：相手の1人をたおした
     if (dg && dg.training) { trainKill(e); return; }   // 訓練場：ごほうびはなし。像はすぐ元にもどる
@@ -1043,7 +1056,7 @@
       // 大怪鳥が崖の外の空にいるあいだは、画面を少し上へずらして、空のボスも見えるようにする（2026-11-09）
       var ccur = dg && dg.cells[curKey], top0 = ccur && ccur.carpet ? -44 : 0;   // 魔王の階：上の扉と玉座が画面の上の表示にかくれないよう、部屋の上の外まで見せる（2026-12-02）
       var cy0 = clamp(A.y - view.h / 2, top0, room.pxH - view.h);
-      var up = boss && !boss.dead && (boss.overSky || (ccur && ccur.throne));   // 玉座の間でも、魔王が見えるようにずらす（2026-12-02）
+      var up = boss && !boss.dead && (boss.overSky || (ccur && (ccur.throne || ccur.balcony)));   // 玉座の間でも、魔王が見えるようにずらす（2026-12-02）
       skyLift += ((up ? 1 : 0) - skyLift) * 0.06;
       if (skyLift < 0.01 && !up) skyLift = 0;
       var cy1 = boss ? clamp(Math.min(A.y - view.h / 2, Math.max(boss.y - 90, A.y - view.h + 40)), top0, room.pxH - view.h) : cy0;
@@ -1088,7 +1101,8 @@
   // 魔王の階（2026-12-02）：赤いじゅうたん・玉座・大広間の北の豪華な扉
   function drawThrone() {
     var c = dg.cells[curKey], ctx = Render.ctx, T = World.TILE, glow = Date.now() / 1000;
-    if (!c || (!c.carpet && !c.throne && !c.grandDoor)) return;
+    if (!c || (!c.carpet && !c.throne && !c.grandDoor && !c.balcony)) return;
+    if (c.balcony) { drawBalcony(c, ctx, T, glow); return; }
     var mx = Math.round(20 * T + 8 - cam.x);
     if (cam.y < 0) {   // 部屋の上の外：城の黒い石かべ
       var wy = -cam.y;
@@ -1100,6 +1114,13 @@
       Render.rect(mx - 22, top, 44, bot - top, "rgba(110,14,30,0.78)");
       Render.rect(mx - 22, top, 2, bot - top, "rgba(200,152,48,0.85)"); Render.rect(mx + 20, top, 2, bot - top, "rgba(200,152,48,0.85)");
       for (var cy = top + 10; cy < bot; cy += 24) Render.rect(mx - 3, cy, 6, 6, "rgba(200,152,48,0.5)");
+    }
+    if (c.backOpen) {   // 玉座のうしろに開いた道：奥は暗く、むらさきの光がもれる
+      var ax = Math.round(19 * T - cam.x), ay = Math.round(-cam.y), aw = 3 * T, ah = 3 * T;
+      Render.rect(ax - 4, ay - 30, aw + 8, ah + 30, "#0a0610");
+      Render.rect(ax, ay - 30, aw, ah + 30, "#050208");
+      Render.rect(ax - 4, ay - 30, 4, ah + 30, "#c89830"); Render.rect(ax + aw, ay - 30, 4, ah + 30, "#c89830");
+      Combat.glowDot(ctx, ax + aw / 2, ay + 10, 22 + 4 * Math.sin(glow * 2), "#3a1050", "#7a52a8", 0.45);
     }
     if (c.throne) {   // 玉座：段の上に、黒むらさきの高い背もたれ・金のふち・赤いクッション・角の飾り
       var tx = Math.round(c.throne.x - cam.x), ty = Math.round(c.throne.y - cam.y);
@@ -1242,6 +1263,30 @@
 
   // 出口：床の上に重ねる光（2026-10-18 保護者の希望で、ドット絵にせず、まんなかが光るグラデーションに）
   var glow = 0;
+  // 魔王城のバルコニー（2026-12-03 保護者の案）：上の 1/3 は夜空（星と月）。夜空との境に石の手すり
+  function drawBalcony(c, ctx, T, glow) {
+    var sx = Math.round(-cam.x), top = Math.round(-cam.y), W = room.pxW, skyH = 7 * T;
+    var y0 = Math.min(0, top), y1 = top + skyH;
+    var g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, "#04030c"); g.addColorStop(0.7, "#120a2a"); g.addColorStop(1, "#2a1440");
+    ctx.fillStyle = g; ctx.fillRect(Math.min(0, sx), y0, Math.max(view.w, W + sx), y1 - y0);
+    for (var i = 0; i < 70; i++) {   // 星（ちかちか）
+      var px = sx + ((i * 97.3) % W), py = y0 + ((i * 53.7) % (y1 - y0 - 10)), tw = 0.4 + 0.6 * Math.abs(Math.sin(glow * (0.8 + (i % 5) * 0.3) + i));
+      Render.rect(Math.round(px), Math.round(py), i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1, "rgba(230,225,255," + tw.toFixed(2) + ")");
+    }
+    var mx = sx + W - 150, my = top + 62;   // 月
+    Combat.glowDot(ctx, mx, my, 34, "#3a3060", "#6a5a9a", 0.35);
+    ctx.fillStyle = "#e8e4d0"; ctx.beginPath(); ctx.arc(mx, my, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#04030c"; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(mx + 6, my - 4, 12, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    // 遠くの山なみ
+    ctx.fillStyle = "#0a0618"; ctx.beginPath(); ctx.moveTo(sx, y1);
+    for (var x = 0; x <= W; x += 20) ctx.lineTo(sx + x, y1 - 14 - 12 * Math.abs(Math.sin(x * 0.031)) - 8 * Math.abs(Math.sin(x * 0.11)));
+    ctx.lineTo(sx + W, y1); ctx.closePath(); ctx.fill();
+    // 石の手すり
+    var ry = top + skyH;
+    Render.rect(sx, ry, W, T, "#2a2436"); Render.rect(sx, ry, W, 3, "#5a5270"); Render.rect(sx, ry + T - 2, W, 2, "#14101c");
+    for (var bx = 6; bx < W; bx += 16) { Render.rect(sx + bx, ry + 4, 5, T - 7, "#3e3650"); Render.rect(sx + bx, ry + 4, 1, T - 7, "#6a6280"); }
+  }
   function drawExit() {
     var ex = dg.cells[curKey].center, ctx = Render.ctx;
     var x = Math.round(ex.x - cam.x), y = Math.round(ex.y - cam.y);
@@ -1327,7 +1372,7 @@
 
     // ボスの HP（画面の上に大きく）
     var my2 = 34;
-    if (boss && !boss.dead) {
+    if (boss && !boss.dead && !boss.noBar) {
       var bw = Math.min(220, view.w - 260), wk = bossWeakLine(boss);
       Render.rect(view.w / 2 - bw / 2 - 3, 29, bw + 6, wk ? 26 : 17, "rgba(10,12,18,0.72)");
       Render.text(boss.def.name, view.w / 2, 30, { size: 7, align: "center", bold: true, color: "#ffb0a8" });
@@ -1464,7 +1509,7 @@
     return b ? Math.max(0, Math.min(1, 1 - b.hp / b.maxHp)) : 0;
   }
   function noteBossBest() { run.bossBest = Math.max(run.bossBest || 0, bossDamaged()); }
-  function canBossRetry() { return dg.boss && curKey === dg.exit && !dg.bossDown && !run.bossRetried && !!run.bossSave; }
+  function canBossRetry() { return dg.boss && (curKey === dg.exit || (dg.cells[curKey] && dg.cells[curKey].bossCell)) && !dg.bossDown && !run.bossRetried && !!run.bossSave; }
   function showBossRetry() {
     choosing = true; A.down = true; Input.releaseAll();
     document.getElementById("chooseTitle").textContent = "3人ともたおれた…";
@@ -1493,7 +1538,8 @@
     var first = 0; Party.switchTo(first);
     choosing = false; A.down = false;
     // ボスの部屋に入りなおす（ボスは HP 満タンで、もう一度。前の文章は出さない）
-    enterRoom(dg.exit, "w");
+    var rk = curKey, rc = dg.cells[rk];   // 魔王の階は、玉座の間でもバルコニーでも、その部屋に入りなおす
+    enterRoom(rk, (rc && rc.doors[0]) || "w");
     Sound.bgm("boss");
     say("もう一度、ボスに挑む！ これが最後のチャンス");
     updateButtons(true);

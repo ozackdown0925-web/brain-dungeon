@@ -2738,6 +2738,7 @@ var Bosses = (function () {
       Battle.pop(e.x, e.y - 46, "ディバインエンド！ 光の線から横へ！", "#ef5b5b", 10);
     }
   }
+  var hooks = { throneClear: null };   // core.js がセットする（魔王の階で、鏡の王をたおしたとき）
   // ======== 変身のつなぎ（2026-12-03 保護者の案）と、第3形態「魔獣」 ========
   // 絵：assets/maou/（保護者が描いた魔獣の絵を、裂け目・顔・左右の手に分けた。192×192 の中の位置）
   function loadImg(src) { var im = new Image(); im.src = src; return im; }
@@ -2776,18 +2777,23 @@ var Bosses = (function () {
     e.morph = { kind: 2, t: 0, dur: 9.4, job: e.def.job, weapon: e.def.weapon, face: { x: e.face.x, y: e.face.y }, x0: e.x, y0: e.y, moved: false };
     e.state = "morph"; e.untouchable = true; e.hp = 1; e.status = {}; e.alt = 0; e.hidden = false;
     Sound.play("boss"); shake(3, 0.5);
+    Sound.bgm("");   // 無音になる（2026-12-03 保護者の案）
   }
   function updateMorph(e, dt, room) {
     var m = e.morph; m.t += dt;
     if (m.kind === 2) {
+      if (!m.moved && m.t >= 1.7 && hooks.throneClear) {   // 魔王の階：白いシルエットが消えたら、玉座のうしろの道が開く。魔獣は奥のバルコニーで出てくる（2026-12-03 保護者の案）
+        e.morph = null; hooks.throneClear(e); return;
+      }
       if (!m.moved && m.t >= 1.7) {   // 白いシルエットが消えたら、魔獣の場所（部屋の上のまんなか）へ
         m.moved = true;
         var D = GameData.ENEMIES.maou_beast;
         e.x = room.pxW / 2; e.y = 104; e.camFocus = true;
         e.def = D; e.r = D.r; e.maxHp = Math.round(D.hp * (e.mScale || 1)); e.hp = 1; e.face = { x: 0, y: 1 };
       }
+      if (m.moved && m.t > 6.8) e.noBar = false;
       if (m.moved && m.t > 6.8) e.hp = Math.max(1, Math.round(e.maxHp * Math.min(1, (m.t - 6.8) / 1.8)));   // HP のバーがたまっていく
-      if (!m.roar && m.t >= 8.0) { m.roar = true; shake(4, 0.8); Sound.play("boss"); Battle.pop(e.x, e.y - 70, "魔獣があらわれた！", "#ef5b5b", 11); }
+      if (!m.roar && m.t >= 8.0) { m.roar = true; shake(4, 0.8); Sound.play("boss"); Sound.bgm("boss"); Battle.pop(e.x, e.y - 70, "魔獣があらわれた！", "#ef5b5b", 11); }
       if (m.t >= 4.6 && !m.rip) { m.rip = true; Sound.play("hit"); }
     }
     if (m.t < m.dur) return;
@@ -2910,6 +2916,15 @@ var Bosses = (function () {
   function beast(e, dt, room, p, hurt, api, ux, uy) {
     var d = e.def, i;
     e.face = { x: 0, y: 1 };
+    if (!e.bInit) {   // バルコニー：はじめは見えない。主人公が奥へ進むと、少し待ってメッセージ、次元が裂けて出てくる
+      e.bInit = true; e.state = "dormant"; e.untouchable = true; e.noBar = true; e.mScale = e.maxHp / d.hp;
+    }
+    if (e.state === "dormant") {
+      if (!p.down && p.y < e.y + d.wakeDy) {
+        e.morph = { kind: 2, t: 0.8, dur: 9.4, moved: true }; e.state = "morph"; e.camFocus = true; e.hp = 1;
+      }
+      return;
+    }
     if (e.stage === 1 && (e.crystals || []).every(function (c) { return c.dead; })) {   // 水晶を2つこわした：2段階目
       e.stage = 2; e.state = "roar"; e.t = 1.2; shake(3, 0.8); Sound.play("boss");
       (e.hands || []).forEach(function (h) { h.untouchable = false; });
@@ -3073,7 +3088,7 @@ var Bosses = (function () {
   }
   // 魔獣の絵：裂け目と顔（手は手の敵がかく）
   function drawBeast(ctx, e, x, y, glow) {
-    if (!beastReady()) return;
+    if (!beastReady() || e.state === "dormant") return;
     var ox = x - 96, oy = y - 96, k = e.emergeK || 0;
     Combat.glowDot(ctx, x - 4, y - 6, 80 + 6 * Math.sin(glow * 3), "#3a1050", "#7a2aa0", 0.25);
     ctx.save(); ctx.imageSmoothingEnabled = false;
@@ -5943,7 +5958,7 @@ var Bosses = (function () {
   }
   function addDust(x, y) { dust.push({ x: x, y: y, t: 0, max: 0.6, s: Math.random() }); }
 
-  return { shadowImg: shadowImg, updateHand: updateHand, drawHand: drawHand, updateCrystal: updateCrystal, drawCrystal: drawCrystal, drawBeastStill: drawBeastStill, hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
+  return { hooks: hooks, shadowImg: shadowImg, updateHand: updateHand, drawHand: drawHand, updateCrystal: updateCrystal, drawCrystal: drawCrystal, drawBeastStill: drawBeastStill, hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
            rayLength: rayLength, drawChargeLine: drawChargeLine, addDust: addDust, drawRock: drawRock, drawDarkArrow: drawDarkArrow,
            rockBreak: rockBreak, guardFront: guardFront, crackShell: crackShell, shellMult: shellMult, octoMult: octoMult, douse: douse, giantMult: giantMult, fdragonMult: fdragonMult, drawBubble: drawBubble, drawWeb: drawWeb, drawTomahawk: drawTomahawk, shakeOffset: shakeOffset, addAlly: addAlly, drawDarkBolt: drawDarkBolt, drawBigFireball: drawBigFireball, drawDarkOrb: drawDarkOrb, addFog: addFog, blizzard: blizzard,
            frost: function () { return frost; }, meltArmor: meltArmor, armorMult: armorMult, icicleImg: icicleImg };
