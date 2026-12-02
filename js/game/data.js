@@ -1244,17 +1244,25 @@ var GameData = (function () {
   ENEMIES.darklord_boss.mirrorHp = 9000;   // 鏡の王の HP は1本（2026-12-03 保護者）。1/4 へるごと・最強技のあとに次の職へ
   // 魔王・第3形態「魔獣」（2026-12-03。数字は仮）：鏡の王をたおすと、画面が光って白いシルエットが消え、メッセージのあと次元が裂けて出てくる（保護者の案）。
   //   絵は保護者が描いた魔獣（assets/maou/。裂け目・顔・左右の手に分けた）。部屋の上のまんなかの裂け目から顔を出し、裂け目のふちを左右の手がつかむ。
-  //   手（beast_hand。こわせる。HP handHp）：裂け目のふちをつかんでこじ開けているので、攻撃はしない（2026-12-03 保護者）。
-  //   手を2本こわすと、顔が裂け目から前へ出てきて、顔に攻撃がとどく（それまで顔には当たらない）。顔が出てからは息・玉・星が早くなる。
-  //   闇の玉：主人公の方へ扇に orbN こ（orbEvery 秒ごと。顔が出てからは orbEveryOut）。
-  //   闇の息：口から主人公の方へ扇（予告 breathWarn 秒）。大技「終わりの星」：主人公に星の印と数（starMark 秒）→ 部屋じゅうに星がふる。
-  //   石の柱のかげ（主人公から魔獣の方へ柱がある）なら守れる。守れなければ最大 HP の starPct（よけられない）。
-  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, maou: 3, hp: 18000, patk: 170, matk: 170, pdef: 15, mdef: 15,
-    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 2000,
-    breathFirst: 4, breathEvery: 7, breathEveryOut: 5, breathWarn: 1.0, breathSpread: 0.45, breathLen: 260, breathMult: 1.2,
-    starFirst: 16, starEvery: 26, starEveryOut: 22, starMark: 5, stars: 46, starPct: 0.5, tired: 2.5,
-    orbEvery: 5.5, orbEveryOut: 4, orbN: 7, orbSpread: 0.2, orbSpeed: 120, orbMult: 0.8 };
-  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", hp: 2000, patk: 170, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
+  //   戦いは3段階（2026-12-03 保護者の案）。魔獣の HP のバーは顔の HP（1・2段階目は顔に攻撃がとどかない）。
+  //   1段階目：裂け目の左右の闇の水晶（beast_crystal。HP crystalHp）をこわす。水晶が闇の玉（扇に orbN こ）と闇の光線を撃つ。
+  //   2段階目：手（beast_hand。HP handHp）をこわす。手は裂け目のふちをつかんでこじ開けているので、攻撃はしない（2026-12-03 保護者）。
+  //     魔獣は闇にそまった幻獣の大技を順に（ultEvery 秒ごと）：リヴァイアサンの大渦 → ケルベロスの地獄の炎 → ガルーダの黒い雷。あいだに闇の息。
+  //   3段階目：顔が descend ドット下りてきて、顔に攻撃がとどく。大技は 闇の光線（顔からキングスブレードのような帯を beams 回）→ 闇の半分（画面の左か右の半分 → 反対がわ）→ 闇の大地の怒り（よけられない。最大 HP の wrathPct）。あいだに闇の息。
+  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, maou: 3, hp: 9000, patk: 170, matk: 170, pdef: 15, mdef: 15,
+    res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 3000, crystalHp: 2500, descend: 26,
+    crystalDx: 180, crystalDy: 100, crystalOrbFirst: 2.5, crystalOrbEvery: 5, crystalBeamFirst: 5, crystalBeamEvery: 8, crystalBeamWarn: 1.0, crystalBeamLen: 420, crystalBeamW: 26, crystalBeamMult: 1.1,
+    orbN: 5, orbSpread: 0.22, orbSpeed: 120, orbMult: 0.8,
+    breathFirst: 4, breathEvery: 6, breathWarn: 1.0, breathSpread: 0.45, breathLen: 260, breathMult: 1.2,
+    ultFirst: 3, ultEvery: 10, tired: 2.5,
+    whirlR: 150, whirlWarn: 1.2, whirlTime: 6, whirlPull: 18, whirlPullIn: 36, whirlMid: 0.7, whirlInner: 0.35, whirlMidMult: 0.6, whirlInnerMult: 1.4,
+    hellR: 24, hellSets: 3, hellStep: 1.2, hellWarn: 1.3, hellMult: 1.8,
+    bolts: 7, boltR: 24, boltWarn: 1.26, boltLock: 0.61, boltGap: 0.45, boltMult: 1.2,
+    beams: 3, beamLen: 520, beamW: 44, beamWarn: 1.0, beamGap: 1.3, beamMult: 1.8,
+    halfWarn: 1.6, halfWarn2: 1.4, halfMult: 2.0,
+    wrathCharge: 3.0, wrathErupt: 0.8, wrathPct: 0.4 };
+  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", hp: 3000, patk: 170, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
+  ENEMIES.beast_crystal = { name: "闇の水晶", kind: "beast_crystal", hp: 2500, patk: 170, matk: 170, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#6a2aa8" };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
