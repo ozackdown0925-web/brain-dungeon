@@ -42,7 +42,7 @@ var Bosses = (function () {
              geyser: d.geyserFirst || 0, whirl: d.whirlFirst || 0, pdash: d.pdashFirst || 0, frain: d.frainFirst || 0,
              jvenom: d.jvenomFirst || 0, jburrow: d.jburrowFirst || 0, jcoil: d.jcoilFirst || 0,
              gseed: d.gseedFirst || 0, gvine: d.gvineFirst || 0, gpetal: d.gpetalFirst || 0, gsink: d.gsinkFirst || 0, gwrath: d.gwrathFirst || 0,
-             dorb: d.kind === "darklord_boss" ? d.orbFirst : 0, dblink: d.kind === "darklord_boss" ? d.blinkFirst : 0, dblade: d.kind === "darklord_boss" ? d.bladeFirst : 0 };
+             dorb: d.kind === "darklord_boss" ? d.orbFirst : 0, dblink: d.kind === "darklord_boss" ? d.blinkFirst : 0, dblade: d.kind === "darklord_boss" ? d.bladeFirst : 0, mskill: 0 };
   }
 
   // 眠り・しびれで大技が止まったとき
@@ -77,6 +77,9 @@ var Bosses = (function () {
     if (e.def.kind === "levia_gj" && (e.state === "windup" || e.state === "geyser")) { e.state = "recover"; e.t = 0.4; }   // リヴァイアサン：かみつき・水柱の途中なら、やめる
     if (e.def.kind === "jormun_gj" && (e.state === "windup" || e.state === "venomWarn")) { e.state = "recover"; e.t = 0.4; }   // ヨルムンガンド：しっぽ払い・毒の息の構えなら、やめる
     if (e.def.kind === "gaia_gj" && (e.state === "windup" || e.state === "seedWarn")) { e.state = "recover"; e.t = 0.4; }
+    if (e.def.kind === "mirror_boss") {   // 鏡の王：構え・ためている途中なら、やめる（空にいるあいだは止まらない）
+      if (e.state === "windup" || e.state === "kkGuard" || e.state === "gaStorm" || e.state === "gaRapid" || e.state === "tsCast") { e.state = "recover"; e.t = 0.4; }
+    }
     if (e.def.kind === "darklord_boss") {   // 闇の王：ふり上げ・闇の玉の構えなら、やめる。消えている途中なら、印の所に出てくる
       if (e.state === "windup" || e.state === "orbWarn") { e.state = "recover"; e.t = 0.4; }
       if (e.state === "blinkOut" || e.state === "blinkWait") { if (!e.blinkTo) e.blinkTo = { x: e.x, y: e.y }; var bt = e.blinkTo; e.x = bt.x; e.y = bt.y; e.blinkTo = null; e.hidden = false; e.untouchable = false; e.fadeK = 0; e.state = "recover"; e.t = 0.4; }
@@ -102,7 +105,7 @@ var Bosses = (function () {
     var ux = dx / dist, uy = dy / dist, gap = dist - e.r - p.r;
     var d = e.def;
     e.cd = Math.max(0, e.cd - dt);
-    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "jvenom", "jburrow", "jcoil", "gseed", "gvine", "gpetal", "gsink", "gwrath", "dorb", "dblink", "dblade", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
+    ["charge", "howl", "roots", "pollen", "dive", "rain", "pillar", "blink", "summon", "hop", "rock", "combo", "orb", "spin", "da", "dash", "bomb", "guard", "slam", "toss", "fog", "inhale", "bud", "storm", "leap", "breath", "icerain", "bubble", "shell", "web", "ceil", "beam", "ink", "arm", "jet", "wave", "stomp", "ball", "flame", "fbreath", "erupt", "soar", "tbreath", "hell", "feather", "gdive", "pdash", "frain", "jvenom", "jburrow", "jcoil", "gseed", "gvine", "gpetal", "gsink", "gwrath", "dorb", "dblink", "dblade", "mskill", "gale", "thunder", "geyser", "whirl"].forEach(function (k) { e.ai[k] = Math.max(0, e.ai[k] - dt); });
     if (d.kind === "wolf_boss") wolf(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "icefang_boss") iceFang(e, dt, room, p, hurt, api, ux, uy, gap, dist);   // 氷牙獣は大オオカミがもと
     else if (d.kind === "frog_boss") frogBoss(e, dt, room, p, hurt, api, ux, uy, gap, dist);
@@ -126,6 +129,7 @@ var Bosses = (function () {
     else if (d.kind === "phoenix_gj") phoenix(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "gaia_gj") gaia(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else if (d.kind === "darklord_boss") darkLord(e, dt, room, p, hurt, api, ux, uy, gap, dist);
+    else if (d.kind === "mirror_boss") mirror(e, dt, room, p, hurt, api, ux, uy, gap, dist);
     else tree(e, dt, room, p, hurt, api, ux, uy, gap, dist);
   }
 
@@ -2366,6 +2370,344 @@ var Bosses = (function () {
       Render.rect(Math.round(sx), Math.round(sy), 2, 2, "rgba(180,110,255," + open.toFixed(2) + ")");
     }
   }
+  // ---------- 魔王・第2形態「鏡の王」（2026-12-02） ----------
+  // こちらの最上級職の影に変身して戦う。職ごとに HP を持ち、ふだんの技2つ → 最強技 → 次の職へ。くわしくは data.js の mirrorDef
+  function mirrorSlot(e) { return e.mjobs[e.mi]; }
+  // 闇の王 → 鏡の王（guardDeath から）。職の順はランダム
+  function startMirror(e) {
+    if (!e.ai) setup(e);
+    var d0 = e.def, jobs = d0.mirrorJobs.slice(), n = Math.min(d0.mirrorCount, jobs.length);
+    for (var i = jobs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = jobs[i]; jobs[i] = jobs[j]; jobs[j] = t; }
+    e.hpScale = e.maxHp / d0.hp;
+    e.mjobs = jobs.slice(0, n).map(function (job) { var dd = GameData.ENEMIES["mirror_" + job]; return { job: job, def: dd, hp: Math.round(dd.hp * e.hpScale) }; });
+    e.mi = -1;
+    removeHazards(e); e.hidden = false; e.fadeK = 0; e.status = {};
+    Battle.pop(e.x, e.y - 50, "闇の王の姿がくずれ、鏡の王があらわれた！", "#c8a0ff", 10); shake(3, 0.5); Sound.play("boss");
+    mirrorChange(e);
+  }
+  // 次の職へ（HP がのこっている職を、順にまわる）。のこっていなければ false
+  function mirrorChange(e) {
+    if (e.mi >= 0) mirrorSlot(e).hp = Math.max(0, e.hp);
+    var n = e.mjobs.length;
+    for (var k = 1; k <= n; k++) {
+      var ni = (e.mi + k + n) % n;
+      if (e.mjobs[ni].hp > 0 && (ni !== e.mi || k === n)) {
+        var s = e.mjobs[ni], first = e.mi < 0;
+        e.mi = ni; e.def = s.def; e.maxHp = Math.round(s.def.hp * e.hpScale); e.hp = s.hp; e.r = s.def.r;
+        e.mcount = 0; e.ultDone = false; e.accel = 0; e.alt = 0; e.hidden = false;
+        e.ai.mskill = s.def.skillFirst;
+        e.state = "change"; e.t = s.def.changeTime; e.untouchable = true; e.changeFx = s.def.changeTime;
+        var left = e.mjobs.filter(function (q) { return q.hp > 0; }).length;
+        Battle.pop(e.x, e.y - 40 + (first ? 14 : 0), s.def.name + "に変身した！（のこり" + left + "職）", "#c8a0ff", 9);
+        Sound.play("skill");
+        return true;
+      }
+    }
+    return false;
+  }
+  function mirror(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
+    var d = e.def, J = d.job;
+    e.slashT = Math.max(0, (e.slashT || 0) - dt);
+    e.changeFx = Math.max(0, (e.changeFx || 0) - dt);
+    e.accel = Math.max(0, (e.accel || 0) - dt);
+    var fast = e.accel > 0 ? d.accelSpeed : 1;
+    if (e.state === "change") { e.t -= dt; if (e.t <= 0) { e.state = "recover"; e.t = 0.3; e.untouchable = false; } return; }
+    if (e.state === "windup") {   // ふつうの攻撃
+      e.face = { x: ux, y: uy }; e.t -= dt * fast;
+      if (e.t <= 0) {
+        if (!p.down && gap <= d.reach + 2) hurt(e, p.x, p.y - 8, { mult: d.hitMult });
+        e.slashT = 0.22; e.slashN = (e.slashN || 0) + 1; Sound.play("swing");
+        e.state = "recover"; e.t = 0.4; e.cd = d.cooldown / fast;
+      }
+      return;
+    }
+    // ---- 騎士王の影 ----
+    if (e.state === "kkGuard") {   // 斬り返し：金の構え。攻撃されたら、まわりを斬り返す
+      e.face = { x: ux, y: uy }; e.t -= dt;
+      if (e.hp < e.guardHp) {
+        hazards.push({ kind: "circle", look: "dring", from: e, x: e.x, y: e.y, r: d.counterR, t: 0, warn: 0.2, erupt: 0.3, hit: false, seed: Math.random() * 100, opts: { mult: d.counterMult } });
+        Battle.pop(e.x, e.y - 40, "斬り返し！", "#ffd24a", 9); Sound.play("swing"); e.slashT = 0.22;
+        e.state = "recover"; e.t = 0.6; return;
+      }
+      if (e.t <= 0) { e.state = "windup"; e.t = 0.15; }
+      return;
+    }
+    if (e.state === "kkUlt" || e.state === "gaUlt" || e.state === "tsUlt") {   // 最強技をためている／出しているあいだ
+      e.t -= dt; e.ultK = Math.min(1, (e.ultK || 0) + dt);
+      if (e.t <= 0) { e.state = "tired"; e.t = d.tired; e.ultK = 0; }
+      return;
+    }
+    // ---- 竜騎士の影 ----
+    if (e.state === "dgUp") {   // とび上がる（ランス・ダイブ）
+      e.t -= dt; e.alt = Math.min(80, (e.alt || 0) + dt * 220);
+      if (e.t <= 0) {
+        e.hidden = e.dgDive; e.state = "dgAir";
+        var big = e.dgDive;
+        var h = { kind: "circle", look: big ? "ddive" : "dring", from: e, x: p.x, y: p.y, r: big ? d.diveR : d.lanceR, t: 0, warn: big ? d.diveWarn : d.lanceWarn,
+                  lock: big ? d.diveLock : 0, track: big ? p : null, erupt: 0.4, hit: false, seed: Math.random() * 100,
+                  opts: { mult: big ? d.ultMult : d.lanceMult, big: big } };
+        h.onErupt = function (hh) { if (hh.from && !hh.from.dead) dragoonLand(hh.from, hh); };
+        hazards.push(h); e.t = h.warn + 0.5;
+      }
+      return;
+    }
+    if (e.state === "dgAir") { e.t -= dt; if (e.t <= 0) dragoonLand(e, null); return; }   // 着地は印の本番で（onErupt）。念のため時間でも下りる
+    if (e.state === "dgRush") {   // ドラゴンラッシュ：線の予告のあと、線にそって突進
+      e.t -= dt;
+      if (e.t <= 0 && e.rushLeft > 0) {
+        var st = Math.min(e.rushLeft, 900 * dt);
+        room.move(e, e.rushDir.x * st, e.rushDir.y * st); e.rushLeft -= st; e.slashT = 0.1;
+        if (e.rushLeft <= 0) { e.state = "recover"; e.t = 0.5; }
+      }
+      return;
+    }
+    // ---- グランドアーチャーの影 ----
+    if (e.state === "gaStorm") {
+      e.face = { x: ux, y: uy }; e.t -= dt;
+      if (e.t <= 0) {
+        api.addArrow(e, Math.atan2(uy, ux), d.stormSpeed, { orb: true, magic: false, mult: d.stormMult, dy: -10, life: 2.5 });
+        hazards.push({ kind: "circle", look: "dring", from: e, x: p.x, y: p.y, r: d.whirlR, t: 0, warn: d.whirlWarn, erupt: 0.4, hit: false, seed: Math.random() * 100, opts: { mult: d.whirlMult } });
+        Sound.play("swing"); e.state = "recover"; e.t = 0.4;
+      }
+      return;
+    }
+    if (e.state === "gaRapid") {
+      e.face = { x: ux, y: uy }; e.t -= dt;
+      if (e.t <= 0) {
+        api.addArrow(e, Math.atan2(uy, ux) + (Math.random() - 0.5) * 0.12, d.rapidSpeed, { mult: d.rapidMult, dy: -10, life: 2.5 });
+        Sound.play("swing"); e.shotsLeft--;
+        if (e.shotsLeft > 0) e.t = d.rapidGap; else { e.state = "recover"; e.t = 0.4; }
+      }
+      return;
+    }
+    // ---- 時の賢者の影 ----
+    if (e.state === "tsCast") { e.face = { x: ux, y: uy }; e.t -= dt; if (e.t <= 0) { e.state = "recover"; e.t = 0.3; } return; }
+    if (e.state === "tired" || e.state === "recover") {
+      e.t -= dt * (e.state === "recover" ? fast : 1);
+      if (e.t <= 0) { e.state = "chase"; if (e.ultDone) mirrorChange(e); }
+      return;
+    }
+    e.hidden = false; e.untouchable = false; e.alt = 0;
+    if (p.down) return;
+    if (e.ai.mskill <= 0) {
+      e.ai.mskill = d.skillEvery / fast;
+      if (e.mcount >= d.skillsBeforeUlt) { e.ultDone = true; mirrorUlt(e, room, p, ux, uy); }
+      else { mirrorSkill(e, e.mcount % 2, room, p, api, ux, uy, gap); e.mcount++; }
+      return;
+    }
+    e.face = { x: ux, y: uy };
+    if (e.cd <= 0 && gap <= d.reach) { e.state = "windup"; e.t = d.windup; return; }
+    if (e.status.para) return;
+    var sp = d.speed * fast * dt;
+    if (d.keepAway && dist < d.keepAway) room.move(e, -ux * sp, -uy * sp);
+    else if (!d.keepAway || dist > d.keepAway + 50) room.move(e, ux * sp, uy * sp);
+    else { e.orbit = e.orbit || (Math.random() < 0.5 ? 1 : -1); room.move(e, -uy * sp * 0.7 * e.orbit, ux * sp * 0.7 * e.orbit); }
+  }
+  function dragoonLand(e, h) {
+    if (e.state !== "dgAir") return;
+    if (h) { e.x = h.x; e.y = h.y; }
+    e.hidden = false; e.untouchable = false; e.alt = 0; addDust(e.x, e.y + 6); shake(e.dgDive ? 3 : 1, 0.2);
+    if (e.dgDive) { e.state = "tired"; e.t = e.def.tired; } else { e.state = "recover"; e.t = 0.5; }
+  }
+  // ふだんの技（which：0 か 1）
+  function mirrorSkill(e, which, room, p, api, ux, uy, gap) {
+    var d = e.def, J = d.job;
+    if (J === "knightking") {
+      if (which === 0) {   // クロスブレイク：主人公のいる所に、小さな十字の斬撃
+        var sd = Math.random() * 100;
+        for (var i = 0; i < 2; i++) hazards.push({ kind: "fissure", look: "darkblade", from: e, x: p.x, y: p.y, ang: Math.PI / 4 + i * Math.PI / 2, len: d.crossLen, w: d.crossW,
+                                                   rw: room.pxW, rh: room.pxH, t: 0, warn: d.crossWarn, erupt: 0.3, hit: false, seed: sd + i, opts: { mult: d.crossMult } });
+        Battle.pop(e.x, e.y - 40, "クロスブレイク", "#c8a0ff", 8);
+        e.state = "tsCast"; e.t = 0.5;
+      } else {   // 斬り返し
+        e.state = "kkGuard"; e.t = d.guardTime; e.guardHp = e.hp;
+        Battle.pop(e.x, e.y - 40, "斬り返しの構え", "#ffd24a", 8);
+      }
+    } else if (J === "dragoon") {
+      if (which === 0) {   // ドラゴンランス
+        e.state = "dgUp"; e.t = d.lanceUp; e.untouchable = true; e.dgDive = false; e.alt = 0;
+        Battle.pop(e.x, e.y - 40, "ドラゴンランス", "#c8a0ff", 8);
+      } else {   // ドラゴンラッシュ
+        e.rushDir = { x: ux, y: uy }; e.rushLeft = d.rushDist; e.face = { x: ux, y: uy };
+        hazards.push({ kind: "fissure", look: "darkband", from: e, x: e.x + ux * d.rushDist / 2, y: e.y + uy * d.rushDist / 2, ang: Math.atan2(uy, ux), len: d.rushDist / 2 + 20, w: d.rushW,
+                       rw: room.pxW, rh: room.pxH, t: 0, warn: d.rushWarn, erupt: 0.3, hit: false, seed: Math.random() * 100, opts: { mult: d.rushMult } });
+        e.state = "dgRush"; e.t = d.rushWarn;
+        Battle.pop(e.x, e.y - 40, "ドラゴンラッシュ", "#c8a0ff", 8);
+      }
+    } else if (J === "grandarcher") {
+      if (which === 0) { e.state = "gaStorm"; e.t = d.stormWarn; Battle.pop(e.x, e.y - 40, "ストームアロー", "#c8a0ff", 8); }
+      else { e.state = "gaRapid"; e.t = 0.35; e.shotsLeft = d.rapidN; Battle.pop(e.x, e.y - 40, "ラピッドショット", "#c8a0ff", 8); }
+    } else if (J === "timesage") {
+      if (which === 0) {   // ディレイ：主人公に時計の輪（少し追ってくる）。中にいると、おそくなる
+        hazards.push({ kind: "circle", look: "clock", from: e, x: p.x, y: p.y, r: d.delayR, t: 0, warn: d.delayWarn, lock: d.delayLock, track: p, erupt: 0.4, hit: false, seed: Math.random() * 100,
+                       opts: { mult: d.delayMult, magic: true, status: { type: "slow", chance: 1, dur: d.delaySlow } } });
+        Battle.pop(e.x, e.y - 40, "ディレイ", "#c8a0ff", 8);
+      } else {   // アクセル：自分が速くなり、闇の玉を扇に
+        e.accel = d.accelTime;
+        var a0 = Math.atan2(uy, ux);
+        for (var k = 0; k < d.orbs; k++) api.addArrow(e, a0 + (k - (d.orbs - 1) / 2) * d.orbSpread, d.orbSpeed, { orb: true, magic: true, mult: d.orbMult, dy: -12, life: 3 });
+        Battle.pop(e.x, e.y - 40, "アクセル！", "#8ad8ff", 8);
+      }
+      e.state = "tsCast"; e.t = 0.5;
+    }
+  }
+  // 最強技（★7）
+  function mirrorUlt(e, room, p, ux, uy) {
+    var d = e.def, J = d.job;
+    Sound.play("skill");
+    if (J === "knightking") {   // キングスブレード：魔王から主人公の方へ、太い帯
+      var ang = Math.atan2(uy, ux);
+      hazards.push({ kind: "fissure", look: "darkband", gold: true, from: e, x: e.x, y: e.y, ang: ang, len: d.bladeLen, w: d.bladeW, rw: room.pxW, rh: room.pxH,
+                     t: 0, warn: d.bladeWarn, erupt: 0.5, hit: false, seed: Math.random() * 100, opts: { mult: d.ultMult, big: true } });
+      e.state = "kkUlt"; e.t = d.bladeWarn + 0.6; e.ultK = 0; e.face = { x: ux, y: uy };
+      Battle.pop(e.x, e.y - 46, "キングスブレード！ 帯から横へにげろ！", "#ef5b5b", 10);
+    } else if (J === "dragoon") {   // ドラゴンダイブ：画面の上へ消え、印が追ってくる。止まったら動く
+      e.state = "dgUp"; e.t = d.diveUp; e.untouchable = true; e.dgDive = true; e.alt = 0;
+      Battle.pop(e.x, e.y - 46, "ドラゴンダイブ！ 印が止まったら動け！", "#ef5b5b", 10);
+    } else if (J === "grandarcher") {   // アストラルレイン：ななめの光の線がならぶ。線のない所へ
+      var ang2 = Math.random() < 0.5 ? Math.PI / 4 : -Math.PI / 4, nx = -Math.sin(ang2), ny = Math.cos(ang2), sd = Math.random() * 100;
+      for (var k = -8; k <= 8; k++) {
+        var cx = p.x + nx * k * d.astralGap, cy = p.y + ny * k * d.astralGap;
+        hazards.push({ kind: "fissure", look: "darkband", from: e, x: cx, y: cy, ang: ang2, len: 700, w: d.astralW, rw: room.pxW, rh: room.pxH,
+                       t: 0, warn: d.astralWarn + d.astralCharge, erupt: 0.5, hit: false, seed: sd + k, opts: { mult: d.ultMult, big: true } });
+      }
+      e.state = "gaUlt"; e.t = d.astralCharge + d.astralWarn + 0.6; e.ultK = 0;
+      Battle.pop(e.x, e.y - 46, "アストラルレイン！ 線のない所へ！", "#ef5b5b", 10);
+    } else if (J === "timesage") {   // クロノフォール：みんなおそくなり、隕石の影 → 影から出る
+      hurtSlow(e, p, d.chronoSlow);
+      var W = room.pxW, H = room.pxH;
+      for (var m = 0; m < d.meteors; m++) {
+        var mx, my;
+        if (m < 2) { mx = p.x + (m ? 30 : 0); my = p.y; }
+        else { mx = TILE * 2 + Math.random() * (W - TILE * 4); my = TILE * 3 + Math.random() * (H - TILE * 5); }
+        hazards.push({ kind: "circle", look: "dmeteor", from: e, x: mx, y: my, r: d.meteorR, t: 0, warn: d.chronoCharge + d.meteorWarn + (m % 4) * 0.25, erupt: 0.4, hit: false,
+                       seed: Math.random() * 100, opts: { mult: d.ultMult * 0.8, big: true, magic: true } });
+      }
+      e.state = "tsUlt"; e.t = d.chronoCharge + d.meteorWarn + 1.4; e.ultK = 0;
+      e.clockFx = d.chronoCharge + 0.6;
+      Battle.pop(e.x, e.y - 46, "クロノフォール！ 隕石の影から出ろ！", "#ef5b5b", 10);
+    }
+  }
+  function hurtSlow(e, p, dur) { if (!p.down) hazards.push({ kind: "circle", look: "none", from: e, x: p.x, y: p.y, r: 999, t: 0, warn: 0.01, erupt: 0.01, hit: false, opts: { noDamage: true, status: { type: "slow", chance: 1, dur: dur } } }); }
+  // 鏡の王の床の印：dring（黒むらさきの輪）・ddive（竜騎士の影のダイブ。止まると赤）・clock（時計の文字ばん）・dmeteor（隕石の影。上から闇の岩が落ちる）
+  function drawDarkRing(ctx, h, x, y, glow) {
+    if (h.look === "none") return;
+    if (h.t < h.warn) {
+      var k = Math.min(1, h.t / h.warn), locked = (h.lock && h.warn - h.t <= h.lock) || (!h.lock && h.warn - h.t < 0.25);
+      ctx.fillStyle = "rgba(40,10,60," + (0.2 + 0.3 * k).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = locked ? "rgba(255,60,70,0.95)" : "rgba(180,120,255," + (0.5 + 0.4 * k).toFixed(2) + ")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, y, h.r, h.r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y, h.r * k, h.r * 0.6 * k, 0, 0, Math.PI * 2); ctx.stroke();
+      if (h.look === "clock") {   // 時計の文字ばんと針
+        for (var t = 0; t < 12; t++) { var ta = t / 12 * Math.PI * 2; Render.rect(Math.round(x + Math.cos(ta) * h.r * 0.82), Math.round(y + Math.sin(ta) * h.r * 0.5), 2, 2, "#c8a0ff"); }
+        ctx.strokeStyle = "#e8d8ff"; ctx.lineWidth = 1.5; var ha = glow * 6;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ha) * h.r * 0.6, y + Math.sin(ha) * h.r * 0.36); ctx.stroke();
+      }
+      if (h.look === "dmeteor" && h.warn - h.t < 0.45) {   // 上から闇の岩が落ちてくる
+        var q = 1 - (h.warn - h.t) / 0.45, ry = y - 140 * (1 - q);
+        Combat.glowDot(ctx, x, ry - 6, 9, "#2a1040", "#9a5ad0", 0.8); Render.rect(Math.round(x) - 4, Math.round(ry) - 10, 8, 8, "#1a0e24");
+      }
+      if (h.look === "ddive" && locked) Render.text("！", x, y - h.r * 0.6 - 8, { size: 12, align: "center", bold: true, color: "#ff5040" });
+      return;
+    }
+    var q2 = Math.min(1, (h.t - h.warn) / h.erupt), fade = 1 - q2;
+    ctx.fillStyle = "rgba(120,50,190," + (0.55 * fade).toFixed(2) + ")";
+    ctx.beginPath(); ctx.ellipse(x, y, h.r * (0.7 + 0.4 * q2), h.r * 0.6 * (0.7 + 0.4 * q2), 0, 0, Math.PI * 2); ctx.fill();
+    for (var s = 0; s < 10; s++) {
+      var sa = h.seed + s * 0.63, sr = h.r * (0.3 + q2);
+      Render.rect(Math.round(x + Math.cos(sa) * sr), Math.round(y + Math.sin(sa) * sr * 0.6 - q2 * 10), 2, 2, "rgba(220,170,255," + fade.toFixed(2) + ")");
+    }
+  }
+  // 太い帯（キングスブレード・ドラゴンラッシュ・アストラルレイン）：予告は赤い帯、本番は闇の光（キングスブレードは金のふち）
+  function drawDarkBand(ctx, h, x, y, glow) {
+    var len = h.len * 2, th = h.w, cy = y + th / 2;
+    if (h.t < h.warn) {
+      var k = h.t / h.warn, a = 0.1 + 0.25 * k + 0.06 * Math.sin(glow * 18);
+      ctx.fillStyle = "rgba(220,40,60," + a.toFixed(2) + ")"; ctx.fillRect(x, y, len, th);
+      ctx.fillStyle = "rgba(255,80,90," + (0.4 + 0.5 * k).toFixed(2) + ")"; ctx.fillRect(x, y, len, 1.5); ctx.fillRect(x, y + th - 1.5, len, 1.5);
+      return;
+    }
+    var q = (h.t - h.warn) / h.erupt, open = q < 0.2 ? q / 0.2 : Math.max(0, (1 - q) / 0.8);
+    var g = ctx.createLinearGradient(0, y, 0, y + th);
+    g.addColorStop(0, "rgba(90,40,140,0)"); g.addColorStop(0.5, "rgba(150,80,230," + (0.85 * open).toFixed(2) + ")"); g.addColorStop(1, "rgba(90,40,140,0)");
+    ctx.fillStyle = g; ctx.fillRect(x, y, len, th);
+    ctx.fillStyle = "rgba(30,8,44," + (0.8 * open).toFixed(2) + ")"; ctx.fillRect(x, cy - th * 0.18 * open, len, th * 0.36 * open);
+    ctx.fillStyle = h.gold ? "rgba(255,210,90," + open.toFixed(2) + ")" : "rgba(230,190,255," + open.toFixed(2) + ")";
+    ctx.fillRect(x, cy - 1, len, 2);
+    if (h.gold) { ctx.fillRect(x, y, len, 1); ctx.fillRect(x, y + th - 1, len, 1); }
+  }
+  // 鏡の王の絵：最上級職の絵（sprites.js）と武器を、黒むらさきのシルエットにして、赤い目をつける。1.5倍で描く
+  var shadowCache = {};
+  function shadowImg(job, weapon, face, frame, mode) {
+    var fx = Math.round(face.x * 2) / 2, fy = Math.round(face.y * 2) / 2;
+    if (!fx && !fy) fy = 1;
+    var key = job + "|" + weapon + "|" + fx + "|" + fy + "|" + frame + "|" + mode;
+    if (shadowCache[key]) return shadowCache[key];
+    var W = 40, H = 40, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var c2 = cv.getContext("2d"), f = { x: fx, y: fy }, dd = Sprites.dirOf(f), behind = dd.dir === "up" || dd.dir === "side";
+    if (behind) Sprites.drawWeapon(c2, weapon, f, 20, 36 + 6 - 6, mode, 0);
+    Sprites.drawHero(c2, job, 0, f, frame, 20, 36);
+    if (!behind) Sprites.drawWeapon(c2, weapon, f, 20, 36 + 6 - 6, mode, 0);
+    var img = c2.getImageData(0, 0, W, H), px = img.data, src = new Uint8ClampedArray(px);
+    // 目：顔の行（足もとから13〜16点上）にある白目（白に近い点で、となりに黒いひとみ）を、赤く光らせる
+    function white(i) { return src[i + 3] > 0 && src[i] > 235 && src[i + 1] > 225 && src[i + 2] > 200; }
+    function dark(i) { return src[i + 3] > 0 && src[i] + src[i + 1] + src[i + 2] < 120; }
+    var SHADE = [[14, 6, 22], [42, 20, 56], [74, 42, 112], [110, 72, 168], [154, 120, 216]];   // 暗い → 明るい（黒むらさき）
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var i = (y * W + x) * 4;
+      if (!src[i + 3]) continue;
+      if (y >= 36 - 16 && y <= 36 - 12 && x > 0 && x < W - 1 && white(i) && (dark(i - 4) || dark(i + 4))) { px[i] = 255; px[i + 1] = 48; px[i + 2] = 64; px[i + 3] = 255; continue; }
+      var lum = (src[i] + src[i + 1] + src[i + 2]) / 765, st = lum < 0.12 ? 0 : lum < 0.3 ? 1 : lum < 0.5 ? 2 : lum < 0.72 ? 3 : 4;
+      if (src[i] > 200 && src[i + 1] < 80 && src[i + 2] < 90) { px[i] = 255; px[i + 1] = 48; px[i + 2] = 64; continue; }   // もとから赤く光る目（竜騎士のかぶと）
+      px[i] = SHADE[st][0]; px[i + 1] = SHADE[st][1]; px[i + 2] = SHADE[st][2]; px[i + 3] = 255;
+    }
+    var solid = new Uint8ClampedArray(px);   // まわりに、うすいむらさきの光のふち
+    for (var y2 = 1; y2 < H - 1; y2++) for (var x2 = 1; x2 < W - 1; x2++) {
+      var i2 = (y2 * W + x2) * 4;
+      if (solid[i2 + 3]) continue;
+      if (solid[i2 - 4 + 3] || solid[i2 + 4 + 3] || solid[i2 - W * 4 + 3] || solid[i2 + W * 4 + 3]) { px[i2] = 176; px[i2 + 1] = 120; px[i2 + 2] = 255; px[i2 + 3] = 150; }
+    }
+    c2.putImageData(img, 0, 0);
+    shadowCache[key] = cv;
+    return cv;
+  }
+  function drawMirror(ctx, e, x, y, glow) {
+    var d = e.def;
+    if (e.changeFx > 0) {   // 変身：闇のうずと光
+      var ck = e.changeFx / d.changeTime;
+      Combat.glowDot(ctx, x, y - 16, 14 + 20 * ck, "#e8d8ff", "#7a52a8", 0.7 * ck);
+      for (var q = 0; q < 12; q++) { var qa = glow * 6 + q / 12 * Math.PI * 2, qr = 10 + 24 * ck; Render.rect(Math.round(x + Math.cos(qa) * qr), Math.round(y - 16 + Math.sin(qa) * qr * 0.6), 2, 2, "#c8a0ff"); }
+    }
+    if (e.state === "kkGuard") Combat.glowDot(ctx, x, y - 16, 20 + Math.sin(glow * 16) * 2, "#fff3c4", "#ffd24a", 0.45);   // 斬り返しの金の構え
+    if (e.state === "kkUlt" || e.state === "gaUlt" || e.state === "tsUlt") Combat.glowDot(ctx, x, y - 20, 10 + 18 * (e.ultK || 0) + Math.sin(glow * 20) * 2, "#ffd0e0", "#b02030", 0.35 + 0.4 * (e.ultK || 0));
+    if (e.accel > 0) for (var a = 0; a < 3; a++) Render.rect(Math.round(x - e.face.x * (8 + a * 5)), Math.round(y - 14 + a * 4), 6, 1, "rgba(138,216,255,0.7)");   // アクセルの風
+    if (e.clockFx > 0) {   // クロノフォール：部屋じゅうに時計の文字ばん
+      e.clockFx -= 1 / 60;
+      var ck2 = Math.min(1, e.clockFx);
+      ctx.strokeStyle = "rgba(200,160,255," + (0.6 * ck2).toFixed(2) + ")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, y - 10, 120, 72, 0, 0, Math.PI * 2); ctx.stroke();
+      for (var t = 0; t < 12; t++) { var ta = t / 12 * Math.PI * 2; Render.rect(Math.round(x + Math.cos(ta) * 108) - 1, Math.round(y - 10 + Math.sin(ta) * 64) - 1, 3, 3, "rgba(220,190,255," + ck2.toFixed(2) + ")"); }
+      ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x + Math.cos(glow * 3) * 90, y - 10 + Math.sin(glow * 3) * 54); ctx.stroke();
+    }
+    if (e.hidden) return;
+    var lift = Math.round(e.alt || 0);
+    Render.rect(x - 9, y + 10, 18, 4, "rgba(0,0,0,0.35)");
+    for (var m = 0; m < 4; m++) { var ma = glow * 1.5 + m * 1.6, mk = (glow * 0.8 + m * 0.25) % 1; Combat.glowDot(ctx, x + Math.cos(ma) * 8, y + 10 - mk * 10 - lift, 3 * (1 - mk) + 2, "#2a1040", "#7a52a8", 0.3 * (1 - mk)); }
+    var attacking = e.state === "windup" || e.slashT > 0 || e.state === "dgRush" || e.state === "gaRapid" || e.state === "gaStorm";
+    var img = shadowImg(d.job, d.weapon, e.face, attacking ? "attack" : "stand", attacking ? "attack" : "hold");
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (e.state === "change") ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(glow * 20));
+    ctx.drawImage(img, Math.round(x - 30), Math.round(y + 14 - 54 - lift), 60, 60);   // 40×40 を 1.5倍（足もと 20,36 → x, y＋14）
+    ctx.restore();
+    if (e.slashT > 0) {
+      var ks = 1 - e.slashT / 0.22, sa = Math.atan2(e.face.y, e.face.x);
+      ctx.strokeStyle = "rgba(255,70,90," + (1 - ks).toFixed(2) + ")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x + e.face.x * 14, y - 6 + e.face.y * 10, 14, sa - 1.1, sa - 1.1 + 2.2 * Math.max(0.2, ks)); ctx.stroke();
+    }
+    if (e.state === "tired") for (var s = 0; s < 3; s++) { var sta = glow * 4 + s * 2.1; Render.rect(Math.round(x + Math.cos(sta) * 9), Math.round(y - 40 + Math.sin(sta) * 3), 1, 3, "#ffe066"); }
+    if (e.state === "windup") Render.text("！", x, y - 44, { size: 11, align: "center", bold: true, color: "#ffd24a" });
+  }
   // ---------- ガイアの絵（2026-12-01） ----------
   // つるのしばりの印：緑の輪に、芽がのびてくる。止まると赤。本番は、根とつるが何本も立ち上がる
   function drawVineMark(ctx, h, x, y, glow) {
@@ -2570,6 +2912,8 @@ var Bosses = (function () {
   }
   // フェニックスのよみがえり（2026-12-01）：HP が0になったとき、1回だけたまごになる（ダメージを与えるところから呼ぶ。たまごになったら true）
   function guardDeath(e) {
+    if (e && !e.dead && e.hp <= 0 && e.def && e.def.kind === "darklord_boss" && !e.mjobs) { startMirror(e); return true; }   // 闇の王 → 鏡の王（2026-12-02）
+    if (e && !e.dead && e.hp <= 0 && e.def && e.def.kind === "mirror_boss") { e.hp = 0; removeHazards(e); if (mirrorChange(e)) return true; e.hp = 0; return false; }   // 鏡の王：のこりの職へ
     if (!e || e.dead || e.hp > 0 || !e.def || e.def.kind !== "phoenix_gj" || e.eggUsed) return false;
     var d = e.def;
     e.eggUsed = true; e.hp = Math.round(e.maxHp * d.eggHp); e.state = "egg"; e.t = d.eggTime; e.eggMax = d.eggTime; e.emberT = 1.2; e.status = {};
@@ -3396,7 +3740,7 @@ var Bosses = (function () {
                          c: bc % 3 === 0 ? "#8a6a48" : bc % 3 === 1 ? "#5a4430" : "#a89070", s: 2 + (bc % 2) });
           }
         }
-        if (h.look === "darkblade") {   // 闇の王の闇の大剣：ずしん。闇のかけらが飛びちる
+        if (h.look === "darkblade" || h.look === "darkband") {   // 闇の王の闇の大剣・鏡の王の帯：ずしん。闇のかけらが飛びちる
           shake(2, 0.15); Sound.play("hit");
           for (var dc = 0; dc < 10; dc++) {
             var ds = (Math.random() - 0.5) * 300, dfx = h.x + Math.cos(h.ang) * ds, dfy = h.y + Math.sin(h.ang) * ds, dfa = Math.random() * Math.PI * 2, dsp = 20 + Math.random() * 40;
@@ -3485,7 +3829,7 @@ var Bosses = (function () {
         ctx.save();
         ctx.beginPath(); ctx.rect(-Math.round(cam.x), -Math.round(cam.y), h.rw, h.rh); ctx.clip();
         ctx.translate(Math.round(h.x - cam.x), Math.round(h.y - cam.y)); ctx.rotate(h.ang);
-        if (h.look === "darkblade") drawDarkBlade(ctx, h, -h.len, -h.w / 2, glow); else drawFissure(ctx, h, -h.len, -h.w / 2, glow);
+        if (h.look === "darkblade") drawDarkBlade(ctx, h, -h.len, -h.w / 2, glow); else if (h.look === "darkband") drawDarkBand(ctx, h, -h.len, -h.w / 2, glow); else drawFissure(ctx, h, -h.len, -h.w / 2, glow);
         ctx.restore();
         return;
       }
@@ -3562,6 +3906,7 @@ var Bosses = (function () {
     if (h.look === "burrow") { drawBurrow(ctx, h, x, y, glow); return; }
     if (h.look === "vine") { drawVineMark(ctx, h, x, y, glow); return; }
     if (h.look === "petal") { drawPetal(ctx, h, x, y, glow); return; }
+    if (h.look === "dring" || h.look === "ddive" || h.look === "clock" || h.look === "dmeteor" || h.look === "none") { drawDarkRing(ctx, h, x, y, glow); return; }
     if (h.t < h.warn) {
       ctx.fillStyle = c(0.10 + 0.25 * k + 0.05 * Math.sin(glow * 16));
       ctx.beginPath(); if (ctx.ellipse) ctx.ellipse(x, y, h.r, h.r * 0.7, 0, 0, Math.PI * 2); else ctx.arc(x, y, h.r, 0, Math.PI * 2); ctx.fill();
@@ -4833,6 +5178,8 @@ var Bosses = (function () {
         }
       }
       if (e.state === "windup") Render.text("！", x, y - 74, { size: 11, align: "center", bold: true, color: "#ffd24a" });
+    } else if (d.kind === "mirror_boss") {
+      drawMirror(ctx, e, x, y, glow);
     } else if (d.kind === "darklord_boss") {
       // 闇の王（32×46。2026-12-02）：足もとに闇のもや。消えるときはうすくなり、消えているあいだは出てくる所に赤い印だけ
       if (e.state === "blinkWait" && e.blinkTo) {
@@ -5045,7 +5392,7 @@ var Bosses = (function () {
   }
   function addDust(x, y) { dust.push({ x: x, y: y, t: 0, max: 0.6, s: Math.random() }); }
 
-  return { hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
+  return { shadowImg: shadowImg, hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
            rayLength: rayLength, drawChargeLine: drawChargeLine, addDust: addDust, drawRock: drawRock, drawDarkArrow: drawDarkArrow,
            rockBreak: rockBreak, guardFront: guardFront, crackShell: crackShell, shellMult: shellMult, octoMult: octoMult, douse: douse, giantMult: giantMult, fdragonMult: fdragonMult, drawBubble: drawBubble, drawWeb: drawWeb, drawTomahawk: drawTomahawk, shakeOffset: shakeOffset, addAlly: addAlly, drawDarkBolt: drawDarkBolt, drawBigFireball: drawBigFireball, drawDarkOrb: drawDarkOrb, addFog: addFog, blizzard: blizzard,
            frost: function () { return frost; }, meltArmor: meltArmor, armorMult: armorMult, icicleImg: icicleImg };
