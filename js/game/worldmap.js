@@ -76,7 +76,10 @@ var WorldMap = (function () {
       { id: "gj_jormun", kind: "dungeon", shrine: true, x: 190, y: 148,
         note: "幻獣ヨルムンガンドがいる。たおすと大事なもの「世界蛇のうろこ」が手に入り、召喚士が呼べるようになる。" },
       { id: "gj_gaia", kind: "dungeon", shrine: true, x: 238, y: 148,
-        note: "幻獣ガイアがいる。たおすと大事なもの「大地のめぐみ」が手に入り、召喚士が呼べるようになる。" }
+        note: "幻獣ガイアがいる。たおすと大事なもの「大地のめぐみ」が手に入り、召喚士が呼べるようになる。" },
+      // 玉座の間（試し。2026-12-02）：魔王と戦ってみるための仮の場所。祠と同じく、デバッグ用のセーブと全開放の試しのときだけ出す。魔王城ができたら25階へ移して消す
+      { id: "maou_trial", kind: "dungeon", shrine: true, x: 214, y: 134,
+        note: "魔王が待つ玉座の間（試し）。今は第1形態「闇の王」だけ。魔王城ができたら、魔王城の25階に移る。" }
     ]
   };
   function region() { return GameData.regionOf(GameState.region()); }
