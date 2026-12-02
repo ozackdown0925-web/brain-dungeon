@@ -79,7 +79,7 @@ var GameData = (function () {
                    growth: { str: 1.5, vit: 1.0, mag: 2.0, int: 2.0 } },
     // 最上級職（2026-11-16 暫定で作った。名前・武器は 2026-11-08 保護者の表、スキルは 2026-11-15 の案）。tier 3。伸び方は上級職より少しよい。
     // 絵は 2026-11-10 の試作（保護者の手直し待ち）。なるには、もとの上級職を★7 と地方2のクリア（2026-11-03 決定）
-    knightking:  { name: "騎士王",             weapons: ["sword"], armor: "heavy", color: "#ffd75a", tier: 3, from: "knight",
+    knightking:  { name: "騎士王",             weapons: ["greatsword"], armor: "heavy", color: "#ffd75a", tier: 3, from: "knight",
                    growth: { str: 2.5, vit: 2.5, mag: 1.0, int: 1.0 } },
     archmage:    { name: "大魔導師",           weapons: ["staff"], armor: "magic", color: "#5a2a8a", tier: 3, from: "blackmage",
                    growth: { str: 0.5, vit: 1.5, mag: 3.0, int: 2.0 } },
@@ -93,7 +93,7 @@ var GameData = (function () {
                    growth: { str: 2.5, vit: 2.0, mag: 2.5, int: 1.0 } },
     dragoon:     { name: "竜騎士",             weapons: ["spear"], armor: "heavy", color: "#3a86c0", tier: 3, from: "ninja",
                    growth: { str: 2.5, vit: 2.0, mag: 1.0, int: 1.5 } },
-    champion:    { name: "グラディエーター",   weapons: ["greatsword"], armor: "light", color: "#c81e34", tier: 3, from: "gladiator",
+    champion:    { name: "グラディエーター",   weapons: ["axe"], armor: "light", color: "#c81e34", tier: 3, from: "gladiator",
                    growth: { str: 3.0, vit: 2.5, mag: 0.5, int: 0.5 } },
     holylancer:  { name: "パラディン",         weapons: ["spear"], armor: "heavy", color: "#fff2a0", tier: 3, from: "paladin",
                    growth: { str: 2.0, vit: 3.0, mag: 1.5, int: 1.5 } },
@@ -126,7 +126,7 @@ var GameData = (function () {
   // 2026-11-22 保護者と決定：召喚士のほかは、パッシブ1つ＋アクティブ4つ（★7 の大技をふくむ）にしぼった。はじめ・★1・★2・★4・★6 で覚える
   // need：もとの上級職を★7。もう1つの条件「地方2のクリア」は state.js の canBecome
   var TOP_JOBS = [
-    { id: "knightking", need: [["knight", 7]], name: "騎士王",             from: "騎士",       arms: "剣",   note: "剣の大技で斬りすすむ",
+    { id: "knightking", need: [["knight", 7]], name: "騎士王",             from: "騎士",       arms: "大剣", note: "大剣の大技で斬りすすむ",
       skills: ["斬り返し", "王者の威光", "クロスブレイク", null, "王の号令", null, "キングスブレード"] },
     { id: "archmage", need: [["blackmage", 7]], name: "大魔導師",           from: "黒魔道士",   arms: "杖",   note: "大きな攻撃魔法",
       skills: ["プロミネンス", "属性の極意", "テンペスト", null, "ダイヤモンドダスト", null, "アビスゲート"] },
@@ -140,7 +140,7 @@ var GameData = (function () {
       skills: ["聖光剣", "魔剣の極意", "スプラッシュブレイド", null, "スペルブレイク", null, "魔炎連舞"] },
     { id: "dragoon", need: [["ninja", 7]], name: "竜騎士",             from: "忍者",       arms: "槍",   note: "ジャンプと、敵を通りぬける突進",
       skills: ["ドラゴンランス", "竜の心", "ドラゴンラッシュ", null, "竜の咆哮", null, "ドラゴンダイブ"] },
-    { id: "champion", need: [["gladiator", 7]], name: "グラディエーター",   from: "剣闘士",     arms: "大剣", note: "大剣で鉄も斬る",
+    { id: "champion", need: [["gladiator", 7]], name: "グラディエーター",   from: "剣闘士",     arms: "斧",   note: "斧で鉄も斬る",
       skills: ["大車輪", "不屈の闘魂", "斬鉄剣", null, "地裂撃", null, "ヴォルテックス"] },
     { id: "holylancer", need: [["paladin", 7]], name: "パラディン",         from: "聖騎士",     arms: "槍",   note: "槍で守りをかため、聖なる大技を使う",
       skills: ["審判の光", "守護者", "ファランクス", null, "聖槍陣", null, "ディバインエンド"] },
@@ -394,15 +394,15 @@ var GameData = (function () {
     // ★7（star 7）の大技は職業専用（only。2026-11-09 決定）。★1〜★6 は条件が合えばほかの職でも使える
     // 2026-11-22 保護者と決定：召喚士のほかは star 1・3・5 にアクティブ、star 2 にパッシブ（上級職とかぶらないもの）、star 7 に大技。上級職とかぶるパッシブなど20個を消し、残したアクティブ（★7 のほか）の倍率を ×1.1
     // 2026-11-24 保護者と決定：おすすめで上級職の★7（×2.4〜4.2）に負けて選ばれなかったので、ダメージのある技を、1回に出せる合計で ★1 ×3.0・★3 ×3.5・★5 ×4.0 にそろえた（大技はそのまま）
-    // 騎士王：剣の大技
-    { id: "kk.counter", job: "knightking", star: 1, name: "斬り返し", desc: "1.5秒、剣を構える（金色の盾が光る）。そのあいだに攻撃を受けると、ダメージを受けずに、まわりを強く斬り返す。受けなかったときは、前を斬る。", short: "斬り返し", cond: { weapons: ["sword"] }, mp: 8, ct: 8,
+    // 騎士王：大剣の大技（2026-12-02 保護者：最強技の武器がかたよらないよう、剣から大剣に）
+    { id: "kk.counter", job: "knightking", star: 1, name: "斬り返し", desc: "1.5秒、大剣を構える（金色の盾が光る）。そのあいだに攻撃を受けると、ダメージを受けずに、まわりを強く斬り返す。受けなかったときは、前を斬る。", short: "斬り返し", cond: { weapons: ["greatsword"] }, mp: 8, ct: 8,
       fx: [{ t: "counter", time: 1.5, hit: { t: "around", vis: "spin", stat: "p", mult: 3, radius: 40, elem: "weapon", color: "#ffd75a" }, miss: { t: "arc", stat: "p", mult: 1.5, elem: "weapon" } }] },   // 2026-11-24 保護者「何が起きてるかわからない」：構えを大きく見せ、1.0→1.5秒
     { id: "kk.aura",  job: "knightking", star: 2, name: "王者の威光", desc: "これをつけた人が仲間にいれば、仲間みんなの物防が8%上がる。", short: "威光", cond: null, passive: { teamPdef: 0.08 } },
-    { id: "kk.cross", job: "knightking", star: 3, name: "クロスブレイク", desc: "十字に2回斬る。斬った敵の物防を15秒下げる。", short: "クロス", cond: { weapons: ["sword"] }, mp: 12, ct: 8,
+    { id: "kk.cross", job: "knightking", star: 3, name: "クロスブレイク", desc: "十字に2回斬る。斬った敵の物防を15秒下げる。", short: "クロス", cond: { weapons: ["greatsword"] }, mp: 12, ct: 8,
       fx: [{ t: "xslash", reach: 26, color: "#ffd75a" }, { t: "rapid", count: 2, interval: 0.16, hit: { t: "arc", stat: "p", mult: 1.75, elem: "weapon", color: "#ffd75a", status: { type: "break", chance: 1, dur: 15 } } }] },   // 2026-11-24 保護者：前に金色の X の斬りあと
     { id: "kk.order", job: "knightking", star: 5, name: "王の号令", desc: "仲間みんなの物攻と魔攻が、60秒のあいだ15%上がる。交代しても続く。", short: "号令", cond: null, mp: 14, ct: 30,
       fx: [{ t: "buff", stat: "patk", pct: 0.15, dur: 60, party: true }, { t: "buff", stat: "matk", pct: 0.15, dur: 60, party: true }] },
-    { id: "x.kings",  job: "knightking", star: 7, name: "キングスブレード", desc: "1秒ためて、敵の方へ金色に光る大きな光の帯を放つ。太さは画面の上下の半分くらい、帯の中の敵みんなに当たる（光）。", short: "キングス", cond: { only: "knightking", weapons: ["sword"] }, mp: 24, ct: 20,
+    { id: "x.kings",  job: "knightking", star: 7, name: "キングスブレード", desc: "1秒ためて、敵の方へ金色に光る大きな光の帯を放つ。太さは画面の上下の半分くらい、帯の中の敵みんなに当たる（光）。", short: "キングス", cond: { only: "knightking", weapons: ["greatsword"] }, mp: 24, ct: 20,
       fx: [{ t: "charge", time: 1.0 }, { t: "beam", stat: "p", mult: 4.2, elem: "light", length: 280, width: 135, noCross: true, noWall: true, show: 1.4, grow: 0.3, color: "#ffd75a" }] },   // 2026-11-22 保護者：太さを画面の縦半分（64→135）、十字なし。広くなったので ×4.6→×4.2
     // 大魔導師：大きな攻撃魔法
     { id: "am.prom",  job: "archmage", star: 1, name: "プロミネンス", desc: "前へ、炎の柱が次々にふき上がる（火）。", short: "プロミネンス", cond: { line: "archmage" }, mp: 14, ct: 6,
@@ -454,7 +454,7 @@ var GameData = (function () {
       fx: [{ t: "orbs", stat: "p", mult: 0.6, touch: 0.3, elem: "water", count: 6, color: "#5ab8ff" }] },   // 2026-11-24 保護者：斬空波は地味なので、ダークエルフの大技（回る玉）を水の色で。2026-11-24 名前をスプラッシュブレイドにし、撃つと水の斬撃
     { id: "ss.break", job: "swordsaint", star: 5, name: "スペルブレイク", desc: "斬った敵の魔防を、20秒のあいだ下げる。", short: "スペル", cond: { weapons: ["sword", "greatsword"] }, mp: 8, ct: 8,
       fx: [{ t: "arc", stat: "p", mult: 4, elem: "weapon", color: "#c070ff", status: { type: "mbreak", chance: 1, dur: 20 } }] },
-    { id: "x.maen",   job: "swordsaint", star: 7, name: "魔炎連舞", desc: "0.8秒ためて、敵を追いかけながら炎の回転斬りを5回くり返す。まわりの敵みんなに当たる（火）。", short: "魔炎連舞", cond: { only: "swordsaint", weapons: ["sword", "greatsword"] }, mp: 24, ct: 20,
+    { id: "x.maen",   job: "swordsaint", star: 7, name: "魔炎連舞", desc: "0.8秒ためて、敵を追いかけながら炎の回転斬りを5回くり返す。まわりの敵みんなに当たる（火）。", short: "魔炎連舞", cond: { only: "swordsaint", weapons: ["sword"] }, mp: 24, ct: 20,
       fx: [{ t: "charge", time: 0.8 }, { t: "rapid", count: 5, interval: 0.42, chase: 40, hit: { t: "around", vis: "spin", stat: "p", mult: 0.8, radius: 30, elem: "fire", color: "#ff8a3d" } }] },
     // 竜騎士：ジャンプと突進
     { id: "dg.fang",  job: "dragoon", star: 1, name: "ドラゴンランス", desc: "とび上がって、近くの敵1体に槍ごととびこむ。ドラゴンダイブを小さくしたもので、まわりには当たらない。空中は敵の攻撃が当たらない。", short: "ランス", cond: { weapons: ["spear"] }, mp: 8, ct: 5,
@@ -466,15 +466,15 @@ var GameData = (function () {
       fx: [{ t: "around", stat: "p", mult: 0, radius: 56, elem: "none", color: "#7fc8ff", status: { type: "para", chance: 0.5, dur: 2 } }, { t: "buff", stat: "patk", pct: 0.10, dur: 60, party: true }] },
     { id: "x.dive",   job: "dragoon", star: 7, name: "ドラゴンダイブ", desc: "0.8秒ためて高くとび、近くの敵にとびこむ。着地したところに火柱が立ち、まわりに大ダメージ。空中は敵の攻撃が当たらない。", short: "ダイブ", cond: { only: "dragoon", weapons: ["spear"] }, mp: 24, ct: 20,
       fx: [{ t: "charge", time: 0.8 }, { t: "leap", stat: "p", dive: 1.5, mult: 3.5, radius: 48, crack: 80, up: 0.28, down: 0.2, height: 170, hang: 1.0, range: 150, elem: "weapon", color: "#7fc8ff" }] },   // 2026-11-22 保護者：上がり下がりを速く（0.5＋0.4→0.28＋0.2秒）、地割れを大きく（半径34→48）
-    // グラディエーター：大剣
-    { id: "ch.wheel", job: "champion", star: 1, name: "大車輪", desc: "大剣をふり回してぐるぐる回りながら、1.6秒のあいだ前へ進む。まわりの敵に何回も当たる。", short: "大車輪", cond: { weapons: ["greatsword"] }, mp: 10, ct: 6,
+    // グラディエーター：斧（2026-12-02 保護者：最強技の武器がかたよらないよう、大剣から斧に。もとの剣闘士も斧を持てる）
+    { id: "ch.wheel", job: "champion", star: 1, name: "大車輪", desc: "武器をふり回してぐるぐる回りながら、1.6秒のあいだ前へ進む。まわりの敵に何回も当たる。", short: "大車輪", cond: { weapons: ["greatsword", "axe"] }, mp: 10, ct: 6,
       fx: [{ t: "rapid", count: 8, interval: 0.2, step: 7, spinWalk: true, hit: { t: "around", vis: "spin", stat: "p", mult: 0.375, radius: 28, elem: "weapon", push: 1 } }] },   // 2026-11-24 保護者：本当に回りながら進むように（向きが回る）
     { id: "ch.guts",  job: "champion", star: 2, name: "不屈の闘魂", desc: "HPが0になるときに1回だけ、HP1で持ちこたえる（1回の冒険で1回）。", short: "闘魂", cond: null, passive: { lastStand: 1 } },
-    { id: "ch.zantetsu", job: "champion", star: 3, name: "斬鉄剣", desc: "1秒ためて、一閃。敵の物防をむしして斬る。盾・氷のよろいなどのかたい守りも斬りさく。", short: "斬鉄剣", cond: { weapons: ["greatsword", "sword"] }, mp: 12, ct: 9,
+    { id: "ch.zantetsu", job: "champion", star: 3, name: "斬鉄剣", desc: "1秒ためて、一閃。敵の物防をむしして斬る。盾・氷のよろいなどのかたい守りも斬りさく。", short: "斬鉄剣", cond: { weapons: ["greatsword", "sword", "axe"] }, mp: 12, ct: 9,
       fx: [{ t: "charge", time: 1.0 }, { t: "arc", stat: "p", mult: 3.5, elem: "weapon", reach: 28, arc: 0.9, vis: "issen", noDef: true, noGuard: true, color: "#e8f4ff" }] },   // 2026-11-24 保護者「効果がわかりづらい」：守りの技（ドワーフキングの盾・氷のよろい）もむしし、一閃の光と「斬鉄！」を出す
     { id: "ch.rift",  job: "champion", star: 5, name: "地裂撃", desc: "前の地面を一直線に割る。とどくところの敵みんなに当たる。", short: "地裂撃", cond: { weapons: ["greatsword", "axe"] }, mp: 14, ct: 10,
       fx: [{ t: "arc", stat: "p", mult: 4, elem: "weapon", reach: 72, arc: 0.22, vis: "quake" }] },
-    { id: "x.vortex", job: "champion", star: 7, name: "ヴォルテックス", desc: "1秒ためて、破衝撃を2発飛ばしてから迅雷斬。", short: "ヴォルテックス", cond: { only: "champion", weapons: ["greatsword"] }, mp: 24, ct: 20,
+    { id: "x.vortex", job: "champion", star: 7, name: "ヴォルテックス", desc: "1秒ためて、破衝撃を2発飛ばしてから迅雷斬。", short: "ヴォルテックス", cond: { only: "champion", weapons: ["axe"] }, mp: 24, ct: 20,
       fx: [{ t: "charge", time: 1.0 },
            { t: "shot", stat: "p", mult: 1.2, elem: "weapon", speed: 220, range: 170, size: 4, pierce: true, look: "crescent", color: "#ffe7a0", noAim: true }, { t: "pause", time: 0.65 },
            { t: "shot", stat: "p", mult: 1.2, elem: "weapon", speed: 220, range: 170, size: 4, pierce: true, look: "crescent", color: "#ffe7a0", noAim: true }, { t: "pause", time: 0.65 },
@@ -513,7 +513,8 @@ var GameData = (function () {
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "phoenix_gj", stat: "best", color: "#ff8a3d", mult: 2.0, elem: "fire" }] },
     { id: "sm.jormun", job: "summoner", star: 6, name: "よびだし：ヨルムンガンド", desc: "ためてから、幻獣ヨルムンガンドを呼ぶ。敵の多いところを中心に、縦・横・斜めの4本の地割れが2回起き、線の上の敵みんなにダメージ（1回の地割れで1体に1回。闇。毒になることがある）。ヨルムンガンドの祠でヨルムンガンドをたおしていると覚える。", short: "ヨルムン", boss: "jormun_gj", cond: { line: "summoner" }, mp: 70, ct: 60,
       fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "jormun_gj", stat: "best", color: "#7aa84a", mult: 4.0, elem: "dark", status: { type: "venom", chance: 0.4, dur: 6 } }] },
-    { id: "sm.gaia",  job: "summoner", star: 7, name: "ガイア", desc: "幻獣ガイアを呼ぶ（まだ呼べない。幻獣の祠でたおすと呼べる）。", short: "ガイア", future: true, cond: { only: "summoner" }, mp: 0, ct: 0, fx: [] }
+    { id: "sm.gaia", job: "summoner", star: 7, name: "よびだし：ガイア", desc: "ためてから、幻獣ガイアを呼ぶ。部屋じゅうに大地の光の柱がふき出し、敵みんなにダメージ（1体に1回。草。おそくなることがある）。同時に、たおれていない仲間みんなの HP が全回復する。ガイアの祠でガイアをたおしていると覚える。", short: "ガイア", boss: "gaia_gj", cond: { line: "summoner" }, mp: 80, ct: 70,
+      fx: [{ t: "charge", time: SUMMON_CHARGE }, { t: "summon", boss: "gaia_gj", stat: "best", color: "#9cff7a", mult: 3.5, elem: "grass", status: { type: "slow", chance: 0.5, dur: 5 } }] }
   ];
   var SKILL = {};
   SKILLS.forEach(function (s) { SKILL[s.id] = s; });
@@ -1167,6 +1168,25 @@ var GameData = (function () {
     whirlFirst: 15, whirlEvery: 24, whirlEveryHalf: 19, whirlWarn: 1.2, whirlTime: 6, whirlTimeHalf: 7.5, whirlR: 150, whirlPull: 18, whirlPullIn: 36,
     whirlInner: 0.35, whirlMid: 0.7, whirlInnerMult: 1.4, whirlMidMult: 0.6, whirlGeyser: 1.1, tired: 3
   };
+  // ガイア（召喚士の幻獣・6体目・★7。2026-12-01）：大地の女神。保護者の希望でダークエルフの顔をもとにした絵（monsters.js の GAIA）。少し浮いて、ゆっくり動く。
+  //   近くによると、はなれようとする。そばで杖をふる（staffReach）。
+  //   種の矢（gseedEvery 秒ごと）：杖をかかげて、光る種を扇に撃つ（魔法）。
+  //   つるのしばり（gvineEvery 秒ごと）：足もとに緑の印が出て追ってくる。vineLock 秒前に止まり、根が出る。当たるとしびれ（動けない）。vines 回。
+  //   花びらの舞（近くにいるとき。gpetalEvery 秒ごと）：まわり petalR に花びらがうずまく。中にいると少しダメージと眠り。
+  //   大地へのとけこみ（gsinkEvery 秒ごと）：地面にしずんで消え、はなれた所に花が咲いて、そこから出てくる。
+  //   大技「大地の怒り」（gwrathEvery 秒ごと。2026-12-01 保護者の希望）：杖をかかげて wrathCharge 秒ためる。部屋じゅうに光の柱がふき出し、よけられない。
+  //     強さに関係なく、最大 HP の wrathPct（HP 半分から wrathPctHalf）をへらす。ためのあいだに回復しておく。そのあと tired 秒つかれる。
+  //   火が弱点、草は効かない。
+  ENEMIES.gaia_gj = {
+    name: "ガイア", kind: "gaia_gj", boss: true, genju: true, hp: 32000, patk: 140, matk: 165, pdef: 14, mdef: 18,
+    res: { fire: 1.3, grass: 0 }, speed: 34, speedHalf: 40, r: 16, color: "#4f9a48", keepAway: 70,
+    staffReach: 26, windup: 0.55, windupHalf: 0.45, cooldown: 1.4, cooldownHalf: 1.1, staffMult: 1.2,
+    gseedFirst: 2, gseedEvery: 3.6, gseedEveryHalf: 2.8, seedWarn: 0.5, seeds: 3, seedsHalf: 5, seedSpread: 0.25, seedSpeed: 150, seedMult: 0.9,
+    gvineFirst: 6, gvineEvery: 10, gvineEveryHalf: 8, vines: 2, vinesHalf: 3, vineWarn: 1.2, vineLock: 0.3, vineR: 22, vineMult: 1.2, vineHold: 1.2, vineGap: 0.4,
+    gpetalFirst: 4, gpetalEvery: 9, petalNear: 80, petalR: 70, petalWarn: 1.0, petalTime: 1.2, petalMult: 0.6, petalSleep: 0.5,
+    gsinkFirst: 8, gsinkEvery: 12, gsinkEveryHalf: 9, sinkTime: 1.0,
+    gwrathFirst: 16, gwrathEvery: 26, gwrathEveryHalf: 22, wrathCharge: 3.0, wrathPct: 0.45, wrathPctHalf: 0.55, wrathErupt: 0.8, tired: 2.5
+  };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
@@ -1554,6 +1574,17 @@ var GameData = (function () {
         1: { enemy: "jormun_gj", title: "世界蛇をしずめし者", room: "shrine",
              before: ["床がゆれて、石のすきまから黒い霧がもれてきた。", "広間のまわりを、何かがぐるりと動いている……！", "ヨルムンガンドが、黄色い目を光らせて頭をもたげた！"],
              after: ["ヨルムンガンドは、ゆっくりと地の底へもどっていった。", "あとに、みどり色にかがやくうろこが1まい、のこっている……。"] }
+      }
+    },
+    // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」
+    gj_gaia: {
+      id: "gj_gaia", shrine: true, genju: "gaia_gj", castle: 24, tagline: "大地の女神がねむる祠。", intro: ["石の床のすきまから、草と花が生えている祠。", "ここには、大地そのものの女神がいるという。"],
+      region: "noctgard", name: "ガイアの祠", short: "ガイア", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
+      foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
+      bosses: {
+        1: { enemy: "gaia_gj", title: "大地の女神にみとめられし者", room: "shrine",
+             before: ["広間の床いっぱいに、花がさいている。", "花のまんなかから、緑の髪の女の人がしずかに浮かび上がった。", "ガイアが、杖をかかげてこちらを見た！"],
+             after: ["ガイアは杖を下ろし、やさしくほほえんだ。", "「よくぞここまで。大地は、あなたたちの味方です」", "あとに、あたたかく光る緑の葉が1まい、のこっている……。"] }
       }
     },
     // フェニックスの祠（4体目。2026-12-01）：魔王城16階の主をたおすと開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）

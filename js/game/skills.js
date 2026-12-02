@@ -921,7 +921,7 @@ var Combat = (function () {
     a.busy = Math.max(a.busy, SUMMON.stand * k);
     var fx = a.face.x, fy = a.face.y;
     var sx = a.x - fx * 20 + (Math.abs(fy) > 0.5 ? 18 : 0), sy = a.y - fy * 14;   // 仲間の少し後ろ（たてを向いているときは横）
-    var s = { kind: f.boss, x: sx, y: sy, t: 0, max: SUMMON.stay + (f.boss === "garuda_gj" ? GTHUNDER.n * GTHUNDER.every : f.boss === "levia_gj" ? LVORTEX.life : f.boss === "phoenix_gj" ? PPASS.n * PPASS.every + PPASS.life : f.boss === "jormun_gj" ? (JQUAKE.n - 1) * JQUAKE.every + JQUAKE.warn + JQUAKE.erupt : 0) + (f.boss === "elf_boss" ? ELF_ORB.gather + ELF_ORB.orbit + ELF_ORB.n * ELF_ORB.gap : 0), face: { x: fx >= 0 ? 1 : -1, y: 0 } };
+    var s = { kind: f.boss, x: sx, y: sy, t: 0, max: SUMMON.stay + (f.boss === "garuda_gj" ? GTHUNDER.n * GTHUNDER.every : f.boss === "levia_gj" ? LVORTEX.life : f.boss === "phoenix_gj" ? PPASS.n * PPASS.every + PPASS.life : f.boss === "jormun_gj" ? (JQUAKE.n - 1) * JQUAKE.every + JQUAKE.warn + JQUAKE.erupt : f.boss === "gaia_gj" ? GWRATH.warn + GWRATH.erupt : 0) + (f.boss === "elf_boss" ? ELF_ORB.gather + ELF_ORB.orbit + ELF_ORB.n * ELF_ORB.gap : 0), face: { x: fx >= 0 ? 1 : -1, y: 0 } };
     if (f.boss === "elf_boss") {
       s.orbN = ELF_ORB.n; s.slots = []; for (var o = 0; o < ELF_ORB.n; o++) s.slots.push(o); s.ang = Math.random() * Math.PI * 2;
       s.c = c; s.touch = { stat: f.stat, mult: f.touch, elem: f.elem, push: 3 }; s.hitT = [];
@@ -940,6 +940,7 @@ var Combat = (function () {
       else if (f.boss === "levia_gj") summonVortex(c, spec, a, s);
       else if (f.boss === "phoenix_gj") summonPhoenix(c, spec, a, s, f);
       else if (f.boss === "jormun_gj") summonFissure(c, spec, a, s);
+      else if (f.boss === "gaia_gj") summonWrath(c, spec, a, s);
       else if (f.boss === "elf_boss") {
         for (var n = 0; n < ELF_ORB.n; n++) later(ELF_ORB.gather + ELF_ORB.orbit + n * ELF_ORB.gap, (function (k) { return function () { summonOrbShot(c, spec, s, k); }; })(n));
       }
@@ -1192,6 +1193,19 @@ var Combat = (function () {
         }
       });
     })(w);
+  }
+  // 召喚士の幻獣ガイア（2026-12-01 保護者の希望）：ボスの大技「大地の怒り」と同じ、部屋じゅうの光の柱。敵みんなに1回ずつ当たり、たおれていない仲間みんなの HP が全回復する
+  var GWRATH = { warn: 0.6, erupt: 0.8 };
+  function summonWrath(c, spec, a, s) {
+    var room = hooks.room;
+    s.frame = "raise";
+    Bosses.addAlly({ kind: "wrath", x: 0, y: 0, rw: room.pxW, rh: room.pxH, warn: GWRATH.warn, erupt: GWRATH.erupt,
+      ally: function () {
+        Enemies.hostile().forEach(function (e) { Sound.play("hit"); hitEnemy(e, c, spec, e.x, e.y); });
+        Party.members().forEach(function (m) { if (!m.down) m.hp = m.stats.hp; });
+        Sound.play("heal");
+        Battle.pop(a.x, a.y - 34, "大地のめぐみ！ みんなの HP 全回復！", "#9cff7a", 9);
+      } });
   }
   // 召喚士の幻獣フェニックス（2026-12-01）：火の鳥が、近くの敵のいる高さを n 回横切る（行ったり来たり）。1回ごとに1体に1回当たる。
   // 1回目で、たおれていない仲間みんなに「不死鳥の加護」（2026-12-01 保護者：全員に1回のよみがえり。HP 1/4。その階のあいだ。重ねがけはしない）

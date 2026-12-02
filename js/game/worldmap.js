@@ -74,7 +74,9 @@ var WorldMap = (function () {
       { id: "gj_phoenix", kind: "dungeon", shrine: true, x: 214, y: 148,
         note: "幻獣フェニックスがいる。たおすと大事なもの「不死鳥の羽」が手に入り、召喚士が呼べるようになる。" },
       { id: "gj_jormun", kind: "dungeon", shrine: true, x: 190, y: 148,
-        note: "幻獣ヨルムンガンドがいる。たおすと召喚士が呼べるようになる。" }
+        note: "幻獣ヨルムンガンドがいる。たおすと大事なもの「世界蛇のうろこ」が手に入り、召喚士が呼べるようになる。" },
+      { id: "gj_gaia", kind: "dungeon", shrine: true, x: 238, y: 148,
+        note: "幻獣ガイアがいる。たおすと大事なもの「大地のめぐみ」が手に入り、召喚士が呼べるようになる。" }
     ]
   };
   function region() { return GameData.regionOf(GameState.region()); }

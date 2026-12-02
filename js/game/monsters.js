@@ -1931,6 +1931,7 @@ var Monsters = (function () {
     wdragon_boss: { A: "#140c1c", m: "#3a8ac8", M: "#22609a", N: "#143c6a", s: "#8cd0f0", b: "#d8ecd0", B: "#a8c4a8", f: "#48c8b8", F: "#2a8a88", h: "#e8dcb0", e: "#f8e060", w: "#f0f4f8", r: "#c84a5a", k: "#140c1c" },   // 水竜（2026-11-19）
     levia_gj: { A: "#06060e", m: "#1e3a5a", M: "#132842", N: "#0a1628", s: "#3a6a8c", b: "#4a3a6a", B: "#33264c", f: "#2a5a7a", F: "#8a1e3a", h: "#d8b050", e: "#ffcc30", w: "#ff4020", r: "#c84a5a", k: "#ff4020" },   // リヴァイアサン（2026-12-01）
     jormun_gj: { A: "#0a0c08", "1": "#142a18", "2": "#1e4024", "3": "#2e5e32", "4": "#4a8040", "5": "#7aa84a", y: "#ffe040", Y: "#c89a10", k: "#120a04", w: "#f4f0e0", W: "#b8b0a0", r: "#8a1420", R: "#e04050", p: "#4a2a62", P: "#7a4a9a", b: "#b8c870", B: "#8a9a40" },   // ヨルムンガンド（2026-12-01）
+    gaia_gj: { A: "#14101a", h: "#e0a87a", s: "#c08a62", S: "#8e5e3e", t: "#5e3a26", L: "#9a4450", w: "#8ed060", W: "#5aa040", x: "#3a7030", v: "#4e8a34", o: "#f4f2e6", O: "#cfd8c0", P: "#93a488", c: "#4f9a48", C: "#2e6a32", q: "#7ac850", m: "#f2d36a", M: "#c69a30", r: "#ff8ab0", g: "#9cff7a", G: "#3aa040", B: "#4a2e1a", b: "#7a5232", f: "#fffbe0", y: "#ffd84a" },   // ガイア（2026-12-01）
     phoenix_gj: { A: "#2a0806", "1": "#6a1408", "2": "#a8200c", "3": "#e04a10", "4": "#ff8a1c", "5": "#ffd040", w: "#ffb030", W: "#d0601a", g: "#a8200c", y: "#fff0a0", Y: "#e0a020", e: "#6ff4ff", h: "#fff6c0", H: "#ffd040", o: "#ff7a10" },   // フェニックス（2026-12-01）
     garuda_gj: { A: "#0c0612", "1": "#1c1028", "2": "#2e1a40", "3": "#4a2a62", "4": "#6a3482", "5": "#8e2442", f: "#140a1c", w: "#4a4258", W: "#2c2638", g: "#9a2838", y: "#e8b040", Y: "#9a6a18", r: "#ff3a2a", R: "#ffe070", h: "#d8d0c0", H: "#8a8070" },   // ガルーダ（2026-11-30）
     cerberus_gj: { A: "#140c1c", "1": "#241e34", "2": "#3a3250", "3": "#584e74", "4": "#8276a0", "5": "#a89cc4", r: "#ff3a2a", R: "#7a1420", m: "#c8304a", w: "#f4eee0", c: "#6a4a22", C: "#e8c050", y: "#fff0a0", o: "#ffa030", f: "#e8461c", F: "#9a1e10" },   // ケルベロス（幻獣。2026-11-22）
@@ -4569,6 +4570,171 @@ var Monsters = (function () {
     ]
   };
   JORMUN.stand = JORMUN.shut;
+  // 召喚士の幻獣ガイア（6体目・★7。2026-12-01）：大地の女神。保護者の希望でダークエルフ（ELF）の顔ととがった耳をもとに作った（56×78）。
+  //   若葉の緑の長い髪（毛先はつる）・木の葉と花の冠・金のサークレット・金の目・白と緑の長い衣（そでが広い）・木の根のすそ・先に緑の石と花のついた木の杖。
+  //   frame：stand・raise（杖をかかげる。大技「大地の怒り」と種の矢）
+  var GAIA = {
+    stand: [
+      "........................................................",
+      "........................................................",
+      "........................................................",
+      "........................................................",
+      "........................................................",
+      "........................................................",
+      "........................................................",
+      "........................................................",
+      "........................................................",
+      "........................................................",
+      ".................................A..........A...........",
+      ".....................A..A.AA...AAcAA.......AgA..........",
+      "....................ArAAcArcA.ArAqArA.....AfggA.........",
+      "...................ArfrqqrfrqArfrqrfrA...AggfggA........",
+      "..................AqqqqcqAqqcqqqqcqAA....AAgrgAA........",
+      "..................AccccwcqccwcqccAcqA...ArAAgAArA.......",
+      "...................AAAwwwcWwwWcwwWAcA...AbAAAAAbA.......",
+      "...............A.....AwwwWwwWWwwwWAA...ArAbbAbbArA......",
+      "..............AhAA.A.AwMMMMMgMMMMWA.A.AhA.AAbBA.A.......",
+      "...............AhSASAwwWWwWWhhhhwwWASAhArA.AbBAArA......",
+      "................AsSSSSwWWWssssssWwwxxsA.A..AbBA.A.......",
+      "................ASsAASwWttssssttSWwxsSA....AbBA.........",
+      ".................ASAxAWWAvyssyvASWwxSA....AqbBA.........",
+      "..................AAxxAWhSshhsSSxWwxxA.....AbBA.........",
+      "..................AxxWAWSsssSssSAWwwxxA....AbBA.........",
+      "..................AxxWAWASsSSsSAAWwwxxA....AbBA.........",
+      "..................AxAAAAAASLLSAAAwWwxxA....AbBA.........",
+      ".................AxAwxwAAASSSSAAAAWwxxxA...AbBA.........",
+      ".................AxAwxwwWsSSSSsswwWwxxxA...AbBA.........",
+      "................AxxAwwWwxsssssssWwxwwWxxA.AqbBA.........",
+      "................AxAxwwWsxsssssssssxwwWxxA..AbBA.........",
+      "................AxAxhsSoosssssssOOPPwWxxA..AbBA.........",
+      "................AxAwWPCcgmgmgmgmgcCPwxxxA..AbBA.........",
+      "................AOOooooooooOOOooooooooOOA..AbBA.........",
+      "................AOOoOooooooOOOooooooOoOOA..AbBA.........",
+      "...............AAOOoxPCccooOOOooccCPwoOOAA.AbBA.........",
+      "..............AOOoowxPCccooOOOooccCPwwooOOAqbBA.........",
+      "..............AOOoowxPCccooOOOooccCPwwooOOAAbBA.........",
+      ".............AAOOooxPPCccooOOOooccCPPxooOOAAbBA.........",
+      "............AOOoooxwPPCccooOOOooccCPPwxoooOObBA.........",
+      "............AOOoooxwPCccoooOOOooOccCPwxoooOObBA.........",
+      "...........AAOOoooxWmmmmmmmggGmmmmmmmwxoooOObBA.........",
+      "..........AOOooooxwWMMMMMMMMGMMMMMMMMwwxoooobBA.........",
+      "..........AOOooooxwPPCccoooOOOoooccCPPwxoooqbBA.........",
+      ".........AAOOooooxwPPCccoooOOOoooccCPPwxoooobBAA........",
+      "........AOOoooooxxwPCccooooOOOoooOccCPwxxooobBOOA.......",
+      ".........AccccccccccCccooooOqOoooOccCccccccssScA........",
+      "..........AAAAxssxPPCccooooOOOoooOccCPPwWxxssSA.........",
+      ".............AxssxPPCccooooOOOoqoOccCPPwWxxssSA.........",
+      ".............AxSwPPCccoooooOOOoooOOccCPPWxxAbBA.........",
+      ".............AxxwPPCccoooooOOOoqfOOccCPPxxxqbBA.........",
+      "..............AxxPPCccoooooOOOoooOOccCPPxxAAbBA.........",
+      ".............AxxPPCccooooooOqOooooOOccCPPxxAbBA.........",
+      ".............AxxPPCccooooooOOOooooOOccCPPxxAbBA.........",
+      ".............AxPPoCccooooqoOOOooooOOccCOPPxAbBA.........",
+      "..............APPCccoooooooOOOooooOOOccCPPAAbBA.........",
+      "..............APPCccoooooqfOOOooooOOOccCPPAAbBA.........",
+      ".............APPoCccoooooooOOOoooooOOccCOPPqbBA.........",
+      ".............APPCccooooooooOqOoooooOOOccCPPAbBA.........",
+      "............APPoCccooooooooOOOoooooOOOccCOPPbBA.........",
+      "............APPCccoooooooooOOOoqoooOOOOccCPPbBA.........",
+      "...........APPoCccoooooooooOOOooooooOOOccCOPbBA.........",
+      "...........APPoCccoooooooooOOOoqfoooOOOccCOPbBA.........",
+      "..........APPoCccooooooooooOOOooooooOOOOccCObBA.........",
+      "..........APPoCccooooooooooOOqooooooOOOOccCqbBA.........",
+      ".........APPoCccoooooooooooOOOoooooooOOOOccCbBPA........",
+      "........APPooCccooooPoooooqOOOooPooooOPOOccCbBPPA.......",
+      "........APPoCccooooPoooooPoOOOoPoooooPOOOOccbBPPA.......",
+      ".......APPooCccoooPoooooPqfOOOPoooooPoOOOOccbBOPPA......",
+      "......APPooCccoooPoooooPoooOOPoooooPooOOOPOcbBOPPPA.....",
+      "......APPoPoooooPoooooPooooOPOooooPoooOOPOOObBPOPPA.....",
+      ".....APPoPoooooPoooooPoooooPOOoooPooooOPOOOqbBOOOPPA....",
+      "......AAbBAAAbBAAAbBAAAbBAAAbBAAAbBAAAbBAAAbbBAAbBAA....",
+      "....AAbBAAAAbBA.AbBA..AbBA.AbBA.AbBA..AbBA.AbBA.AAbBA...",
+      ".A.AbAAAAAbAAA.AbAA..AbAA..AbA...AbA...AbA.AbBbAA.AAbA.A",
+      "ABA.A.AABAA...ABA....ABA...ABA...ABA....ABA.AAAABAA.A.AB",
+      ".A...ABAA....ABA....ABA....ABA....ABA....ABA....AABA...A",
+      "......A.......A......A......A......A......A.......A....."
+    ],
+    raise: [
+      "............................................A...........",
+      "...........................................AgA..........",
+      "..........................................AfggA.........",
+      ".........................................AggfggA........",
+      ".........................................AAgrgAA........",
+      "........................................ArAAgAArA.......",
+      "........................................AbAAAAAbA.......",
+      ".......................................ArAbbAbbArA......",
+      "........................................A.AqbBA.A.......",
+      ".......................................ArA.AbBAArA......",
+      ".................................A......A..AbBA.A.......",
+      ".....................A..A.AA...AAcAA.......AbBA.........",
+      "....................ArAAcArcA.ArAqArA......AbBA.........",
+      "...................ArfrqqrfrqArfrqrfrA.....AbBA.........",
+      "..................AqqqqcqAqqcqqqqcqAA......AbBA.........",
+      "..................AccccwcqccwcqccAcqA.....AqbBA.........",
+      "...................AAAwwwcWwwWcwwWAcA......AbBA.........",
+      "...............A.....AwwwWwwWWwwwWAA...A...AbBA.........",
+      "..............AhAA.A.AwMMMMMgMMMMWA.A.AhA..AbBA.........",
+      "...............AhSASAwwWWwWWhhhhwwWASAhA...AbBA.........",
+      "................AsSSSSwWWWssssssWwwxxsA....AbBA.........",
+      "................ASsAASwWttssssttSWwxsSA....AbBA.........",
+      ".................ASAxAWWAvyssyvASWwxSA....AqbBA.........",
+      "..................AAxxAWhSshhsSSxWwxxA.....AbBA.........",
+      "..................AxxWAWSsssSssSAWwwxxA....AbBA.........",
+      "..................AxxWAWASsSSsSAAWwwxxA....AbBA.........",
+      "..................AxAAAAAASLLSAAAwWwxxA....AbBA.........",
+      ".................AxAwxwAAASSSSAAAAWwxxxA...AbBA.........",
+      ".................AxAwxwwWsSSSSsswwWwxxxA...AbBA.........",
+      "................AxxAwwWwxsssssssWwxwwWxxA.AqbBA.........",
+      "................AxAxwwWsxsssssssssxwwWxxA..AbBA.........",
+      "................AxAxhsSoosssssssOOPPwWxxA..AbBA.........",
+      "................AxAwWPCcgmgmgmgmgcCPwxxxA..AbBA.........",
+      "................AOOooooooooOOOooooooooOOA..AbBA.........",
+      "................AOOoOooooooOOOooooooOoOOA..AbBA.........",
+      "...............AAOOoxPCccooOOOooccCPwoOOAA.AbBA.........",
+      "..............AOOoowxPCccooOOOooccCPwwooOOAssSA.........",
+      "..............AOOoowxPCccooOOOooccCPwwooOOAssSA.........",
+      ".............AAOOooxPPCccooOOOooccCPPxooOOAssSA.........",
+      "............AOOoooxwPPCccooOOOooccCPPwxoooOObBA.........",
+      "............AOOoooxwPCccoooOOOooOccCPwxoooOObBA.........",
+      "...........AAOOoooxWmmmmmmmggGmmmmmmmwxoooOObBA.........",
+      "..........AOOooooxwWMMMMMMMMGMMMMMMMMwwxoooobBA.........",
+      "..........AOOooooxwPPCccoooOOOoooccCPPwxoooqbBA.........",
+      ".........AAOOooooxwPPCccoooOOOoooccCPPwxoooobBAA........",
+      "........AOOoooooxxwPCccooooOOOoooOccCPwxxooobBOOA.......",
+      ".........AccccccccccCccooooOqOoooOccCcccccccbBcA........",
+      "..........AAAAxssxPPCccooooOOOoooOccCPPwWxxAbBA.........",
+      ".............AxssxPPCccooooOOOoqoOccCPPwWxxAbBA.........",
+      ".............AxSwPPCccoooooOOOoooOOccCPPWxxAbBA.........",
+      ".............AxxwPPCccoooooOOOoqfOOccCPPxxxqbBA.........",
+      "..............AxxPPCccoooooOOOoooOOccCPPxxAAbBA.........",
+      ".............AxxPPCccooooooOqOooooOOccCPPxxAbBA.........",
+      ".............AxxPPCccooooooOOOooooOOccCPPxxAbBA.........",
+      ".............AxPPoCccooooqoOOOooooOOccCOPPxAbBA.........",
+      "..............APPCccoooooooOOOooooOOOccCPPAAbBA.........",
+      "..............APPCccoooooqfOOOooooOOOccCPPAAbBA.........",
+      ".............APPoCccoooooooOOOoooooOOccCOPPqbBA.........",
+      ".............APPCccooooooooOqOoooooOOOccCPPAbBA.........",
+      "............APPoCccooooooooOOOoooooOOOccCOPPbBA.........",
+      "............APPCccoooooooooOOOoqoooOOOOccCPPbBA.........",
+      "...........APPoCccoooooooooOOOooooooOOOccCOPbBA.........",
+      "...........APPoCccoooooooooOOOoqfoooOOOccCOPbBA.........",
+      "..........APPoCccooooooooooOOOooooooOOOOccCObBA.........",
+      "..........APPoCccooooooooooOOqooooooOOOOccCqbBA.........",
+      ".........APPoCccoooooooooooOOOoooooooOOOOccCOPPA........",
+      "........APPooCccooooPoooooqOOOooPooooOPOOccCPOPPA.......",
+      "........APPoCccooooPoooooPoOOOoPoooooPOOOOccCOPPA.......",
+      ".......APPooCccoooPoooooPqfOOOPoooooPoOOOOccCOOPPA......",
+      "......APPooCccoooPoooooPoooOOPoooooPooOOOPOccCOPPPA.....",
+      "......APPoPoooooPoooooPooooOPOooooPoooOOPOOOOOPOPPA.....",
+      ".....APPoPoooooPoooooPoooooPOOoooPooooOPOOOOOPOOOPPA....",
+      "......AAbBAAAbBAAAbBAAAbBAAAbBAAAbBAAAbBAAAbBAAAbBAA....",
+      "....AAbBAAAAbBA.AbBA..AbBA.AbBA.AbBA..AbBA.AbBA.AAbBA...",
+      ".A.AbAAAAAbAAA.AbAA..AbAA..AbA...AbA...AbA..AAbAA.AAbA.A",
+      "ABA.A.AABAA...ABA....ABA...ABA...ABA....ABA...AABAA.A.AB",
+      ".A...ABAA....ABA....ABA....ABA....ABA....ABA....AABA...A",
+      "......A.......A......A......A......A......A.......A....."
+    ]
+  };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01、72×68）：大怪鳥の形をもとに、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥
   var PHOENIX = {
     up: [
@@ -6360,7 +6526,7 @@ var Monsters = (function () {
   function boss(kind, frame, white) {
     var k = kind + "|" + frame + "|" + (white ? 1 : 0);
     if (cache[k]) return cache[k];
-    var set = kind === "wolf_boss" || kind === "icefang_boss" ? WOLF : kind === "frog_boss" ? FROGB : kind === "witch_boss" ? WITCH : kind === "golem_boss" || kind === "snowgolem_boss" ? GOLEM : kind === "elf_boss" ? ELF : kind === "bandit_boss" ? BANDIT : kind === "dwarf_boss" ? DWARFK : kind === "crab_boss" ? CRABB : kind === "spider_boss" ? SPIDERB : kind === "octo_boss" ? OCTOB : kind === "giant_boss" ? GIANT : kind === "wdragon_boss" ? WDRAG : kind === "fdragon_boss" ? GDRAG : kind === "raff_boss" ? RAFF : kind === "roc_boss" ? ROC : kind === "garuda_gj" ? GARUDA : kind === "phoenix_gj" ? PHOENIX : kind === "jormun_gj" ? JORMUN : kind === "levia_gj" ? LEVIA : kind === "cerberus_gj" ? CERB : TREE;
+    var set = kind === "wolf_boss" || kind === "icefang_boss" ? WOLF : kind === "frog_boss" ? FROGB : kind === "witch_boss" ? WITCH : kind === "golem_boss" || kind === "snowgolem_boss" ? GOLEM : kind === "elf_boss" ? ELF : kind === "bandit_boss" ? BANDIT : kind === "dwarf_boss" ? DWARFK : kind === "crab_boss" ? CRABB : kind === "spider_boss" ? SPIDERB : kind === "octo_boss" ? OCTOB : kind === "giant_boss" ? GIANT : kind === "wdragon_boss" ? WDRAG : kind === "fdragon_boss" ? GDRAG : kind === "raff_boss" ? RAFF : kind === "roc_boss" ? ROC : kind === "garuda_gj" ? GARUDA : kind === "phoenix_gj" ? PHOENIX : kind === "gaia_gj" ? GAIA : kind === "jormun_gj" ? JORMUN : kind === "levia_gj" ? LEVIA : kind === "cerberus_gj" ? CERB : TREE;
     cache[k] = toCanvas(grid(set[frame] || set.stand), false, white, BOSS_PAL[kind]);
     return cache[k];
   }
@@ -6379,6 +6545,6 @@ var Monsters = (function () {
   }
 
   // ボスの絵の足もと：ボスのまんなか（e.y）から何点下か
-  function bossFoot(kind) { return kind === "wolf_boss" ? 11 : kind === "icefang_boss" ? 14 : kind === "frog_boss" ? 14 : kind === "witch_boss" ? 14 : kind === "golem_boss" || kind === "snowgolem_boss" ? 16 : kind === "elf_boss" ? 14 : kind === "bandit_boss" ? 14 : kind === "dwarf_boss" ? 14 : kind === "crab_boss" ? 12 : kind === "spider_boss" ? 14 : kind === "octo_boss" ? 14 : kind === "giant_boss" ? 14 : kind === "wdragon_boss" || kind === "fdragon_boss" || kind === "levia_gj" ? 14 : kind === "raff_boss" ? 16 : kind === "roc_boss" || kind === "garuda_gj" ? 12 : kind === "phoenix_gj" ? 30 : kind === "jormun_gj" ? 12 : kind === "cerberus_gj" ? 14 : 18; }
+  function bossFoot(kind) { return kind === "wolf_boss" ? 11 : kind === "icefang_boss" ? 14 : kind === "frog_boss" ? 14 : kind === "witch_boss" ? 14 : kind === "golem_boss" || kind === "snowgolem_boss" ? 16 : kind === "elf_boss" ? 14 : kind === "bandit_boss" ? 14 : kind === "dwarf_boss" ? 14 : kind === "crab_boss" ? 12 : kind === "spider_boss" ? 14 : kind === "octo_boss" ? 14 : kind === "giant_boss" ? 14 : kind === "wdragon_boss" || kind === "fdragon_boss" || kind === "levia_gj" ? 14 : kind === "raff_boss" ? 16 : kind === "roc_boss" || kind === "garuda_gj" ? 12 : kind === "phoenix_gj" ? 30 : kind === "jormun_gj" ? 12 : kind === "gaia_gj" ? 14 : kind === "cerberus_gj" ? 14 : 18; }
   return { drawSmall: drawSmall, drawBoss: drawBoss, small: small, boss: boss, bossFoot: bossFoot };
 })();
