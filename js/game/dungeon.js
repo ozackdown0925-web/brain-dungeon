@@ -409,7 +409,7 @@ var Dungeon = (function () {
     // さらに奥の魔王城のバルコニー（2026-12-03 保護者の案）：ここで魔獣が出てくる。ここが出口の部屋
     var bal = { x: 1, y: 0, kind: "exit", doors: ["s"], name: BalconyRoom.name, visited: false, chests: [], key: null, traps: [], enemies: [] };
     bal.room = buildRoom(BalconyRoom, bal.doors); bal.room.theme = info.theme || theme; bal.center = centerSpot(bal.room);
-    bal.enemies = [{ type: "maou_beast", tx: 0, ty: 0, x: 20 * World.TILE, y: 150, dead: false, boss: true }];
+    bal.enemies = [{ type: "maou_beast", tx: 0, ty: 0, x: 20 * World.TILE, y: 100, dead: false, boss: true }];
     bal.bossCell = true; bal.balcony = true;
     cells[key(1, 2)] = hall; cells[key(1, 1)] = bc; cells[key(1, 0)] = bal;
     doorTiles(hall.room.w, hall.room.h, "n").forEach(function (p) { hall.room.setTile(p.x, p.y, "L"); });
