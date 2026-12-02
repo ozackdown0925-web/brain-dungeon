@@ -339,11 +339,12 @@
 
   function startBossCine(e) {
     // ボスの絵を、べつの紙に写しとる（足もとが紙の下のほうに来るように）
-    var W = 128, H = 128, fx = 64, fy = 110;
+    var bigB = e.def.kind === "beast_boss", W = bigB ? 200 : 128, H = bigB ? 200 : 128, fx = W / 2, fy = bigB ? 100 : 110;   // 魔獣は大きい
     var off = document.createElement("canvas"); off.width = W; off.height = H;
     var octx = off.getContext("2d"); octx.imageSmoothingEnabled = false;
     e.flash = 0;
-    if (e.def.kind === "mirror_boss") octx.drawImage(Bosses.shadowImg(e.def.job, e.def.weapon, e.face, "stand", "hold"), fx - 30, fy + 14 - 54, 60, 60);   // 鏡の王：最後の影の絵
+    if (bigB) Bosses.drawBeastStill(octx, fx, fy);
+    else if (e.def.kind === "mirror_boss") octx.drawImage(Bosses.shadowImg(e.def.job, e.def.weapon, e.face, "stand", "hold"), fx - 30, fy + 14 - 54, 60, 60);   // 鏡の王：最後の影の絵
     else Monsters.drawBoss(octx, e, fx, fy + Monsters.bossFoot(e.def.kind), "stand");
     // 3×3点ずつのかけらに分ける。上のほうから先に崩れる
     var data = octx.getImageData(0, 0, W, H).data, chunks = [], top = H, bottom = 0;
@@ -1033,7 +1034,7 @@
   }
 
   // 部屋が画面より大きいときは、キャラについていく。小さいときは、部屋を画面のまんなかに置く。
-  var skyLift = 0;   // 空のボスを見るために画面を上へずらす割合（0〜1）
+  var skyLift = 0, camFocusK = 0;   // 空のボスを見るために画面を上へずらす割合（0〜1）
   function updateCamera() {
     if (room.pxW <= view.w) cam.x = -Math.round((view.w - room.pxW) / 2);
     else cam.x = Math.round(clamp(A.x - view.w / 2, 0, room.pxW - view.w));
@@ -1047,6 +1048,14 @@
       if (skyLift < 0.01 && !up) skyLift = 0;
       var cy1 = boss ? clamp(Math.min(A.y - view.h / 2, Math.max(boss.y - 90, A.y - view.h + 40)), top0, room.pxH - view.h) : cy0;
       cam.y = Math.round(cy0 + (cy1 - cy0) * skyLift);
+    }
+    // 魔獣の登場（2026-12-03）：裂け目が見えるように、画面を魔獣の方へ
+    camFocusK += ((boss && boss.camFocus ? 1 : 0) - camFocusK) * 0.06;
+    if (camFocusK < 0.01) camFocusK = 0;
+    if (camFocusK > 0 && boss) {
+      var fcx = room.pxW <= view.w ? cam.x : clamp(boss.x - view.w / 2, 0, room.pxW - view.w);
+      var fcy = room.pxH <= view.h ? cam.y : clamp(boss.y - view.h / 2 + 20, -44, room.pxH - view.h);
+      cam.x = Math.round(cam.x + (fcx - cam.x) * camFocusK); cam.y = Math.round(cam.y + (fcy - cam.y) * camFocusK);
     }
     var q = Bosses.shakeOffset();   // ゴーレムの大きな攻撃で、画面がゆれる
     cam.x += q.x; cam.y += q.y;

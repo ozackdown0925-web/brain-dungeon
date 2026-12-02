@@ -595,6 +595,7 @@ var Enemies = (function () {
       if (e.dead) return;
       if (e.status.sleep || e.status.stop) return; // 眠っている・時間が止まっているあいだは何もしない
       if (Bosses.isBoss(e)) { Bosses.update(e, dt, room, p, hurt, api); return; }
+      if (e.def.kind === "beast_hand") { Bosses.updateHand(e, dt, room, p); return; }   // 魔獣の手（2026-12-03）
       // チャーム（2026-10-20）：時間が来るか、部屋のほかの敵がいなくなったら元にもどる
       if (e.charm) { e.charm.t -= dt; if (e.charm.t <= 0 || foes === 0) uncharm(e); }
       var P = p, hit = hurt;
@@ -1027,6 +1028,7 @@ var Enemies = (function () {
       ctx.globalAlpha = e.dead ? Math.max(0, e.fade / 0.4) : 1;
       if (e.rival) { drawRival(ctx, e, x, y); ctx.globalAlpha = 1; return; }   // 闘技場の相手（2026-10-30）
       if (Bosses.isBoss(e)) { Bosses.draw(e, cam, clock); ctx.globalAlpha = 1; return; }
+      if (d.kind === "beast_hand") { ctx.globalAlpha = 1; Bosses.drawHand(e, cam, clock); return; }
       if (d.kind === "nest") { drawNest(ctx, e, x, y); ctx.globalAlpha = 1; return; }
       if (d.kind === "dwisp" && !e.dead && (e.state === "vanish" || e.state === "appear")) {
         // ダークウィスプが消えかけ・現れかけ：すけていき（現れるときは濃くなり）、闇の粒が集まる（散る）
