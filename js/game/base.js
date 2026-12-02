@@ -309,7 +309,9 @@ var Base = (function () {
   function fillFloorSelect(id) {
     var s = document.getElementById(id); s.textContent = "";
     var cur = "forest1:" + Math.min(14, GameState.get().progress.deepest + 1);
-    GameData.DUNGEON_ORDER.forEach(function (d) {
+    // 幻獣の祠と玉座の間（試し）も、いちばん下に足す（2026-12-02 保護者の希望。地図に出ていなくても、ここから試せる）
+    var shrines = Object.keys(GameData.DUNGEONS).filter(function (d) { return GameData.DUNGEONS[d].shrine; });
+    GameData.DUNGEON_ORDER.concat(shrines).forEach(function (d) {
       var dd = GameData.dungeonOf(d);
       for (var f = 1; f <= dd.floors; f++) {
         var o = el("option", "", dd.name + " " + GameData.floorName(f, d)); o.value = d + ":" + f;
