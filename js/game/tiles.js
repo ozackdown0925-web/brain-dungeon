@@ -165,6 +165,20 @@ var Tiles = (function () {
     VINE: pal(["#120a06", "#26160c", "#3e2412", "#5a361a"]),
     WITHER: null
   };
+  // 魔王城（地方4。2026-12-03 保護者「魔王城の絵を」）：黒むらさきの石だたみの床（湖底神殿と同じ石の形）。石柱（I）は黒い石、
+  // 水は底の見えない闇のみぞ（むらさきに光る）。花や貝のかわりに、床のひびと、むらさきの小さな光。かべは城の黒い石かべ（castleWalls）
+  THEMES.castle = {
+    GRASS: pal(["#100c18", "#2a2438", "#322a42", "#3a324c", "#4c4260"]),
+    DIRT: pal(["#16101e", "#2c2438", "#342a42", "#40344e"]),
+    TALL: pal(["#0a0610", "#16101e", "#241a30", "#342646", "#4a3a60"]),
+    WATER: pal(["#05020a", "#0e0618", "#1a0c2c", "#3a1a5a", "#b48ae8"]),
+    LEAF: pal(["#0a0610", "#140e1c", "#201828", "#2c2238", "#3a2e4a"]),
+    BARK: pal(["#16101a", "#261c2a", "#382c3c", "#4c3e50"]),
+    ROCK: pal(["#0e0a14", "#1e1828", "#30283e", "#4a4058", "#6e6280"]),
+    FLOWER: pal(["#7a52a8", "#c89ae0", "#ff3040"]),
+    VINE: pal(["#0a0610", "#16101e", "#241a30", "#342646"]),
+    WITHER: null
+  };
   var GRASS, DIRT, TALL, WATER, LEAF, BARK, ROCK, FLOWER, VINE, WITHER, SNOW, ICE, CRYSTAL, CRYSTAL2, THEME = "forest";
   var ICE0 = pal(["#3a6a90", "#6ea4c8", "#94c4e0", "#b8dcf0", "#e8f6ff"]);   // 凍った湖（テーマに ICE がないとき）
   function useTheme(name) {
@@ -248,7 +262,7 @@ var Tiles = (function () {
       stack.push([p[0] + 1, p[1]], [p[0] - 1, p[1]], [p[0], p[1] + 1], [p[0], p[1] - 1]);
     }
     // 部屋のまわりの壁：ふつうは森のしげみ。坑道（cave）は岩のがけ
-    var OUTER = THEME === "cave" || THEME === "peak" || THEME === "peakwarm" || THEME === "snow" || THEME === "crystal" || THEME === "temple" || THEME === "volcano" ? "rock" : "forest";
+    var OUTER = THEME === "cave" || THEME === "peak" || THEME === "peakwarm" || THEME === "snow" || THEME === "crystal" || THEME === "temple" || THEME === "volcano" || THEME === "castle" ? "rock" : "forest";
     // 種類：forest（しげみ）・rock（がけ）・tree・water・tall・path・ground など
     // 種類は先に表にしておく（まわり2マスぶんも）。何度も聞くので速くする
     var KB = 2, KW = w + KB * 2, kindGrid = [];
@@ -365,12 +379,13 @@ var Tiles = (function () {
       }
       // しずみの湖底神殿：石だたみ（たて8点・よこ16点の石。1段ごとに半分ずらす）。つなぎ目は暗く、石の左上のふちは明るい。
       //   石ごとに少し明るさがちがい、ところどころ欠けている
-      if (THEME === "temple") {
-        var row8 = Math.floor(y / 8), sx16 = x + (row8 % 2) * 8, col16 = Math.floor(sx16 / 16);
-        var lx = sx16 - col16 * 16, ly = y - row8 * 8, sv = hash(col16, row8, 43);
+      if (THEME === "temple" || THEME === "castle") {   // 魔王城も同じ石だたみ（色だけちがう）
+        var SH = THEME === "castle" ? 16 : 8;   // 魔王城は大きな四角い石（城かべのれんがと見分けやすく）
+        var row8 = Math.floor(y / SH), sx16 = x + (row8 % 2) * 8, col16 = Math.floor(sx16 / 16);
+        var lx = sx16 - col16 * 16, ly = y - row8 * SH, sv = hash(col16, row8, 43);
         if (pa >= lim) c = sv < 0.3 ? GRASS[2] : sv < 0.8 ? GRASS[3] : GRASS[4];
         if (pa >= lim && dither(noise(x / 6, y / 6, 5), x, y) < 0.22) c = GRASS[2];   // しみ
-        if (lx === 15 || ly === 7) c = GRASS[0];
+        if (lx === 15 || ly === SH - 1) c = GRASS[0];
         else if ((lx === 0 || ly === 0) && sv < 0.85) c = pa < lim ? DIRT[3] : GRASS[4];
         if (hash(col16, row8, 44) < 0.06 && lx > 3 && lx < 11 && ly > 1 && ly < 6 && hash(x, y, 45) < 0.5) c = GRASS[1];   // 欠け
       }
@@ -400,6 +415,11 @@ var Tiles = (function () {
           if (r0 < 0.06 && !onDirt) put(px, py, FLOWER[1]);
           else if (r0 < 0.16) put(px, py, FLOWER[2]);
           else if (r0 < 0.22) { put(px, py, ROCK[3]); put(px + 1, py, ROCK[2]); put(px, py + 1, ROCK[1]); put(px + 1, py + 1, ROCK[0]); }
+          continue;
+        }
+        if (THEME === "castle") {          // 魔王城：小さなひび（暗い3点）と、むらさきの小さな光
+          if (r0 < 0.08 && !onDirt) { put(px, py, GRASS[0]); put(px + 1, py + 1, GRASS[0]); put(px + 2, py + 1, GRASS[0]); }
+          else if (r0 < 0.12) put(px, py, FLOWER[0]);
           continue;
         }
         if (THEME === "temple") {          // しずみの湖底神殿：草のかわりに、小さな貝（2点）と泡（白い点）
@@ -1013,6 +1033,32 @@ var Tiles = (function () {
 
     // 魔王城の部屋（room.dark。2026-11-21）：もとのダンジョンの絵を、魔王の力でむらさきがかった暗い色にする（地面も木の葉の帯も）
     if (room.dark) { duskify(D); duskify(over); }
+    // 魔王城のかべ（2026-12-03）：魔王の階（castle）はすべてのかべ、ほかの階（dark）は部屋のまわりのかべを、城の黒い石かべにする
+    if (THEME === "castle" || room.dark) castleWalls(THEME === "castle" ? function (tx, ty) { return tile(tx, ty) === "#"; } : function (tx, ty) { return !!outer[tx + "," + ty]; });
+    function castleWalls(isWall) {
+      function wall(tx, ty) { return tx < 0 || ty < 0 || tx >= w || ty >= h ? true : isWall(tx, ty); }
+      var TOP = hex("#0a060e"), TOPB = hex("#150e1c"), FACE = hex("#2e2240"), FACEH = hex("#3e2e54"), MORT = hex("#140c1c"), BASE = hex("#07040b"), LEDGE = hex("#4a3a60");
+      for (var cty = 0; cty < h; cty++) for (var ctx2 = 0; ctx2 < w; ctx2++) {
+        if (!wall(ctx2, cty)) continue;
+        var face = !wall(ctx2, cty + 1);
+        for (var ly = 0; ly < T; ly++) for (var lx = 0; lx < T; lx++) {
+          var gx = ctx2 * T + lx, gy = cty * T + ly, n8 = Math.floor(gy / 8), off = (n8 % 2) ? 0 : 12;
+          var bx = ((gx - off) % 24 + 24) % 24, by = gy % 8, mortar = bx === 23 || by === 7, col;
+          if (!face) col = mortar ? TOP : TOPB;   // かべの上：部屋の外と同じ、暗いれんが
+          else if (ly >= T - 2) col = BASE;       // かべの足もとの影
+          else if (ly === 0) col = LEDGE;         // かべの上のふち
+          else col = mortar ? MORT : (by === 0 || bx === 0 ? FACEH : FACE);   // かべの面：少し明るいれんが（上と左のふちが明るい）
+          put(gx, gy, col);
+          overBand[gy * W + gx] = -99;   // かべの上に木の葉は重ねない
+        }
+        // かべの面に、ところどころ、むらさきの火のたいまつ
+        if (face && ctx2 % 4 === 2 && hash(ctx2, cty, 77) < 0.6) {
+          var fx = ctx2 * T + 7, fy = cty * T + 4;
+          put(fx, fy + 6, BASE); put(fx + 1, fy + 6, BASE); put(fx, fy + 5, hex("#6a5a40")); put(fx + 1, fy + 5, hex("#8a7450"));
+          put(fx, fy + 4, hex("#7a52a8")); put(fx + 1, fy + 4, hex("#7a52a8")); put(fx, fy + 3, hex("#c89ae0")); put(fx + 1, fy + 3, hex("#f0d8ff")); put(fx + 1, fy + 2, hex("#c89ae0")); put(fx, fy + 2, hex("#7a52a8")); put(fx + 1, fy + 1, hex("#7a52a8"));
+        }
+      }
+    }
     ctx.putImageData(img, 0, 0);
     // 木の葉の帯を、行ごとに別の絵にする
     var bands = [], byRow = {};

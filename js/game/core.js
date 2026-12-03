@@ -1184,12 +1184,12 @@
   // 城の黒い石かべ（画面の x0,y0 から w×h）。れんがの目は部屋の位置にそろえる（となりあうかべの目がずれない）
   function castleBricks(ctx, x0, y0, w, h) {
     if (w <= 0 || h <= 0) return;
-    Render.rect(x0, y0, w, h, "#120a18");
+    Render.rect(x0, y0, w, h, "#0a060e");
     ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
     var n0 = Math.floor((y0 + cam.y) / 8), n1 = Math.ceil((y0 + h + cam.y) / 8);
     for (var n = n0; n <= n1; n++) {
       var off = ((n % 2) + 2) % 2 === 1 ? 0 : 12, by = Math.round(n * 8 - cam.y);
-      for (var m = Math.floor((x0 + cam.x - off) / 24) - 1; m * 24 + off - cam.x < x0 + w; m++) Render.rect(Math.round(m * 24 + off - cam.x), by, 23, 7, "#1e1428");
+      for (var m = Math.floor((x0 + cam.x - off) / 24) - 1; m * 24 + off - cam.x < x0 + w; m++) Render.rect(Math.round(m * 24 + off - cam.x), by, 23, 7, "#150e1c");
     }
     ctx.restore();
   }
@@ -1200,15 +1200,6 @@
     if (c.balcony) { drawBalcony(c, ctx, T, glow); return; }
     var mx = Math.round(20 * T + 8 - cam.x);
     if (cam.y < 0) castleBricks(ctx, 0, 0, view.w, Math.round(-cam.y));   // 部屋の上の外：城の黒い石かべ
-    // 部屋の上のかべ（床の上の2〜3マス）も同じ城かべにする：扉や玉座のうしろの道が、かべにぴったりはまるように（2026-12-03 保護者）
-    for (var wx = Math.max(0, Math.floor(cam.x / T)); wx <= Math.min(room.w - 1, Math.floor((cam.x + view.w) / T)); wx++) {
-      var fy = 0;
-      while (fy <= 3 && (room.tile(wx, fy) === "#" || room.tile(wx, fy) === "L")) fy++;
-      if (fy === 0 || fy > 3) continue;
-      var bx0 = Math.round(wx * T - cam.x), by1 = Math.round(fy * T - cam.y);
-      castleBricks(ctx, bx0, Math.round(-cam.y), T, by1 + Math.round(cam.y));
-      Render.rect(bx0, by1 - 3, T, 1, "#3e2c50"); Render.rect(bx0, by1 - 2, T, 2, "#07040b");   // かべの足もと
-    }
     if (c.carpet) {   // 入口から奥へまっすぐのびる、赤いじゅうたん（金のふち）
       var top = Math.round((c.throne ? c.throne.y : T) - cam.y), bot = Math.round(room.pxH - cam.y);
       Render.rect(mx - 22, top, 44, bot - top, "rgba(110,14,30,0.78)");
@@ -1343,7 +1334,7 @@
     }
     if (c.spring) {   // 回復の泉：石のふちと光る水（ドット絵は props.js）。のぼる光の粒も1点ずつ
       var sx = Math.round(c.spring.x - cam.x), sy = Math.round(c.spring.y - cam.y);
-      ctx.drawImage(Props.get("spring_" + (room.theme === "swamp" || room.theme === "wild" || room.theme === "cave" || room.theme === "peak" || room.theme === "snow" || room.theme === "crystal" || room.theme === "temple" || room.theme === "volcano" ? room.theme : room.theme === "peakwarm" ? "peak" : "forest") + "_" + (Math.floor(glow * 3) % 3)), sx - 15, sy - 9);
+      ctx.drawImage(Props.get("spring_" + (room.theme === "swamp" || room.theme === "wild" || room.theme === "cave" || room.theme === "peak" || room.theme === "snow" || room.theme === "crystal" || room.theme === "temple" || room.theme === "volcano" ? room.theme : room.theme === "peakwarm" ? "peak" : room.theme === "castle" ? "temple" : "forest") + "_" + (Math.floor(glow * 3) % 3)), sx - 15, sy - 9);
       for (var sp = 0; sp < 5; sp++) {
         var ph = (glow * 0.6 + sp / 5) % 1, px2 = sx - 8 + ((sp * 7) % 17), py2 = Math.round(sy - 2 - ph * 20);
         if (ph > 0.85) continue;
