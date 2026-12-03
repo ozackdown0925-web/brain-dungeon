@@ -163,9 +163,10 @@ var Party = (function () {
     if (c.status.sleep) { delete c.status.sleep; } // 眠りはダメージで起きる
     if (c.hp <= 0 && c.guts > 0) { c.hp = 1; Battle.pop(actor.x, actor.y - 34, "持ちこたえた！", "#fff2a0", 8); }   // 不屈の光
     if (c.hp <= 0 && c.stats.lastStand && !c.used.lastStand) { c.used.lastStand = true; c.hp = 1; Battle.pop(actor.x, actor.y - 34, "不屈の闘魂！", "#ff8a6a", 8); }   // 不屈の闘魂（1回の冒険で1回）
-    if (c.hp <= 0 && c.phoenix) {   // 不死鳥の加護（召喚士のフェニックス。2026-12-01 保護者：全員に1回のよみがえり・HP 1/4）
-      c.phoenix = false; c.hp = Math.max(1, Math.round(c.stats.hp * 0.25)); c.status = {};
-      Battle.pop(actor.x, actor.y - 34, "不死鳥の加護！ よみがえった！", "#ffb030", 9);
+    if (c.hp <= 0 && c.phoenix) {   // 不死鳥の加護（召喚士のフェニックス。2026-12-01 保護者：全員に1回のよみがえり・HP 1/4。大事なもの「不死鳥の羽」でつけたもの（"feather"）は HP 全回復。2026-12-03）
+      var full = c.phoenix === "feather";
+      c.phoenix = false; c.hp = full ? c.stats.hp : Math.max(1, Math.round(c.stats.hp * 0.25)); c.status = {};
+      Battle.pop(actor.x, actor.y - 34, full ? "不死鳥の羽！ HP 全回復でよみがえった！" : "不死鳥の加護！ よみがえった！", "#ffb030", 9);
       actor.inv = Math.max(actor.inv || 0, 1.0);
       if (window.Sound) Sound.play("skill");
     }
