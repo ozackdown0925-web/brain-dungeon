@@ -148,7 +148,7 @@ var Bosses = (function () {
       if (e.t <= 0) {
         for (var i = 0; i < 2; i++) {
           var a = Math.random() * Math.PI * 2;
-          var pup = api.spawn("wolf_pup", e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 26, 1);
+          var pup = api.spawn("wolf_pup", e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 26, d.minionDepth || 1);
           pup.summoned = true;
         }
         e.state = "recover"; e.t = 0.5; e.ai.howl = d.howlEvery;
@@ -247,7 +247,7 @@ var Bosses = (function () {
         for (var i = 0; i < d.pups; i++) {
           var a = Math.random() * Math.PI * 2, sx = e.x + Math.cos(a) * 30, sy = e.y + Math.sin(a) * 30;
           if (room.hitsWall(sx - 5, sy - 5, 10, 10)) { sx = e.x; sy = e.y + 20; }
-          var pup = api.spawn("snow_wolf", sx, sy, 1);
+          var pup = api.spawn("snow_wolf", sx, sy, d.minionDepth || 1);
           pup.hp = pup.maxHp = d.pupHp; pup.patk = d.pupAtk;   // 霊峰の雪オオカミの強さ（呼ばれた敵は深さで強くならないので、ここで決める）
           pup.summoned = true; pup.owner = e;
         }
@@ -466,7 +466,7 @@ var Bosses = (function () {
       e.t -= dt;
       if (e.t <= 0) {
         ["thief_sword", "thief_archer"].forEach(function (t, k) {
-          var ang = Math.random() * Math.PI * 2, f = api.spawn(t, e.x + Math.cos(ang) * 34, e.y + Math.sin(ang) * 34, 44);
+          var ang = Math.random() * Math.PI * 2, f = api.spawn(t, e.x + Math.cos(ang) * 34, e.y + Math.sin(ang) * 34, d.minionDepth || 44);
           f.summoned = true;
         });
         e.state = "recover"; e.t = 0.5;
@@ -571,7 +571,7 @@ var Bosses = (function () {
       e.t -= dt;
       if (e.t <= 0) {
         ["dwarf_axe", "dwarf_hammer"].forEach(function (t) {
-          var ang = Math.random() * Math.PI * 2, f = api.spawn(t, e.x + Math.cos(ang) * 36, e.y + Math.sin(ang) * 36, 50);
+          var ang = Math.random() * Math.PI * 2, f = api.spawn(t, e.x + Math.cos(ang) * 36, e.y + Math.sin(ang) * 36, d.minionDepth || 50);
           f.summoned = true;
         });
         e.state = "recover"; e.t = 0.5;
@@ -3722,7 +3722,7 @@ var Bosses = (function () {
     e.face = { x: ux, y: uy };
     if (half && !e.called) {   // HP が半分：毒ガエルを2ひき呼ぶ（1回だけ）
       e.called = true;
-      for (var k = 0; k < 2; k++) { var ang = Math.random() * Math.PI * 2; var f = api.spawn("frog", e.x + Math.cos(ang) * 30, e.y + Math.sin(ang) * 30, 19); f.summoned = true; }
+      for (var k = 0; k < 2; k++) { var ang = Math.random() * Math.PI * 2; var f = api.spawn("frog", e.x + Math.cos(ang) * 30, e.y + Math.sin(ang) * 30, d.minionDepth || 19); f.summoned = true; }
       Battle.pop(e.x, e.y - 40, "仲間を呼んだ！", "#ffd24a", 9);
       e.state = "recover"; e.t = 0.6;
       return;
@@ -3784,7 +3784,7 @@ var Bosses = (function () {
     if (e.state === "summon") {
       e.t -= dt;
       if (e.t <= 0) {
-        for (var s = 0; s < 2; s++) { var sa = Math.random() * Math.PI * 2; var w = api.spawn("wisp", e.x + Math.cos(sa) * 28, e.y + Math.sin(sa) * 28, 22); w.summoned = true; }
+        for (var s = 0; s < 2; s++) { var sa = Math.random() * Math.PI * 2; var w = api.spawn("wisp", e.x + Math.cos(sa) * 28, e.y + Math.sin(sa) * 28, d.minionDepth || 22); w.summoned = true; }
         e.state = "recover"; e.t = 0.5; e.ai.summon = d.summonEvery;
       }
       return;
@@ -5182,9 +5182,22 @@ var Bosses = (function () {
   }
 
   // ボスの絵
+  // よみがえったボス（魔王城、2026-12-03）：足もとに、むらさきの闇のもやがゆれて、小さな闇のつぶが立ちのぼる
+  function drawRevivedAura(ctx, e, x, y, glow) {
+    var foot = y + Monsters.bossFoot(e.def.kind) - 2, rw = e.r + 10;
+    ctx.fillStyle = "rgba(90,40,140," + (0.28 + 0.08 * Math.sin(glow * 4)).toFixed(2) + ")";
+    ctx.beginPath(); ctx.ellipse(x, foot, rw, rw * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(40,14,64,0.35)";
+    ctx.beginPath(); ctx.ellipse(x, foot, rw * 0.7, rw * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+    for (var i = 0; i < 6; i++) {
+      var k = (glow * 0.6 + i / 6) % 1, px = Math.round(x + Math.sin(i * 2.4 + glow) * rw * 0.8), py = Math.round(foot - k * (e.r * 2 + 16));
+      Render.rect(px, py, 2, 2, "rgba(" + (i % 2 ? "170,110,230" : "110,60,170") + "," + (0.8 * (1 - k)).toFixed(2) + ")");
+    }
+  }
   function draw(e, cam, glow) {
     var x = Math.round(e.x - cam.x), y = Math.round(e.y - cam.y), d = e.def, ctx = Render.ctx;
     if (e.morph) { drawMorph(ctx, e, x, y, glow); return; }
+    if (d.revived && !e.hidden && e.state !== "under") drawRevivedAura(ctx, e, x, y, glow);   // よみがえったボス（魔王城）：足もとに闇のもや
     if (d.kind === "icefang_boss") drawIceFang(ctx, e, x, y, glow);
     else if (d.kind === "wolf_boss") {
       // 段階7-2c：ドット絵（monsters.js、52×40）。足もとは y＋11

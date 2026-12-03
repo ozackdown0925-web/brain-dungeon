@@ -1748,14 +1748,41 @@ var GameData = (function () {
     id: "darkarena", darkArena: true, tagline: "最上級職の影と戦う、魔王城の闘技場。", intro: ["魔王城の地下に、黒い闘技場がのこっている。", "影たちが、次の挑戦者を待っている。"],
     region: "noctgard", name: "闇の闘技場", short: "闇の闘技場", floors: 1, needs: null, depthBase: 134, theme: "castle", tier: 5, bosses: {}
   };
+  // ---- よみがえったボス（魔王城の2・4階目。2026-12-03）----
+  //   2026-12-03 保護者「技の変更はなしで、強さだけ強く」：戦い方はもとのボスのまま、強さだけ魔王城（最強武器を持っている前提）に合わせる。
+  //   id は もとの id ＋ "_r"。名前は「よみがえった〜」（図鑑では別の魔物）。絵はもとのボスと同じで、足もとに闇のもや。
+  //   強さのめやす（tools/balance.js と同じ式。戦士・剣・UR＋10）：HP はその階の幻獣（4階目の主のあとに開く祠）より少し下、中ボスはさらに少し下。
+  //   ふつうの攻撃が体力の約4%、大技が約15%（物攻 134〜160）。もとの大技の倍率が 2.0 をこえるもの（大オオカミ・大木の魔物・大ガマ・沼の魔女）は、
+  //   低い物攻のための数字だったので 1.6〜1.8 に下げた。minionDepth：呼んだ子分の強さの深さ（もとは1〜22。魔王城の深さに合わせる）。数字は仮（遊んでみて直す）
+  function revive(id, o) {
+    var base = ENEMIES[id], d = {}, k;
+    for (k in base) d[k] = base[k];
+    for (k in o) d[k] = o[k];
+    d.revived = true; d.baseName = base.name; d.name = "よみがえった" + base.name;
+    ENEMIES[id + "_r"] = d;
+  }
+  revive("wolf_boss",      { hp: 18500, patk: 134, pdef: 13, mdef: 10, chargeMult: 1.8, minionDepth: 110 });   // 2階
+  revive("tree_boss",      { hp: 22000, patk: 138, pdef: 13, mdef: 11, rootMult: 1.7 });                       // 4階
+  revive("frog_boss",      { hp: 20500, patk: 140, pdef: 13, mdef: 11, diveMult: 1.8, minionDepth: 114 });     // 6階
+  revive("witch_boss",     { hp: 22000, patk: 120, matk: 150, pdef: 13, mdef: 16, pillarMult: 1.6, minionDepth: 116 });   // 8階
+  revive("golem_boss",     { hp: 22000, patk: 144, pdef: 15, mdef: 11 });                                      // 10階
+  revive("elf_boss",       { hp: 25000, patk: 140, matk: 150, pdef: 13, mdef: 16, minionDepth: 120 });         // 12階
+  revive("bandit_boss",    { hp: 23500, patk: 146, pdef: 14, mdef: 12, minionDepth: 122 });                    // 14階
+  revive("dwarf_boss",     { hp: 26000, patk: 150, pdef: 15, mdef: 12, minionDepth: 124 });                    // 16階
+  revive("raff_boss",      { hp: 25000, patk: 150, pdef: 13, mdef: 13 });                                      // 18階
+  revive("roc_boss",       { hp: 27000, patk: 152, pdef: 13, mdef: 13 });                                      // 20階
+  revive("snowgolem_boss", { hp: 26500, patk: 155, pdef: 15, mdef: 11 });                                      // 22階
+  revive("icefang_boss",   { hp: 29000, patk: 158, pdef: 14, mdef: 12, minionDepth: 132 });                    // 24階
+
   // 魔王城のボス（2・4階目ごと）：もとのダンジョンの中ボスと主（部屋も同じ）。title と前後の文は魔王城のもの（仮の文）
+  //   よみがえったボス（上の revive）があれば、そちらを出す
   (function castleBosses() {
     var C = DUNGEONS.castle;
     C.groups.forEach(function (g, i) {
       var D = DUNGEONS[g.from], fl = Object.keys(D.bosses).map(Number).sort(function (a, b) { return a - b; });
       [0, 1].forEach(function (j) {
-        var B = D.bosses[fl[j]], n = ENEMIES[B.enemy].name;
-        C.bosses[i * 4 + 2 + j * 2] = { enemy: B.enemy, room: B.room, theme: B.theme,
+        var B = D.bosses[fl[j]], n = ENEMIES[B.enemy].name, R = ENEMIES[B.enemy + "_r"] ? B.enemy + "_r" : B.enemy;
+        C.bosses[i * 4 + 2 + j * 2] = { enemy: R, room: B.room, theme: B.theme,
           title: j ? "よみがえった" + n + "をたおせし者" : "よみがえった" + n + "をしずめし者",
           before: [D.name + "の景色が、暗い城の中に広がっている。", "たおしたはずの" + n + "が、魔王の力でよみがえった！"],
           after: [n + "は、黒いけむりになって消えた。", "城の上へ、階段が続いている。"] };

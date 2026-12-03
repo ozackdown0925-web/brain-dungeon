@@ -266,23 +266,29 @@ var Combat = (function () {
   function meleeSwing(c, w, k, dbl) {
     var a = A();
     Sound.play("swing");
-    if (w.thrust) faceNearest(w.reach + 12);   // 槍：いちばん近い敵の方を向いてから突く（2026-10-21）
-    a.swing = 0.15; a.swingMax = 0.15; a.swingFlip = !a.swingFlip; a.swingArc = w.arc; a.swingReach = w.reach;
+    // グングニル（最強の槍、2026-12-03）：突きが長くのびる（lanceLong）
+    var reach = w.thrust && c.stats.lanceLong ? Math.round(w.reach * (1 + c.stats.lanceLong)) : w.reach;
+    if (w.thrust) faceNearest(reach + 12);   // 槍：いちばん近い敵の方を向いてから突く（2026-10-21）
+    a.swing = 0.15; a.swingMax = 0.15; a.swingFlip = !a.swingFlip; a.swingArc = w.arc; a.swingReach = reach;
     // 拳（2026-10-22）：斬る光ではなく、前へ打つ拳の衝撃
     var punch = c.weapon === "fist";
     a.swingKind = w.thrust ? "thrust" : punch ? "punch" : "";
     a.swingColor = c.enchant ? ELEM_COLOR[c.enchant.elem] : "#ffffff";
-    if (w.thrust) effects.push({ kind: "lance", reach: w.reach, t: 0.16, max: 0.16, thin: true, color: c.enchant ? ELEM_COLOR[c.enchant.elem] : "#e8f4ff" });
+    if (w.thrust) effects.push({ kind: "lance", reach: reach, t: 0.16, max: 0.16, thin: reach === w.reach, color: c.enchant ? ELEM_COLOR[c.enchant.elem] : reach === w.reach ? "#e8f4ff" : "#ffe8a0" });
     if (punch) effects.push({ kind: "punch", reach: w.reach, t: 0.22, max: 0.22, flip: a.swingFlip, color: c.enchant ? ELEM_COLOR[c.enchant.elem] : "#ffd27a" });
     var spec = { stat: "p", mult: (w.power || 1) * k, elem: "weapon" };
-    if (hitArc(c, spec, w.reach, w.arc)) mpOnHit(c);
+    // カイザーナックル（最強の拳、2026-12-03）：ふつうの攻撃を comboCrit 回続けて当てると、次の1回はかならず会心。外れたら数えなおし
+    var combo = c.stats.comboCrit && punch;
+    if (combo && (c.combo || 0) >= c.stats.comboCrit) { spec.crit = 1; c.combo = -1; Battle.pop(a.x, a.y - 30, "カイザー！", "#ffd24a", 9); }
+    if (hitArc(c, spec, reach, w.arc)) { mpOnHit(c); if (combo) c.combo = (c.combo || 0) + 1; }
+    else if (combo) c.combo = 0;
     if (w.recover) a.busy = Math.max(a.busy, w.recover);   // 大剣・斧：振ったあと、少し動けない
     if (dbl) later(0.1, function () {   // 影分身：少しおくれて、もう1回
       if (Party.current() !== c || c.down) return;
       a.swing = 0.15; a.swingMax = 0.15; a.swingFlip = !a.swingFlip; a.swingColor = "#9a8ad0";
-      if (w.thrust) effects.push({ kind: "lance", reach: w.reach, t: 0.16, max: 0.16, thin: true, color: "#9a8ad0" });
+      if (w.thrust) effects.push({ kind: "lance", reach: reach, t: 0.16, max: 0.16, thin: true, color: "#9a8ad0" });
       if (punch) effects.push({ kind: "punch", reach: w.reach, t: 0.18, max: 0.18, flip: a.swingFlip, color: "#9a8ad0" });
-      if (hitArc(c, spec, w.reach, w.arc)) mpOnHit(c);
+      if (hitArc(c, { stat: "p", mult: spec.mult, elem: "weapon" }, reach, w.arc)) mpOnHit(c);
     });
   }
   // パッシブ「魔力吸収」：ふつうの攻撃が当たると、MPが少し回復する
