@@ -2087,14 +2087,14 @@
     var keys = GameState.keyItems ? GameState.keyItems() : [];
     keys.forEach(function (ki) {
       var used = Party.keyUsed(ki.id), ok = !used, extra = used ? "（この階ではもう使った）" : "";
-      if (ki.id === "feather" && !used && !Party.members().some(function (m) { return m.down; })) { ok = false; extra = "（たおれた仲間がいない）"; }
       if (ki.id === "scale" && !used && !Party.members().some(function (m) { return !m.down && m.mp < m.stats.mp; })) { ok = false; extra = "（MP はみんな満タン）"; }
       add("★" + ki.name + extra, ok, function () {
         Party.useKey(ki.id); Sound.play("skill");
-        if (ki.id === "feather") {
-          Party.members().forEach(function (m) { if (m.down) { m.down = false; m.hp = m.stats.hp; m.status = {}; } });
-          note.textContent = "不死鳥の羽！ たおれた仲間が、炎の中からよみがえった！";
-          Battle.pop(A.x, A.y - 34, "不死鳥の羽！ 仲間がよみがえった！", "#ffb030", 9);
+        if (ki.id === "feather") {   // 不死鳥の羽（2026-12-03 保護者：全員によみがえりをつける）：みんなに「不死鳥の加護」（その階のあいだ、HP が0になったとき1回だけ HP 全回復でよみがえる）。もうたおれている仲間は、すぐ HP 全回復で起き上がる
+          var rose = 0;
+          Party.members().forEach(function (m) { if (m.down) { m.down = false; m.hp = m.stats.hp; m.status = {}; rose++; } else m.phoenix = "feather"; });
+          note.textContent = "不死鳥の羽！ みんなに不死鳥の加護がついた（HP が0になったとき1回、HP 全回復でよみがえる）" + (rose ? "。たおれた仲間も起き上がった！" : "");
+          Battle.pop(A.x, A.y - 34, "不死鳥の羽！ みんなに不死鳥の加護！", "#ffb030", 9);
         } else if (ki.id === "blessing") {   // 大地のめぐみ（2026-12-01）：状態異常を治し、30秒のあいだ受けるダメージ −30%
           Party.members().forEach(function (m) { if (!m.down) { m.status = {}; m.buffs = m.buffs.filter(function (b) { return b.src !== "大地のめぐみ"; }); m.buffs.push({ stat: "cut", pct: 0.3, t: 30, src: "大地のめぐみ" }); } });
           note.textContent = "大地のめぐみ！ みんなの体が、やさしい緑の光につつまれた！";

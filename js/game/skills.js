@@ -1227,7 +1227,7 @@ var Combat = (function () {
           var q = Math.min(1, (hz.t - hz.warn) / hz.life);
           if (!hz.blessed && k2 === 0) {   // 1回目の横切りで、たおれていない仲間みんなに「不死鳥の加護」（HP が0になったとき1回だけ、HP 1/4 でよみがえる。その階のあいだ）
             hz.blessed = true; Sound.play("skill");
-            Party.members().forEach(function (m) { if (!m.down) m.phoenix = true; });
+            Party.members().forEach(function (m) { if (!m.down && m.phoenix !== "feather") m.phoenix = true; });   // 不死鳥の羽の加護（HP 全回復）は上書きしない
             Battle.pop(a.x, a.y - 30, "不死鳥の加護！", "#ffb030", 10);
           }
           hz.x = hz.x0 + (hz.x1 - hz.x0) * q;
