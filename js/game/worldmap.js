@@ -68,31 +68,18 @@ var WorldMap = (function () {
     noctgard: [
       { id: "base", kind: "base", x: 262, y: 140 },
       { id: "castle", kind: "dungeon", x: 226, y: 58,
-        note: "3階ごとに、よみがえった強い魔物がいる。28階は玉座の間。" },
-      // 幻獣の祠（2026-11-22 から1体ずつ）：魔王城のその階の主をたおすと開く（2026-12-03 にヴォルカマリンの仮の場所から、左の城下町の廃墟へ移した）。
-      // デバッグ用のセーブと全開放の試しのときは、いつでも見せる（shrine。下の isOpen・spots）
-      { id: "gj_cerberus", kind: "dungeon", shrine: true, x: 70, y: 112,
-        note: "幻獣ケルベロスがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" },
-      { id: "gj_levia", kind: "dungeon", shrine: true, x: 160, y: 104,
-        note: "幻獣リヴァイアサンがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" },
-      { id: "gj_garuda", kind: "dungeon", shrine: true, x: 104, y: 100,
-        note: "幻獣ガルーダがいる。たおすと最強の防具が手に入り、召喚士が呼べるようになる。" },
-      { id: "gj_phoenix", kind: "dungeon", shrine: true, x: 60, y: 142,
-        note: "幻獣フェニックスがいる。たおすと大事なもの「不死鳥の羽」が手に入り、召喚士が呼べるようになる。" },
-      { id: "gj_jormun", kind: "dungeon", shrine: true, x: 104, y: 152,
-        note: "幻獣ヨルムンガンドがいる。たおすと大事なもの「世界蛇のうろこ」が手に入り、召喚士が呼べるようになる。" },
-      { id: "gj_gaia", kind: "dungeon", shrine: true, x: 160, y: 146,
-        note: "幻獣ガイアがいる。たおすと大事なもの「大地のめぐみ」が手に入り、召喚士が呼べるようになる。" },
-      // 玉座の間（試し。2026-12-02）：魔王の階だけを試す場所（廃墟の噴水）。魔王城の28階と同じ。デバッグ用のセーブと全開放の試しのとき（と魔王城28階をたおしたあと）に出す
+        note: "2階ごとに、よみがえった強い魔物がいる。25階は玉座の間。" },
+      // 幻獣の祠（2026-11-22 から1体ずつ）は、2026-12-03 からもとのダンジョンの最奥（ボスのいた階の次）に出る（下の showFloors。data.js の gj_* の at）
+      // 玉座の間（試し。2026-12-02）：魔王の階だけを試す場所（廃墟の噴水）。魔王城の25階と同じ。デバッグ用のセーブと全開放の試しのとき（と魔王城25階をたおしたあと）に出す
       { id: "maou_trial", kind: "dungeon", shrine: true, x: 130, y: 128,
-        note: "魔王が待つ玉座の間（試し）。魔王城の28階と同じ魔王の階だけを試せる。" },
+        note: "魔王が待つ玉座の間（試し）。魔王城の25階と同じ魔王の階だけを試せる。" },
       // 前の地方への道：左上の火山（紅蓮の火山をこえてきた）
       { id: "to_volca", kind: "road", to: "volcamarine", x: 40, y: 56 }
     ]
   };
   function region() { return GameData.regionOf(GameState.region()); }
   function spots() { return (SPOTS[region().id] || SPOTS.forestveil).filter(function (s) { return !s.shrine || isOpen(s); }); }   // 開いていない幻獣の祠は出さない
-  // 幻獣の祠が開いているか：魔王城のその階（主）をたおしている。魔王城ができるまでは、デバッグ用のセーブと全開放の試しのときだけ開く
+  // 幻獣の祠が開いているか：魔王城のその階（よみがえったボス）をたおしている。デバッグ用のセーブと全開放の試しのときは、いつでも開く
   function shrineOpen(id) {
     var D = GameData.dungeonOf(id);
     if (GameData.DUNGEONS.castle && GameState.castleFloor() >= D.castle) return true;
@@ -115,6 +102,11 @@ var WorldMap = (function () {
     if (s.kind === "base") return region().base;
     if (s.kind === "road") return isOpen(s) ? (s.name || GameData.regionOf(s.to).name) + "へ" : "？？？";
     return isOpen(s) ? GameData.dungeonOf(s.id).name : "？？？";
+  }
+  // そのダンジョンの奥に開いている幻獣の祠（なければ null）
+  function shrineAt(id) {
+    var D = GameData.DUNGEONS, list = Object.keys(D).filter(function (k) { return D[k].shrine && D[k].at === id && shrineOpen(k); });
+    return list.length ? list[0] : null;
   }
   function floorsOf(s) { return GameData.dungeonOf(s.id).floors; }
   var hover = null;
@@ -245,6 +237,14 @@ var WorldMap = (function () {
     // 闇の闘技場（2026-12-03）：魔王をたおすと、魔王城の中に開く。ダンジョンと同じく知恵の試練から
     document.getElementById("dlgDarkRow").hidden = !(s.id === "castle" && darkArenaOpen());
     document.getElementById("dlgDark").onclick = function () { toTrial("darkarena", 1); };
+    // 幻獣の祠（2026-12-03 保護者）：魔王城でよみがえったボスをたおすと、もとのダンジョンの最奥（ボスのいた階の次の階）に開く
+    var sh = shrineAt(s.id);
+    document.getElementById("dlgShrineRow").hidden = !sh;
+    if (sh) {
+      var S = GameData.dungeonOf(sh);
+      document.getElementById("dlgShrineText").textContent = (floors + 1) + "階の奥に、" + S.name + "が開いている";
+      document.getElementById("dlgShrine").onclick = function () { toTrial(sh, 1); };
+    }
     dlg.hidden = false;
   }
 

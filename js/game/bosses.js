@@ -2232,7 +2232,7 @@ var Bosses = (function () {
     else if (dist > 150) room.move(e, ux * sp, uy * sp);
     else { e.orbit = e.orbit || (Math.random() < 0.5 ? 1 : -1); room.move(e, -uy * sp * 0.7 * e.orbit, ux * sp * 0.7 * e.orbit); }   // ほどよい間で、まわりを回る
   }
-  // ---------- 魔王・第1形態「闇の王」（魔王城28階・玉座の間。2026-12-02） ----------
+  // ---------- 魔王・第1形態「闇の王」（魔王城25階・玉座の間。2026-12-02） ----------
   // マントで全身がかくれた、大剣を持つ王。3回切り・闇の玉を扇に・消えてうしろに出る・大技「闇の大剣」（床に十字の赤い剣の形 → 十字に斬撃）。くわしくは data.js の ENEMIES.darklord_boss
   function darkLord(e, dt, room, p, hurt, api, ux, uy, gap, dist) {
     var d = e.def, half = e.hp <= e.maxHp / 2;
