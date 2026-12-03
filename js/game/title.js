@@ -24,12 +24,12 @@ var Title = (function () {
   var storyEl = document.getElementById("titleStory");
   var goBtn = document.getElementById("titleGo");
   var paras = [], pi = 0, ci = 0, timer = null, telling = false;
-  var endEl = document.getElementById("endStory"), cache = {}, ending = false;
+  var cache = {};
   // 魔王をたおしたあと（この端末で）は、タイトルの絵が朝の景色になる（2026-12-03。絵は仮：もとの絵の色を変えたもの）
   var MORNING_KEY = "bd-morning";
   function morning() { try { return localStorage.getItem(MORNING_KEY) === "1"; } catch (e) { return false; } }
   function setMorning() { try { localStorage.setItem(MORNING_KEY, "1"); } catch (e) { /* そのまま */ } }
-  function setArt() { cv.src = (morning() || ending ? "assets/title_morning.jpg" : "assets/title.jpg") + "?v=" + ((/v=(\d+)/.exec(cv.getAttribute("src")) || [0, "0"])[1]); }
+  function setArt() { cv.src = (morning() ? "assets/title_morning.jpg" : "assets/title.jpg") + "?v=" + ((/v=(\d+)/.exec(cv.getAttribute("src")) || [0, "0"])[1]); }
   // 段落を、1つずつ出す部品（1文字、または、ふりがなのついた言葉1つ）に分ける
   function split(p) {
     if (window.Furi) Furi.apply(p);
@@ -47,9 +47,8 @@ var Title = (function () {
     return units;
   }
   function prepare() {
-    var el = ending ? endEl : storyEl, id = ending ? "end" : "title";
-    if (!cache[id]) cache[id] = Array.prototype.slice.call(el.querySelectorAll("p")).map(split);
-    paras = cache[id];
+    if (!cache.title) cache.title = Array.prototype.slice.call(storyEl.querySelectorAll("p")).map(split);
+    paras = cache.title;
     paras.forEach(function (u) { u.forEach(function (s) { s.classList.remove("on"); }); });
     pi = 0; ci = 0;
     goBtn.classList.add("wait");
@@ -81,97 +80,20 @@ var Title = (function () {
     // テストのときは、タイトルを出さない（この端末の設定。ふだんは使わない）
     var skip = false; try { skip = localStorage.getItem("bd-skip-title") === "1"; } catch (e) { skip = false; }
     if (skip) { go(); return; }
-    ending = false; setArt();
-    storyEl.hidden = false; endEl.hidden = true; resultEl.hidden = true; goBtn.textContent = "はじめる";
+    setArt();
+    storyEl.hidden = false; goBtn.textContent = "はじめる";
     screen.hidden = false;
     draw();
     Sound.bgm("title");
     prepare(); telling = true;
     timer = setTimeout(step, 600);
   }
-  // エンディング（2026-12-03）：魔王をたおしたとき。朝の絵と、短い文を1文字ずつ。names：仲間の名前。real：本当にたおした（試しでない）ら、タイトルの絵も朝にする
-  function showEnding(names, real, then) {
-    done = then;
-    if (real) setMorning();
-    ending = true; setArt();
-    endEl.innerHTML = endEl.getAttribute("data-src").replace("{names}", names); cache.end = null;   // 名前を入れて、作り直す
-    storyEl.hidden = true; endEl.hidden = false; resultEl.hidden = true; showingResult = false; goBtn.textContent = "つづける";
-    screen.hidden = false; screen.scrollTop = 0;
-    draw();
-    Sound.bgm("title");
-    prepare(); telling = true;
-    timer = setTimeout(step, 1200);
-  }
-  endEl.setAttribute("data-src", endEl.innerHTML);
+  // エンディング（2026-12-04 から js/game/ending.js のエンドロール）
+  function showEnding(names, real, then) { if (real) setMorning(); Ending.play(names, then); }
 
-  // ---------- 旅の記録（2026-12-03 保護者の希望：エンディングの文のあと） ----------
-  // セーブ（仲間・図鑑・称号）と、GAS の記録（知恵の試練・書庫・冒険の記録）から。GAS が読めないときは、セーブの分だけ出す
-  var resultEl = document.getElementById("endResult"), showingResult = false;
-  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-  function row(label, value) { var d = el("div", "er-row"); d.appendChild(el("span", "", label)); d.appendChild(el("b", "", value)); return d; }
-  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-  function daysBetween(a, b) { var t = (new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000; return isFinite(t) ? Math.round(t) + 1 : 0; }
-  function showResults() {
-    showingResult = true;
-    endEl.hidden = true; resultEl.hidden = false; resultEl.textContent = "";
-    var g = GameState.get();
-    resultEl.appendChild(el("h2", "", "旅の記録"));
-    resultEl.appendChild(el("div", "er-head", "仲間"));
-    g.party.forEach(function (h) { resultEl.appendChild(row(h.name + "（" + GameData.JOBS[h.job].name + "）", "Lv " + h.level)); });
-    var kills = 0, kinds = 0;
-    Object.keys(g.book.monsters || {}).forEach(function (k) { var n = g.book.monsters[k].kills || 0; kills += n; if (n > 0) kinds++; });
-    var advHead = el("div", "er-head", "冒険");
-    resultEl.appendChild(advHead);
-    resultEl.appendChild(row("たおした魔物", num(kills) + "体（" + kinds + "種類）"));
-    resultEl.appendChild(row("集めた装備", (g.book.items || []).length + "種類"));
-    var titleRow = row("手に入れた称号", (g.titles || []).length + "こ");
-    resultEl.appendChild(titleRow);
-    var wait = el("p", "note", "知恵の試練と書庫の記録を読みこんでいます…");
-    resultEl.appendChild(wait);
-    var endLine = el("p", "er-end", "ここまでの長い旅、本当におつかれさま！");
-    var k = BDApi.getKey("player"), opts = { timeout: 30000 };
-    function safe(p) { return p.then(function (r) { return r; }, function () { return null; }); }
-    Promise.all([safe(BDApi.call("history", {}, k, opts)), safe(BDApi.call("shelfHistory", {}, k, opts)), safe(BDApi.call("adventures", {}, k, opts))]).then(function (rs) {
-      if (!showingResult) return;
-      resultEl.removeChild(wait);
-      var hist = rs[0] && rs[0].records, shelf = rs[1] && rs[1].records, adv = rs[2] && rs[2].adventures;
-      var dates = [];
-      if (adv) {
-        var trips = adv.filter(function (a) { return a.kind !== "rest" && a.kind !== "refused"; });
-        resultEl.insertBefore(row("出発した回数", num(trips.length) + "回"), titleRow.nextSibling);
-        adv.forEach(function (a) { if (a.date) dates.push(a.date); });
-      }
-      if (hist && hist.length) {
-        resultEl.appendChild(el("div", "er-head", "知恵の試練"));
-        var ok = hist.filter(function (r) { return r.correct; }).length;
-        resultEl.appendChild(row("解いた問題", num(hist.length) + "問（正解 " + num(ok) + "問）"));
-        var by = {};
-        hist.forEach(function (r) { var s = by[r.subject] || (by[r.subject] = { n: 0, ok: 0 }); s.n++; if (r.correct) s.ok++; });
-        DrillCore.SUBJECTS.forEach(function (S) {
-          var s = by[S.key] || by[S.name];
-          if (s) resultEl.appendChild(row("　" + S.name, "正解 " + num(s.ok) + " / " + num(s.n) + "問"));
-        });
-        hist.forEach(function (r) { if (r.date) dates.push(r.date); });
-      }
-      if (shelf && shelf.length) {
-        resultEl.appendChild(el("div", "er-head", "書庫"));
-        resultEl.appendChild(row("答えた問題", num(shelf.length) + "問"));
-        shelf.forEach(function (r) { if (r.date) dates.push(r.date); });
-      }
-      dates = dates.map(function (d) {   // 「2026/11/3」なども「2026-11-03」にそろえる
-        var m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(String(d));
-        return m ? m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2) : "";
-      }).filter(function (d) { return d; }).sort();
-      if (dates.length) resultEl.insertBefore(row("旅をはじめた日", dates[0].replace(/-/g, "/") + "（" + daysBetween(dates[0], GameState.todayStr()) + "日の旅）"), advHead.nextSibling);
-      if (!hist && !shelf && !adv) resultEl.appendChild(el("p", "note", "知恵の試練と書庫の記録は、読みこめなかった。"));
-      resultEl.appendChild(endLine);
-    });
-  }
   function go() {
     if (telling) return;   // 物語を出しきるまでは押せない
-    if (ending && !showingResult) { showResults(); screen.scrollTop = 0; return; }   // エンディングの文のあとに、旅の記録
     screen.hidden = true;
-    if (ending) { ending = false; showingResult = false; resultEl.hidden = true; setArt(); }
     Sound.unlock();
     var f = done; done = null;
     if (f) f();
@@ -179,5 +101,5 @@ var Title = (function () {
   document.getElementById("titleGo").addEventListener("click", go);
   window.addEventListener("resize", function () { if (!screen.hidden) draw(); });
 
-  return { show: show, draw: draw, ending: showEnding, setMorning: setMorning };
+  return { show: show, draw: draw, ending: showEnding, setMorning: setMorning, split: split };
 })();
