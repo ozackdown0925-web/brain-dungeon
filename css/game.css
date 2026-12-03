@@ -355,6 +355,26 @@ details.test summary { cursor: pointer; color: var(--gold); font-size: 14px; mar
 .end-result .er-row b { color: #fff3c4; font-weight: bold; text-align: right; }
 .end-result .er-head { margin: 12px 0 2px; color: #c8a0ff; font-size: 13px; }
 .end-result .er-end { text-align: center; margin-top: 12px; color: #f2c14e; }
+/* エンディングのページ（2026-12-04）：題名は出さない・地図はドット絵のまま広げる・仲間のくわしい記録 */
+.title-screen.ending .title-logo { display: none; }
+.title-screen.ending .title-art[hidden] + .title-text { padding-top: 12vh; }
+.title-screen.ending .title-art { margin-bottom: 8px; }
+.title-art.pixel #titleArt { image-rendering: pixelated; image-rendering: crisp-edges; }
+.end-result .eh-top { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
+.end-result .eh-face { width: 64px; height: 64px; border-radius: 8px; border: 2px solid #f2c14e; image-rendering: pixelated; }
+.end-result .eh-who b { display: block; font-size: 20px; color: #fff3c4; }
+.end-result .eh-who .eh-job { margin-top: 2px; line-height: 2; color: #cfc6e0; font-size: 14px; }
+.end-result .eh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; margin: 2px 0 4px; }
+.end-result .eh-stat { display: flex; justify-content: space-between; padding: 4px 6px; background: rgba(200,180,255,0.08); border-radius: 6px; font-size: 14px; }
+.end-result .eh-stat b { color: #fff3c4; }
+.end-result .eh-tier { margin: 8px 0 3px; font-size: 12px; color: #a898c0; }
+.end-result .eh-jobs { display: flex; flex-wrap: wrap; gap: 4px; }
+.end-result .eh-chip { display: inline-flex; gap: 4px; align-items: baseline; padding: 3px 7px; border-radius: 12px; font-size: 13px; background: rgba(200,180,255,0.12); }
+.end-result .eh-chip b { color: #f2c14e; font-weight: normal; }
+.end-result .eh-chip.max { background: rgba(242,193,78,0.25); box-shadow: 0 0 0 1px #f2c14e inset; }
+.end-result .eh-chip.none { opacity: 0.35; }
+.end-result .end-thanks { text-align: center; font-size: clamp(24px, 5vw, 38px); color: #f2c14e; letter-spacing: 0.08em; margin: 14px 0 6px;
+  text-shadow: 0 2px 0 #7a4a10, 0 0 16px rgba(242,193,78,0.45); font-family: Georgia, "Times New Roman", serif; }
 .title-story .end-mark { text-align: center; margin-top: 10px; color: #f2c14e; letter-spacing: 0.2em; }   /* エンディングの「おわり」 */
 /* 物語を1文字ずつ出す（2026-11-04）：まだの文字は見えないだけで、場所はとってある */
 .title-story .tc { opacity: 0; transition: opacity 0.25s; }
