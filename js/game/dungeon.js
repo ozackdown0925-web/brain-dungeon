@@ -412,7 +412,7 @@ var Dungeon = (function () {
     bal.enemies = [{ type: "maou_beast", tx: 0, ty: 0, x: 20 * World.TILE, y: 100, dead: false, boss: true }];
     bal.bossCell = true; bal.balcony = true;
     cells[key(1, 2)] = hall; cells[key(1, 1)] = bc; cells[key(1, 0)] = bal;
-    doorTiles(hall.room.w, hall.room.h, "n").forEach(function (p) { hall.room.setTile(p.x, p.y, "L"); });
+    doorTiles(hall.room.w, hall.room.h, "n").forEach(function (p) { hall.room.setTile(p.x, p.y, "L"); hall.room.setTile(p.x, p.y + 1, "L"); });   // 扉は城かべ（2マスの厚さ）にはまる（2026-12-03）
     bc.locked = true;
     return {
       floor: 1, seed: 0, cells: cells, start: key(1, 2), exit: key(1, 0), boss: true, bossInfo: info,

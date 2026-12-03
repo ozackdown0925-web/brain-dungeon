@@ -34,7 +34,16 @@
   var cine = null;
   var debug = /[?&]debug=1/.test(location.search);
   var fps = { n: 0, t: 0, value: 0 };
-  var GRAND_OPEN = 1.4;   // 魔王の階の豪華な扉が開ききるまでの秒（2026-12-02）
+  var GRAND_OPEN = 2.2;   // 魔王の階の豪華な扉が開ききるまでの秒（2026-12-02。12-03 に画面のゆれと合わせてゆっくりに）
+  var THRONE_SLIDE = 2.0, THRONE_WAIT = 0.8;   // 鏡の王のあと、玉座がずれるまでの静けさと、ずれきるまでの秒（2026-12-03）
+  // 扉の鍵のマスを開いた道にする。魔王の階の豪華な扉は、城かべの厚さ2マスぶん
+  function openLockTiles() {
+    var pc = dg.cells[dg.lock.parent];
+    Dungeon.doorTiles(pc.room.w, pc.room.h, dg.lock.dir).forEach(function (p) {
+      pc.room.setTile(p.x, p.y, ":");
+      if (dg.lock.grand && pc.room.tile(p.x, p.y + 1) === "L") pc.room.setTile(p.x, p.y + 1, ":");
+    });
+  }
   var message = { text: "", t: 0 };
   var tally = { kills: 0, swingsToKill: 0, hitsTaken: 0, downs: 0 };
 
@@ -51,7 +60,7 @@
     applyBlessings(trial.subjects);
     active = true; paused = false; choosing = false; cine = null;
     pauseEl.hidden = true; chooseEl.hidden = true;
-    A.wait = 0; A.busy = 0; A.down = false; A.move = 0;
+    A.wait = 0; A.busy = 0; A.lock = 0; A.down = false; A.move = 0;
     run = newRun();
     if (resume) applyResume(resume);
     enterRoom(dg.start, null);
@@ -126,8 +135,7 @@
     dg.hasCKey = !!a.hasCKey;
     if (a.lockOpen && dg.lock) {
       dg.lock.open = true;
-      var pc = dg.cells[dg.lock.parent];
-      Dungeon.doorTiles(pc.room.w, pc.room.h, dg.lock.dir).forEach(function (p) { pc.room.setTile(p.x, p.y, ":"); });
+      openLockTiles();
     }
     Party.members().forEach(function (m, i) {
       var s = a.party[i]; if (!s) return;
@@ -521,21 +529,43 @@
     e.dead = true; e.fade = 0; if (e.slot) e.slot.dead = true;
     boss = null; Bosses.bossDown();
     if (!c || !c.throne) return;
-    openThrone(c);
+    openThrone(c, true);
     // 中間地点（2026-12-03 保護者）：玉座の間に出口の光。ここで脱出してもよいし、そのまま奥へ挑んでもよい。次は玉座の間から挑める
     setMaouCheck(true);
     run.bossSave = null; run.bossRetried = false;   // 魔獣とのやり直しは、バルコニーに入ったときの HP・時間から（もう1回）
-    say("……玉座がずれて、うしろに道が開いた（出口の光でいったん帰ることもできる）");
     snapshot();
   };
   // 玉座の間を「鏡の王をたおしたあと」のようすにする：玉座がずれて北に道・南の扉も開く・出口の光
-  function openThrone(c) {
-    c.bossCell = false; c.backOpen = true;
+  // slide：玉座がゆっくり横へずれる（画面がゆれて、主人公は動けない。2026-12-03 保護者）。ずれきってから道と出口の光が開く
+  function openThrone(c, slide) {
+    c.bossCell = false;
     c.enemies.forEach(function (slot) { slot.dead = true; });
-    if (!c.thronePushed) { c.thronePushed = true; c.throne = { x: c.throne.x - 56, y: c.throne.y }; }
+    if (c.thronePushed) { if (!c.slide) throneOpened(c); return; }
+    c.thronePushed = true;
+    if (slide) { c.slide = { t: -THRONE_WAIT, x0: c.throne.x }; return; }
+    c.throne = { x: c.throne.x - 56, y: c.throne.y };
+    throneOpened(c);
+  }
+  function throneOpened(c) {
+    c.backOpen = true;
     for (var y = 0; y <= 2; y++) for (var x = 19; x <= 21; x++) c.room.setTile(x, y, y === 0 ? ":" : ".");
     setDoor(c, "s", ":");
     c.escape = { x: c.center.x + 72, y: c.center.y + 40 };
+  }
+  function updateThroneSlide(dt) {
+    var c = dg.cells[curKey], s = c && c.slide;
+    if (!s) return;
+    var was = s.t; s.t += dt;
+    if (was < 0 && s.t >= 0) { Bosses.shake(2, THRONE_SLIDE); Sound.play("door"); say("ゴゴゴ……玉座が、ゆっくりと横へずれていく……"); }
+    if (s.t >= 0) A.lock = Math.max(A.lock || 0, 0.2);
+    var k = Math.max(0, Math.min(1, s.t / THRONE_SLIDE)), e = k * k * (3 - 2 * k);
+    c.throne = { x: s.x0 - 56 * e, y: c.throne.y };
+    if (k >= 1) {
+      c.slide = null;
+      throneOpened(c);
+      Bosses.shake(3, 0.3); Sound.play("hit");
+      say("……玉座のうしろに道が開いた（出口の光でいったん帰ることもできる）");
+    }
   }
   var tryCheck = {};   // 試しモードでは、セーブに残さず、開いているあいだだけ覚える
   function maouCheckOn() { return trial.tryMode ? !!tryCheck[dg.dungeon] : GameState.maouCheck(dg.dungeon); }
@@ -544,7 +574,7 @@
   // 中間地点から始める：大広間の扉は開いていて、玉座の間（鏡の王をたおしたあと）に立つ。音楽はなし
   function startFromThrone() {
     var k = throneKey(); if (!k) return;
-    if (dg.lock) dg.lock.open = true;
+    if (dg.lock && !dg.lock.open) { dg.lock.open = true; openLockTiles(); }
     dg.bossMet = true;
     openThrone(dg.cells[k]);
     dg.cells[dg.start].visited = true;
@@ -664,6 +694,7 @@
     A.inv = Math.max(0, A.inv - dt);
     A.hurtT = Math.max(0, (A.hurtT || 0) - dt);
     A.busy = Math.max(0, A.busy - dt);
+    A.lock = Math.max(0, (A.lock || 0) - dt);   // 扉が開く・玉座がずれるあいだは動けない（2026-12-03）
     if (A.act) A.act.el += dt;   // 行動のゲージ（skills.js の actStart）
     A.hidden = Math.max(0, (A.hidden || 0) - dt);   // 隠れみの術
 
@@ -678,14 +709,14 @@
     if (Math.abs(a.x) > 0.05 || Math.abs(a.y) > 0.05) {
       var len = Math.sqrt(a.x * a.x + a.y * a.y);
       var nx = a.x / len, ny = a.y / len;
-      if (!asleep && A.busy <= 0) {
+      if (!asleep && A.busy <= 0 && !A.lock) {
         // ほぼ反対を押したら、その場で振り返ってから動き出す（すぐ反対へ走って敵にぶつからないように）
         var diff = Math.abs(Math.atan2(ny, nx) - Math.atan2(A.face.y, A.face.x));
         if (diff > Math.PI) diff = Math.PI * 2 - diff;
         if (diff > TURN_ANGLE) { A.turn = TURN_TIME; A.move = 0; }
         A.face = { x: nx, y: ny };
       }
-      if (!asleep && !para && A.busy <= 0 && A.turn <= 0) {
+      if (!asleep && !para && A.busy <= 0 && !A.lock && A.turn <= 0) {
         A.move = Math.min(1, (A.move || 0) + dt / ACCEL_TIME); // 少しずつ速くなる
         // 部屋の敵を全滅させたら、武器をしまって走る（探索しやすいように。2026-10-17）
         var sp = SPEED * (A.running ? CLEAR_SPEED : 1) * (c.stats.speedMul || 1) * (1 + Party.eff(c, "speed")) * (c.status.slow ? 0.75 : 1);   // slow：鏡の王（時の賢者の影）のディレイ・クロノフォール（2026-12-02）。speedMul：パッシブ「疾走」。speed：アクセル
@@ -695,7 +726,7 @@
     } else {
       A.move = 0;
     }
-    if (!asleep && A.busy <= 0) {
+    if (!asleep && A.busy <= 0 && !A.lock) {
       if (Input.held("attack") && A.wait <= 0) Combat.normalAttack(c);
       ["skill1", "skill2", "skill3"].forEach(function (n, i) {
         if (!Input.pressed(n)) return;
@@ -842,12 +873,13 @@
       Battle.pop(b.x, b.y - 34, "+" + got.gold + "G", "#f2c14e", 7);
       Sound.play("chest");
     });
+    updateThroneSlide(dt);
     if (dg.lock && dg.lock.grand && dg.lock.anim && !dg.lock.open) {   // 豪華な扉が開いていく
       dg.lock.anim += dt;
       if (dg.lock.anim >= GRAND_OPEN) {
         dg.lock.open = true;
-        var gpc = dg.cells[dg.lock.parent];
-        Dungeon.doorTiles(gpc.room.w, gpc.room.h, dg.lock.dir).forEach(function (p) { gpc.room.setTile(p.x, p.y, ":"); });
+        openLockTiles();
+        Bosses.shake(3, 0.3); Sound.play("hit");
         snapshot();
       }
     }
@@ -856,7 +888,8 @@
       var dt3 = Dungeon.doorTiles(room.w, room.h, dg.lock.dir), mid = dt3[1];
       if (near(mid.x * T + 8, mid.y * T + 8, dg.lock.grand ? 60 : 26)) {
         if (dg.lock.grand) {   // 魔王の階の豪華な扉（2026-12-02）：鍵はいらない。近づくと、ゆっくり左右に開く（開ききるまで通れない）
-          if (!dg.lock.anim) { dg.lock.anim = 0.01; say("豪華な扉が、ゆっくりと開いていく……"); Sound.play("door"); }
+          // 開いているあいだは画面がゆれて、主人公は動けない（2026-12-03 保護者）
+          if (!dg.lock.anim) { dg.lock.anim = 0.01; say("魔王のいる玉座の間への扉が、ゆっくりと開いていく……"); Sound.play("door"); Bosses.shake(2, GRAND_OPEN); A.lock = GRAND_OPEN + 0.2; A.move = 0; }
         } else if (dg.hasKey) {
           dg.lock.open = true; dg.hasKey = false;
           dt3.forEach(function (p) { room.setTile(p.x, p.y, ":"); });
@@ -1148,16 +1181,33 @@
     if (run.blackout) Render.rect(0, 0, view.w, view.h, "#000");   // 出口の演出のあと、結果の画面のうしろは暗いまま
   }
 
+  // 城の黒い石かべ（画面の x0,y0 から w×h）。れんがの目は部屋の位置にそろえる（となりあうかべの目がずれない）
+  function castleBricks(ctx, x0, y0, w, h) {
+    if (w <= 0 || h <= 0) return;
+    Render.rect(x0, y0, w, h, "#120a18");
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+    var n0 = Math.floor((y0 + cam.y) / 8), n1 = Math.ceil((y0 + h + cam.y) / 8);
+    for (var n = n0; n <= n1; n++) {
+      var off = ((n % 2) + 2) % 2 === 1 ? 0 : 12, by = Math.round(n * 8 - cam.y);
+      for (var m = Math.floor((x0 + cam.x - off) / 24) - 1; m * 24 + off - cam.x < x0 + w; m++) Render.rect(Math.round(m * 24 + off - cam.x), by, 23, 7, "#1e1428");
+    }
+    ctx.restore();
+  }
   // 魔王の階（2026-12-02）：赤いじゅうたん・玉座・大広間の北の豪華な扉
   function drawThrone() {
     var c = dg.cells[curKey], ctx = Render.ctx, T = World.TILE, glow = Date.now() / 1000;
     if (!c || (!c.carpet && !c.throne && !c.grandDoor && !c.balcony)) return;
     if (c.balcony) { drawBalcony(c, ctx, T, glow); return; }
     var mx = Math.round(20 * T + 8 - cam.x);
-    if (cam.y < 0) {   // 部屋の上の外：城の黒い石かべ
-      var wy = -cam.y;
-      Render.rect(0, 0, view.w, wy, "#120a18");
-      for (var wr = 0; wr * 8 < wy; wr++) for (var wc = -1; wc * 24 < view.w + 24; wc++) Render.rect(Math.round(wc * 24 + (wr % 2) * 12 - (cam.x % 24)), wy - 8 - wr * 8, 23, 7, "#1e1428");
+    if (cam.y < 0) castleBricks(ctx, 0, 0, view.w, Math.round(-cam.y));   // 部屋の上の外：城の黒い石かべ
+    // 部屋の上のかべ（床の上の2〜3マス）も同じ城かべにする：扉や玉座のうしろの道が、かべにぴったりはまるように（2026-12-03 保護者）
+    for (var wx = Math.max(0, Math.floor(cam.x / T)); wx <= Math.min(room.w - 1, Math.floor((cam.x + view.w) / T)); wx++) {
+      var fy = 0;
+      while (fy <= 3 && (room.tile(wx, fy) === "#" || room.tile(wx, fy) === "L")) fy++;
+      if (fy === 0 || fy > 3) continue;
+      var bx0 = Math.round(wx * T - cam.x), by1 = Math.round(fy * T - cam.y);
+      castleBricks(ctx, bx0, Math.round(-cam.y), T, by1 + Math.round(cam.y));
+      Render.rect(bx0, by1 - 3, T, 1, "#3e2c50"); Render.rect(bx0, by1 - 2, T, 2, "#07040b");   // かべの足もと
     }
     if (c.carpet) {   // 入口から奥へまっすぐのびる、赤いじゅうたん（金のふち）
       var top = Math.round((c.throne ? c.throne.y : T) - cam.y), bot = Math.round(room.pxH - cam.y);
@@ -1170,7 +1220,12 @@
       Render.rect(ax - 4, ay - 30, aw + 8, ah + 30, "#0a0610");
       Render.rect(ax, ay - 30, aw, ah + 30, "#050208");
       Render.rect(ax - 4, ay - 30, 4, ah + 30, "#c89830"); Render.rect(ax + aw, ay - 30, 4, ah + 30, "#c89830");
+      Render.rect(ax - 6, ay - 34, aw + 12, 4, "#c89830"); Render.rect(ax - 6, ay - 30, aw + 12, 1, "#7a5a18");   // 上の金のはり
       Combat.glowDot(ctx, ax + aw / 2, ay + 10, 22 + 4 * Math.sin(glow * 2), "#3a1050", "#7a52a8", 0.45);
+    }
+    if (c.slide && c.slide.t > 0) {   // ずれていく玉座のうしろから、道の闇が少しずつ見えてくる
+      var sx0 = Math.round(19 * T - cam.x), sx1 = Math.max(sx0, Math.round(c.throne.x + 14 - cam.x)), sw = Math.round(22 * T - cam.x) - sx1;
+      if (sw > 0) Render.rect(sx1, Math.round(-cam.y), sw, 3 * T, "#050208");
     }
     if (c.throne) {   // 玉座：段の上に、黒むらさきの高い背もたれ・金のふち・赤いクッション・角の飾り
       var tx = Math.round(c.throne.x - cam.x), ty = Math.round(c.throne.y - cam.y);
@@ -1183,8 +1238,8 @@
       Render.rect(tx - 2, ty - 42, 4, 6, "#c89830");
       Combat.glowDot(ctx, tx, ty - 39, 3 + Math.sin(glow * 3), "#ffd0e0", "#ff3040", 0.8);   // 赤い宝石
     }
-    if (c.grandDoor && dg.lock && dg.lock.grand) {   // 豪華な扉（幅64・高さ58。上は部屋の外の城かべにかかる）：金のふちのアーチ・2まいの黒い扉に赤い目の紋章。開くと左右へ
-      var dx = mx, dy = Math.round(-cam.y) - 18, H = 58, k = dg.lock.open ? 1 : Math.min(1, (dg.lock.anim || 0) / GRAND_OPEN);
+    if (c.grandDoor && dg.lock && dg.lock.grand) {   // 豪華な扉（幅64・高さ58。下のはしは、城かべ（2マス）の足もとにそろえる。上は部屋の外の城かべにかかる）：金のふちのアーチ・2まいの黒い扉に赤い目の紋章。開くと左右へ
+      var dx = mx, H = 58, dy = Math.round(2 * T - cam.y) - H, k = dg.lock.open ? 1 : Math.min(1, (dg.lock.anim || 0) / GRAND_OPEN);
       Render.rect(dx - 36, dy - 4, 72, H + 6, "#0a0610"); Render.rect(dx - 34, dy - 2, 68, H + 2, "#3c3a52");
       Render.rect(dx - 34, dy - 2, 68, 3, "#7c7aa0");
       Render.rect(dx - 26, dy + 6, 52, H - 6, "#050208");   // 扉の向こうの闇
@@ -1714,7 +1769,7 @@
     Party.resetAll();
     active = true; paused = false; choosing = false; cine = null;
     pauseEl.hidden = true; chooseEl.hidden = true;
-    A.wait = 0; A.busy = 0; A.down = false; A.move = 0;
+    A.wait = 0; A.busy = 0; A.lock = 0; A.down = false; A.move = 0;
     run = newRun();
     enterRoom(dg.start, null);
     prerender(dg);
@@ -1842,7 +1897,7 @@
     Party.resetAll();
     active = true; paused = false; choosing = false; cine = null;
     pauseEl.hidden = true; chooseEl.hidden = true;
-    A.wait = 0; A.busy = 0; A.down = false; A.move = 0;
+    A.wait = 0; A.busy = 0; A.lock = 0; A.down = false; A.move = 0;
     run = newRun();
     enterRoom(dg.start, null);
     var c = dg.cells[dg.start];
