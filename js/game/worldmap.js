@@ -98,6 +98,11 @@ var WorldMap = (function () {
     if (GameData.DUNGEONS.castle && GameState.castleFloor() >= D.castle) return true;
     return GameState.inSandbox() || !!(window.Sync && Sync.isDebug());
   }
+  // 闇の闘技場が開いているか：魔王城の25階（魔王）をたおした。デバッグ用のセーブと全開放の試しでは、いつでも
+  function darkArenaOpen() {
+    if (GameState.castleFloor() >= GameData.DUNGEONS.castle.floors) return true;
+    return GameState.inSandbox() || !!(window.Sync && Sync.isDebug());
+  }
   // 開いているか（作っていない場所はいつも閉じている）と、地図に出す名前
   function isOpen(s) {
     if (s.kind === "base") return true;
@@ -237,6 +242,9 @@ var WorldMap = (function () {
     document.getElementById("dlgAgain").disabled = deepest < 1;
     document.getElementById("dlgAgain").onclick = function () { toTrial(s.id, Number(sel.value) || 1); };
     document.getElementById("dlgCancel").onclick = function () { dlg.hidden = true; };
+    // 闇の闘技場（2026-12-03）：魔王をたおすと、魔王城の中に開く。ダンジョンと同じく知恵の試練から
+    document.getElementById("dlgDarkRow").hidden = !(s.id === "castle" && darkArenaOpen());
+    document.getElementById("dlgDark").onclick = function () { toTrial("darkarena", 1); };
     dlg.hidden = false;
   }
 

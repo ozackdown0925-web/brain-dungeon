@@ -187,7 +187,7 @@ var Parent = (function () {
         var hm = at.getHours() + ":" + ("0" + at.getMinutes()).slice(-2);
         var line = el("div", "log-line");
         if (r.kind === "rest") line.appendChild(document.createTextNode("休みの日（知恵の試練だけ）　" + hm + "　"));
-        else { n++; line.appendChild(document.createTextNode(n + "回目　" + hm + "　" + GameData.floorLabel(r.floor, r.dungeon) + "　" + (KIND[r.kind] || r.kind) + "　")); }
+        else { n++; line.appendChild(document.createTextNode(n + "回目　" + hm + "　" + GameData.floorLabel(r.floor, r.dungeon) + "　" + (r.wins !== undefined ? "勝ちぬき " + r.wins + "回" : KIND[r.kind] || r.kind) + "　")); }
         if (r.skipped) { line.appendChild(el("span", "ng", "試練なし（問題を読みこめず、とばした）")); div.appendChild(line); return; }
         line.appendChild(document.createTextNode("試練 " + r.correct + " / 4　"));
         SUBJECTS.forEach(function (s) {

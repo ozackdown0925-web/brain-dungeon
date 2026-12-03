@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Brain Dungeon</title>
 <!-- 新しい版を出すときは、下の ?v= の数字をすべて1つ上げる（iPad が古いファイルを使い続けないように。GitHub Pages は10分ほどファイルを覚えさせる） -->
-<link rel="stylesheet" href="css/game.css?v=220">
-<link rel="stylesheet" href="css/drillcore.css?v=220">
-<link rel="stylesheet" href="css/trial.css?v=220">
-<link rel="stylesheet" href="css/hissan.css?v=220">
+<link rel="stylesheet" href="css/game.css?v=221">
+<link rel="stylesheet" href="css/drillcore.css?v=221">
+<link rel="stylesheet" href="css/trial.css?v=221">
+<link rel="stylesheet" href="css/hissan.css?v=221">
 </head>
 <body>
 <div id="stage">
@@ -19,7 +19,7 @@
   <!-- 段階7-1：タイトル画面（1枚の絵と短い物語。絵はプログラムで描いたもの） -->
   <div id="titleScreen" class="title-screen" hidden>
     <div class="title-wrap">
-      <div class="title-art"><img id="titleArt" src="assets/title.jpg?v=220" alt="Brain Dungeon。魔王の城を見上げる3人のなかま"></div>
+      <div class="title-art"><img id="titleArt" src="assets/title.jpg?v=221" alt="Brain Dungeon。魔王の城を見上げる3人のなかま"></div>
       <div class="title-text">
       <!-- 題名の文字は絵の中にある（2026-11-04 保護者が Gemini で作った絵）。ここは読み方だけ出す -->
       <h1 class="title-logo"><span class="title-en">Brain Dungeon</span><span>ブレインダンジョン</span></h1>
@@ -110,6 +110,7 @@
         <p id="dlgNote"></p>
         <button type="button" id="dlgNext" class="btn big">挑む</button>
         <p class="again">クリアした階にもう一度 <select id="dlgFloor"></select> <button type="button" id="dlgAgain" class="btn small-btn">挑む</button></p>
+        <p class="again" id="dlgDarkRow" hidden>魔王をたおした者だけが入れる <button type="button" id="dlgDark" class="btn small-btn">闇の闘技場に挑む</button></p>
         <button type="button" id="dlgCancel" class="btn small-btn">やめる</button>
       </div>
     </div>
@@ -358,46 +359,46 @@
   </div>
 </div>
 
-<script src="config.js?v=220"></script>
-<script src="js/api.js?v=220"></script>
-<script src="js/game/furigana.js?v=220"></script>
-<script src="js/game/sync.js?v=220"></script>
-<script src="js/game/sound.js?v=220"></script>
-<script src="js/drillcore.js?v=220"></script>
-<script src="js/game/input.js?v=220"></script>
-<script src="js/game/render.js?v=220"></script>
-<script src="js/game/tiles.js?v=220"></script>
-<script src="js/game/world.js?v=220"></script>
-<script src="js/game/rooms.js?v=220"></script>
-<script src="js/game/dungeon.js?v=220"></script>
-<script src="js/game/loot.js?v=220"></script>
-<script src="js/game/data.js?v=220"></script>
-<script src="js/game/state.js?v=220"></script>
-<script src="js/game/faces.js?v=220"></script>
-<script src="js/game/battle.js?v=220"></script>
-<script src="js/game/enemies.js?v=220"></script>
-<script src="js/game/bosses.js?v=220"></script>
-<script src="js/game/sprites.js?v=220"></script>
-<script src="js/game/monsters.js?v=220"></script>
-<script src="js/game/props.js?v=220"></script>
-<script src="js/game/party.js?v=220"></script>
-<script src="js/game/skills.js?v=220"></script>
-<script src="js/game/town.js?v=220"></script>
-<script src="js/game/dogu.js?v=220"></script>
-<script src="js/game/hissan.js?v=220"></script>
-<script src="js/game/trial.js?v=220"></script>
-<script src="js/game/japanmap.js?v=220"></script>
-<script src="js/game/chizu.js?v=220"></script>
-<script src="js/game/shelf.js?v=220"></script>
-<script src="js/game/drillchart.js?v=220"></script>
-<script src="js/game/shelfreport.js?v=220"></script>
-<script src="js/game/parent.js?v=220"></script>
-<script src="js/game/worldmap.js?v=220"></script>
-<script src="js/game/mapart.js?v=220"></script>
-<script src="js/game/dialog.js?v=220"></script>
-<script src="js/game/loading.js?v=220"></script>
-<script src="js/game/base.js?v=220"></script>
-<script src="js/game/title.js?v=220"></script>
-<script src="js/game/core.js?v=220"></script>
+<script src="config.js?v=221"></script>
+<script src="js/api.js?v=221"></script>
+<script src="js/game/furigana.js?v=221"></script>
+<script src="js/game/sync.js?v=221"></script>
+<script src="js/game/sound.js?v=221"></script>
+<script src="js/drillcore.js?v=221"></script>
+<script src="js/game/input.js?v=221"></script>
+<script src="js/game/render.js?v=221"></script>
+<script src="js/game/tiles.js?v=221"></script>
+<script src="js/game/world.js?v=221"></script>
+<script src="js/game/rooms.js?v=221"></script>
+<script src="js/game/dungeon.js?v=221"></script>
+<script src="js/game/loot.js?v=221"></script>
+<script src="js/game/data.js?v=221"></script>
+<script src="js/game/state.js?v=221"></script>
+<script src="js/game/faces.js?v=221"></script>
+<script src="js/game/battle.js?v=221"></script>
+<script src="js/game/enemies.js?v=221"></script>
+<script src="js/game/bosses.js?v=221"></script>
+<script src="js/game/sprites.js?v=221"></script>
+<script src="js/game/monsters.js?v=221"></script>
+<script src="js/game/props.js?v=221"></script>
+<script src="js/game/party.js?v=221"></script>
+<script src="js/game/skills.js?v=221"></script>
+<script src="js/game/town.js?v=221"></script>
+<script src="js/game/dogu.js?v=221"></script>
+<script src="js/game/hissan.js?v=221"></script>
+<script src="js/game/trial.js?v=221"></script>
+<script src="js/game/japanmap.js?v=221"></script>
+<script src="js/game/chizu.js?v=221"></script>
+<script src="js/game/shelf.js?v=221"></script>
+<script src="js/game/drillchart.js?v=221"></script>
+<script src="js/game/shelfreport.js?v=221"></script>
+<script src="js/game/parent.js?v=221"></script>
+<script src="js/game/worldmap.js?v=221"></script>
+<script src="js/game/mapart.js?v=221"></script>
+<script src="js/game/dialog.js?v=221"></script>
+<script src="js/game/loading.js?v=221"></script>
+<script src="js/game/base.js?v=221"></script>
+<script src="js/game/title.js?v=221"></script>
+<script src="js/game/core.js?v=221"></script>
 </body>
 </html>

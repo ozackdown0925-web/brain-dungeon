@@ -2389,6 +2389,12 @@ var Bosses = (function () {
     mirrorChange(e);
     startMorph1(e);   // 画面が光り、闇の王の白いシルエットが鏡の王の形に変わる
   }
+  // 闇の闘技場の影（2026-12-03）：鏡の王の1職ぶんの動き（ふだんの技2つ → 最強技 → また はじめから）。職は変えない。出てくるときは変身と同じ光
+  function startShadow(e) {
+    if (!e.ai) setup(e);
+    e.mjobs = [e.def]; e.mi = -1; e.mStage = 0;
+    mirrorChange(e);
+  }
   // 次の職へ（1/4 減ったとき・最強技のあと）。4職を順にまわる
   function mirrorChange(e) {
     var first = e.mi < 0;
@@ -2412,7 +2418,7 @@ var Bosses = (function () {
     if (e.state === "change") { e.t -= dt; if (e.t <= 0) { e.state = "recover"; e.t = 0.3; e.untouchable = false; } return; }
     // HP が 1/4 へるごとに、次の職へ（空にいるあいだは着地してから）
     var stage = Math.min(3, Math.floor((1 - e.hp / e.maxHp) * 4));
-    if (stage > e.mStage && e.state !== "dgUp" && e.state !== "dgAir" && e.state !== "dgRush") { e.mStage = stage; mirrorChange(e); return; }
+    if (!d.shadowFoe && stage > e.mStage && e.state !== "dgUp" && e.state !== "dgAir" && e.state !== "dgRush") { e.mStage = stage; mirrorChange(e); return; }   // 闇の闘技場の影は職を変えない
     if (e.state === "windup") {   // ふつうの攻撃
       e.face = { x: ux, y: uy }; e.t -= dt * fast;
       if (e.t <= 0) {
@@ -2487,7 +2493,7 @@ var Bosses = (function () {
     if (e.state === "tsCast") { e.face = { x: ux, y: uy }; e.t -= dt; if (e.t <= 0) { e.state = "recover"; e.t = 0.3; } return; }
     if (e.state === "tired" || e.state === "recover") {
       e.t -= dt * (e.state === "recover" ? fast : 1);
-      if (e.t <= 0) { e.state = "chase"; if (e.ultDone) mirrorChange(e); }
+      if (e.t <= 0) { e.state = "chase"; if (e.ultDone && d.shadowFoe) { e.ultDone = false; e.mcount = 0; } else if (e.ultDone) mirrorChange(e); }
       return;
     }
     e.hidden = false; e.untouchable = false; e.alt = 0;
@@ -3499,7 +3505,7 @@ var Bosses = (function () {
   // フェニックスのよみがえり（2026-12-01）：HP が0になったとき、1回だけたまごになる（ダメージを与えるところから呼ぶ。たまごになったら true）
   function guardDeath(e) {
     if (e && !e.dead && e.hp <= 0 && e.def && e.def.kind === "darklord_boss" && !e.mjobs) { startMirror(e); return true; }   // 闇の王 → 鏡の王（2026-12-02）
-    if (e && !e.dead && e.hp <= 0 && e.def && e.def.kind === "mirror_boss") { if (!e.morph) startMorph2(e); return true; }   // 鏡の王 → 魔獣（2026-12-03）
+    if (e && !e.dead && e.hp <= 0 && e.def && e.def.kind === "mirror_boss" && !e.def.shadowFoe) { if (!e.morph) startMorph2(e); return true; }   // 闇の闘技場の影（shadowFoe）は、そのままたおれる   // 鏡の王 → 魔獣（2026-12-03）
     if (!e || e.dead || e.hp > 0 || !e.def || e.def.kind !== "phoenix_gj" || e.eggUsed) return false;
     var d = e.def;
     e.eggUsed = true; e.hp = Math.round(e.maxHp * d.eggHp); e.state = "egg"; e.t = d.eggTime; e.eggMax = d.eggTime; e.emberT = 1.2; e.status = {};
@@ -5995,7 +6001,7 @@ var Bosses = (function () {
   }
   function addDust(x, y) { dust.push({ x: x, y: y, t: 0, max: 0.6, s: Math.random() }); }
 
-  return { hooks: hooks, shake: shake, shadowImg: shadowImg, updateHand: updateHand, drawHand: drawHand, updateCrystal: updateCrystal, drawCrystal: drawCrystal, drawBeastStill: drawBeastStill, hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
+  return { hooks: hooks, shake: shake, shadowImg: shadowImg, startShadow: startShadow, updateHand: updateHand, drawHand: drawHand, updateCrystal: updateCrystal, drawCrystal: drawCrystal, drawBeastStill: drawBeastStill, hazards: function () { return hazards; }, clear: clear, isBoss: isBoss, guardDeath: guardDeath, update: update, updateHazards: updateHazards, drawHazards: drawHazards, draw: draw, interrupt: interrupt, bossDown: bossDown,
            rayLength: rayLength, drawChargeLine: drawChargeLine, addDust: addDust, drawRock: drawRock, drawDarkArrow: drawDarkArrow,
            rockBreak: rockBreak, guardFront: guardFront, crackShell: crackShell, shellMult: shellMult, octoMult: octoMult, douse: douse, giantMult: giantMult, fdragonMult: fdragonMult, drawBubble: drawBubble, drawWeb: drawWeb, drawTomahawk: drawTomahawk, shakeOffset: shakeOffset, addAlly: addAlly, drawDarkBolt: drawDarkBolt, drawBigFireball: drawBigFireball, drawDarkOrb: drawDarkOrb, addFog: addFog, blizzard: blizzard,
            frost: function () { return frost; }, meltArmor: meltArmor, armorMult: armorMult, icicleImg: icicleImg };

@@ -651,14 +651,16 @@ var Dungeon = (function () {
 
   // ---------- 闘技場（2026-10-30） ----------
   // 道のない1部屋。敵は置かない（相手は core.js の闘技場の処理が出す）。出口・鍵・宝箱・罠・泉はない
-  function arenaFloor() {
+  // theme：部屋の絵（闇の闘技場は "castle"。2026-12-03）。dungeon：どのダンジョンとして数えるか
+  function arenaFloor(theme, dungeon) {
     var c = { x: 2, y: 1, kind: "start", doors: [], name: "闘技場", visited: true, chests: [], traps: [], pickups: [], key: null, ckey: null, enemies: [] };
     c.room = buildRoom(ArenaRoom, []);
-    c.room.theme = "cave";
+    c.room.theme = theme || "cave";
+    if (theme === "castle") castleize(c.room);
     c.center = centerSpot(c.room);
     var cells = {}; cells[key(2, 1)] = c;
     return { floor: 1, seed: 0, cells: cells, start: key(2, 1), exit: null, boss: false, lock: null, hasKey: false, hasCKey: false,
-             training: true, arena: true, dungeon: "forest1", power: 1 };
+             training: true, arena: true, dungeon: dungeon || "forest1", power: 1 };
   }
 
   // 部屋の外へ出た向き（出ていなければ null）
