@@ -343,7 +343,7 @@ var Dungeon = (function () {
       var c = cells[kk];
       c.room = buildRoom(ROOMS[c.tpl], c.doors);
       c.room.theme = theme;
-      if (dark) c.room.dark = true;
+      if (dark) castleize(c.room);
       c.name = ROOMS[c.tpl].name;
       c.center = centerSpot(c.room);
       c.enemies = placeEnemies(rnd, c.room, c.doors, lf, c.kind === "start" ? { x: c.center.x / World.TILE, y: c.center.y / World.TILE } : null, ld);
@@ -355,6 +355,12 @@ var Dungeon = (function () {
     };
     placeThings(dg, lf, seed, ld);
     return tagDungeon(dg, dungeon);
+  }
+  // 魔王城の部屋（2026-12-03 保護者「魔王城の絵を」）：部屋の形と敵はもとのダンジョンのまま、絵は城の中にする。
+  //   床は黒むらさきの石だたみ、かべは城の黒い石かべ（theme castle。tiles.js）。木（T）は城のかべのかたまりにする（通れないのは同じ）
+  function castleize(room) {
+    for (var y = 0; y < room.h; y++) for (var x = 0; x < room.w; x++) if (room.tile(x, y) === "T") room.setTile(x, y, "#");
+    room.theme = "castle";
   }
   // どのダンジョンの階か（dungeon）と、強さの深さ（power：敵の強さ・ごほうび・拾う装備のレベルに使う）
   function tagDungeon(dg, dungeon) { dg.dungeon = dungeon; dg.power = GameData.depthOf(dungeon, dg.floor); return dg; }
@@ -379,7 +385,7 @@ var Dungeon = (function () {
       var c = { x: p.x, y: p.y, kind: p.kind, doors: p.doors, name: p.tpl.name, visited: false, chests: [], key: null, traps: [] };
       c.room = buildRoom(p.tpl, p.doors);
       c.room.theme = p.theme || theme;
-      if (dark) c.room.dark = true;
+      if (dark) castleize(c.room);
       c.center = centerSpot(c.room);
       c.enemies = p.kind === "exit" ? [] : placeEnemies(rnd, c.room, c.doors, lf, p.kind === "start" ? { x: c.center.x / World.TILE, y: c.center.y / World.TILE } : null, ld);
       cells[key(p.x, p.y)] = c;
@@ -400,6 +406,7 @@ var Dungeon = (function () {
   // 魔王の階（2026-12-02 保護者の希望）：下の大広間（敵なし・回復の泉）から、上（北）へ進む。大広間の北には豪華な扉（近づくと開く。鍵はいらない）。
   //   扉の向こうが玉座の間で、魔王は奥の玉座の前にいる
   function throneFloor(info, theme) {
+    theme = "castle";   // 魔王城の絵（2026-12-03）
     var cells = {};
     var hall = { x: 1, y: 2, kind: "start", doors: ["n"], name: ThroneHallRoom.name, visited: false, chests: [], key: null, traps: [], enemies: [] };
     hall.room = buildRoom(ThroneHallRoom, hall.doors); hall.room.theme = theme; hall.center = centerSpot(hall.room);

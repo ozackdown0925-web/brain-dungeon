@@ -1666,7 +1666,7 @@ var GameData = (function () {
     //   第1形態（闇の王）→ 第2形態（鏡の王）→ 第3形態（魔獣）。前後の文は Claude が書いた仮の文（保護者があとで直す）
     maou_trial: {
       id: "maou_trial", shrine: true, castle: 25, tagline: "魔王が待つ玉座の間（試し）。", intro: ["黒い石の長い廊下。奥に、大きな扉がある。", "扉の向こうに、魔王が待っているという。"],
-      region: "noctgard", name: "玉座の間（試し）", short: "玉座の間", floors: 1, needs: null, depthBase: 125, theme: "temple", tier: 4,
+      region: "noctgard", name: "玉座の間（試し）", short: "玉座の間", floors: 1, needs: null, depthBase: 125, theme: "castle", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
         1: { enemy: "darklord_boss", title: "魔王に挑みし者", room: "throne",
@@ -1736,7 +1736,7 @@ var GameData = (function () {
         { from: "yama", foeType: { golem_kid: { hp: 0.75 } } },
         { from: "yuki", foeType: { yeti: { hp: 0.85, atk: 0.85 } } }
       ],
-      throne: "kazan",   // 25階の部屋（玉座の間は段階5で作る。今は紅蓮の火山の火口）
+      throne: "kazan",   // 25階は魔王の階（throneFloor）。ここは lookOf がもとのダンジョンを返すためだけ
       bosses: {}   // 下の castleBosses() で、もとのダンジョンのボスから作る
     }
   };
@@ -1753,9 +1753,10 @@ var GameData = (function () {
           after: [n + "は、黒いけむりになって消えた。", "城の上へ、階段が続いている。"] };
       });
     });
-    C.bosses[25] = { enemy: "fdragon_boss", title: "魔王をたおせし者",   // 仮（段階5で魔王を作る）
-      before: ["城のいちばん上、玉座の間に出た。", "玉座から、黒いかげが立ち上がった……！"],
-      after: ["城をおおっていた黒い雲が、晴れていく。", "長い旅が、終わった。"] };
+    // 25階：魔王の階（大広間 → 玉座の間 → バルコニー。闇の王 → 鏡の王 → 魔獣。2026-12-03 に試しの玉座の間から移した）
+    var M = DUNGEONS.maou_trial.bosses[1];
+    C.bosses[25] = { enemy: M.enemy, room: "throne", theme: "castle", title: "魔王をたおせし者", before: M.before,
+      after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "城をおおっていた黒い雲が、晴れていく。", "長い旅が、終わった。"] };
   })();
   var DUNGEON_ORDER = ["forest1", "shouki", "hikyo", "kodo", "yama", "yuki", "shonyu", "kotei", "kazan", "castle"];
   // どのダンジョンの部屋・敵・罠にするか（魔王城だけ、階ごとにもとのダンジョンに変わる。2026-11-21）
