@@ -146,7 +146,7 @@ var GameData = (function () {
       skills: ["審判の光", "守護者", "ファランクス", null, "聖槍陣", null, "ディバインエンド"] },
     { id: "timesage", need: [["sage", 7]], name: "時の賢者",           from: "賢者",       arms: "杖",   note: "時間をあやつる魔法。敵をおそくし、仲間を速くする",
       skills: ["ディレイ", "先読み", "アクセル", null, "タイムストップ", null, "クロノフォール"] },
-    { id: "summoner", need: [["tamer", 7]], castle: 4, name: "召喚士",             from: "魔物使い",   arms: "杖",   note: "幻獣の祠でたおした幻獣を呼ぶ",
+    { id: "summoner", need: [["tamer", 7]], castle: 3, name: "召喚士",             from: "魔物使い",   arms: "杖",   note: "幻獣の祠でたおした幻獣を呼ぶ",
       skills: [null, "ケルベロス", "ガルーダ", "リヴァイアサン", "フェニックス", "ヨルムンガンド", "ガイア"] }
   ];
 
@@ -1125,7 +1125,7 @@ var GameData = (function () {
   // ---- 幻獣（召喚士の幻獣の祠。2026-11-22 保護者と決定：祠のボス戦と呼び出しのスキルを1体ずつ作る） ----
   // 祠は魔王城の主をたおすと開く（魔王城ができるまでは、デバッグ用のセーブと全開放の試しからだけ入れる）。たおすと、最強の防具かアクセサリ（loot.js の LEGENDS）と、
   // 召喚士の★が足りていれば、その幻獣を呼ぶスキル。強さは魔王城の4階目（最強武器を持っている前提）より少し上。数字は仮（遊んでみて直す）
-  // ケルベロス（★2。大木の魔物（魔王城4階）をたおすと祠が開く。2026-11-22 Claude の案）：3つの首を持つ、地獄の番犬。
+  // ケルベロス（★2。大木の魔物（魔王城3階。2026-12-03 に4階から）をたおすと祠が開く。2026-11-22 Claude の案）：3つの首を持つ、地獄の番犬。
   //   決め手は「3つの首の炎は、首と首のすきまでよける」と「地獄の炎は、光っていない床へ」。
   //   三連がみ：近くにいると、3つの首で続けてかみつく（1回ずつは弱い）。
   //   大突進：大オオカミと同じ（赤い線で予告）。
@@ -1188,7 +1188,7 @@ var GameData = (function () {
     gsinkFirst: 8, gsinkEvery: 12, gsinkEveryHalf: 9, sinkTime: 1.0,
     gwrathFirst: 16, gwrathEvery: 26, gwrathEveryHalf: 22, wrathCharge: 3.0, wrathPct: 0.45, wrathPctHalf: 0.55, wrathErupt: 0.8, tired: 2.5
   };
-  // 魔王・第1形態「闇の王」（魔王城25階・玉座の間。2026-12-02。数字は仮）：フードとマントで全身がかくれた、大剣を持つ王。主人公の1.5倍くらい。
+  // 魔王・第1形態「闇の王」（魔王城28階・玉座の間。2026-12-02。数字は仮）：フードとマントで全身がかくれた、大剣を持つ王。主人公の1.5倍くらい。
   //   3回切り（近いとき）：剣をふり上げてから comboHits 回、comboGap 秒ごとに切る。
   //   闇の玉（orbEvery 秒ごと・はなれているとき）：手をかざしてから、こちらへ闇の玉を扇に（HP 半分から5つ）。
   //   消えてうしろに出る（blinkEvery 秒ごと）：すっと消え、主人公のうしろに赤い印 → blinkWarn 秒後に出てきて、すぐ3回切り。
@@ -1640,7 +1640,7 @@ var GameData = (function () {
     //   深さは魔王城の主の階のあたり（紅蓮の火山12階＝109 の続き）。部屋の型と道中の敵は、今は湖底神殿のもの（theme: temple）。装備の段はプラチナ（ダイヤの段ができたら上げる）。
     //   前後の文は Claude が書いた仮の文（保護者があとで直す）
     gj_cerberus: {
-      id: "gj_cerberus", shrine: true, genju: "cerberus_gj", castle: 4, tagline: "地獄の番犬がねむる祠。", intro: ["古い石の祠。奥から、低いうなり声がひびいてくる。", "ここには、3つの首を持つ地獄の番犬がいるという。"],
+      id: "gj_cerberus", shrine: true, genju: "cerberus_gj", castle: 3, tagline: "地獄の番犬がねむる祠。", intro: ["古い石の祠。奥から、低いうなり声がひびいてくる。", "ここには、3つの首を持つ地獄の番犬がいるという。"],
       region: "noctgard", name: "ケルベロスの祠", short: "ケルベロス", floors: 1, needs: null, depthBase: 112, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
@@ -1649,10 +1649,10 @@ var GameData = (function () {
              after: ["ケルベロスは、しずかに頭を下げた。", "3つの首が、こちらを主とみとめたように見つめている……。"] }
       }
     },
-    // リヴァイアサンの祠（3体目。2026-12-01）：魔王城12階の主をたおすと開く。広間は柱の少ない「幻獣の広間」（大渦から歩いてにげる）
-    // ヨルムンガンドの祠（5体目。2026-12-01）：魔王城20階の主をたおすと開く
+    // リヴァイアサンの祠（3体目。2026-12-01）：魔王城9階の主をたおすと開く。広間は柱の少ない「幻獣の広間」（大渦から歩いてにげる）
+    // ヨルムンガンドの祠（5体目。2026-12-01）：魔王城15階の主をたおすと開く
     gj_jormun: {
-      id: "gj_jormun", shrine: true, genju: "jormun_gj", castle: 20, tagline: "世界をとりまく大蛇がねむる祠。", intro: ["床に大きなうろこのあとがのこる、長い長い祠。", "ここには、世界をひとまわりするほど大きな蛇がいるという。"],
+      id: "gj_jormun", shrine: true, genju: "jormun_gj", castle: 15, tagline: "世界をとりまく大蛇がねむる祠。", intro: ["床に大きなうろこのあとがのこる、長い長い祠。", "ここには、世界をひとまわりするほど大きな蛇がいるという。"],
       region: "noctgard", name: "ヨルムンガンドの祠", short: "ヨルムンガンド", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
@@ -1661,11 +1661,11 @@ var GameData = (function () {
              after: ["ヨルムンガンドは、ゆっくりと地の底へもどっていった。", "あとに、みどり色にかがやくうろこが1まい、のこっている……。"] }
       }
     },
-    // 玉座の間（試し。2026-12-02）：魔王と戦ってみるための仮のダンジョン。本当は魔王城25階（玉座の間）。
+    // 玉座の間（試し。2026-12-02）：魔王と戦ってみるための仮のダンジョン。本当は魔王城28階（玉座の間）。
     //   魔王城ができるまでは、幻獣の祠と同じく、デバッグ用のセーブと全開放の試しのときだけ地図に出す（worldmap.js）。魔王城ができたら消して、25階へ移す。
     //   第1形態（闇の王）→ 第2形態（鏡の王）→ 第3形態（魔獣）。前後の文は Claude が書いた仮の文（保護者があとで直す）
     maou_trial: {
-      id: "maou_trial", shrine: true, castle: 25, tagline: "魔王が待つ玉座の間（試し）。", intro: ["黒い石の長い廊下。奥に、大きな扉がある。", "扉の向こうに、魔王が待っているという。"],
+      id: "maou_trial", shrine: true, castle: 28, tagline: "魔王が待つ玉座の間（試し）。", intro: ["黒い石の長い廊下。奥に、大きな扉がある。", "扉の向こうに、魔王が待っているという。"],
       region: "noctgard", name: "玉座の間（試し）", short: "玉座の間", floors: 1, needs: null, depthBase: 125, theme: "castle", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
@@ -1674,9 +1674,9 @@ var GameData = (function () {
              after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "裂け目がとじ、夜のバルコニーに静けさがもどった。"] }
       }
     },
-    // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」
+    // ガイアの祠（6体目・★7。2026-12-01）：魔王城18階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」
     gj_gaia: {
-      id: "gj_gaia", shrine: true, genju: "gaia_gj", castle: 24, tagline: "大地の女神がねむる祠。", intro: ["石の床のすきまから、草と花が生えている祠。", "ここには、大地そのものの女神がいるという。"],
+      id: "gj_gaia", shrine: true, genju: "gaia_gj", castle: 18, tagline: "大地の女神がねむる祠。", intro: ["石の床のすきまから、草と花が生えている祠。", "ここには、大地そのものの女神がいるという。"],
       region: "noctgard", name: "ガイアの祠", short: "ガイア", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
@@ -1685,9 +1685,9 @@ var GameData = (function () {
              after: ["ガイアは杖を下ろし、やさしくほほえんだ。", "「よくぞここまで。大地は、あなたたちの味方です」", "あとに、あたたかく光る緑の葉が1まい、のこっている……。"] }
       }
     },
-    // フェニックスの祠（4体目。2026-12-01）：魔王城16階の主をたおすと開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）
+    // フェニックスの祠（4体目。2026-12-01）：魔王城12階の主をたおすと開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）
     gj_phoenix: {
-      id: "gj_phoenix", shrine: true, genju: "phoenix_gj", castle: 16, tagline: "炎の鳥がねむる祠。", intro: ["床の石があたたかい、赤い祠。", "ここには、何度でもよみがえる火の鳥がいるという。"],
+      id: "gj_phoenix", shrine: true, genju: "phoenix_gj", castle: 12, tagline: "炎の鳥がねむる祠。", intro: ["床の石があたたかい、赤い祠。", "ここには、何度でもよみがえる火の鳥がいるという。"],
       region: "noctgard", name: "フェニックスの祠", short: "フェニックス", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
@@ -1697,7 +1697,7 @@ var GameData = (function () {
       }
     },
     gj_levia: {
-      id: "gj_levia", shrine: true, genju: "levia_gj", castle: 12, tagline: "深い海の竜がねむる祠。", intro: ["床に海の水がしみ出している、古い祠。", "ここには、海をすべる大きな竜がいるという。"],
+      id: "gj_levia", shrine: true, genju: "levia_gj", castle: 9, tagline: "深い海の竜がねむる祠。", intro: ["床に海の水がしみ出している、古い祠。", "ここには、海をすべる大きな竜がいるという。"],
       region: "noctgard", name: "リヴァイアサンの祠", short: "リヴァイアサン", floors: 1, needs: null, depthBase: 120, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
@@ -1706,9 +1706,9 @@ var GameData = (function () {
              after: ["リヴァイアサンは、しずかに水の中へしずんでいった。", "水面に、青くかがやくうろこが1まい、うかんでいる……。"] }
       }
     },
-    // ガルーダの祠（2体目。2026-11-30）：魔王城8階の主をたおすと開く。広間は柱の多い「嵐の広間」（暴風を柱のかげでしのぐ）
+    // ガルーダの祠（2体目。2026-11-30）：魔王城6階の主をたおすと開く。広間は柱の多い「嵐の広間」（暴風を柱のかげでしのぐ）
     gj_garuda: {
-      id: "gj_garuda", shrine: true, genju: "garuda_gj", castle: 8, tagline: "黒い嵐の鳥がねむる祠。", intro: ["風の音がやまない、高い石の祠。", "ここには、黒い羽の大きな鳥がすんでいるという。"],
+      id: "gj_garuda", shrine: true, genju: "garuda_gj", castle: 6, tagline: "黒い嵐の鳥がねむる祠。", intro: ["風の音がやまない、高い石の祠。", "ここには、黒い羽の大きな鳥がすんでいるという。"],
       region: "noctgard", name: "ガルーダの祠", short: "ガルーダ", floors: 1, needs: null, depthBase: 116, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
@@ -1717,16 +1717,17 @@ var GameData = (function () {
              after: ["ガルーダは、ゆっくりとつばさをたたんだ。", "黒い羽が1まい、手もとにまいおりた……。"] }
       }
     },
-    // 魔王城（地方4のダンジョン。段階1、2026-11-21）：25階。地方1・2の6つのダンジョンを4階ずつふり返る（2026-11-09 保護者の案）。
-    //   4階ひと組：1・3階目はそのダンジョンの部屋と敵（強い版）、2階目にそのダンジョンの中ボス、4階目に主。25階は玉座の間の魔王。
+    // 魔王城（地方4のダンジョン。段階1、2026-11-21）：28階（2026-12-03 保護者：25階から）。地方1〜3の9つのダンジョンを3階ずつふり返る。
+    //   3階ひと組：1階目はそのダンジョンの部屋と敵（強い版）、2階目にそのダンジョンの中ボス、3階目に主。28階は玉座の間の魔王。
+    //   地方1・2の組（1〜18階）は、中ボスが最強武器・主が幻獣の祠。地方3の組（19〜27階）は、そろった武器と幻獣で戦う場（ごほうびは宝箱・素材・称号）。
     //   深さは紅蓮の火山の続き（109＋階）。装備の段はダイヤ（tier: 5）。
     //   部屋は、もとのダンジョンの部屋を、魔王の力でむらさきがかった暗い色にしたもの（dark。tiles.js）。どのダンジョンの部屋と敵かは lookOf で決める。
-    //   ボスはまだ仮（もとのボスのまま。段階2〜4で、大技を1つ足して魔王城の強さにする）。25階の魔王もまだ仮（紅蓮の竜。段階5で作る）。
+    //   ボスは「よみがえった〜」（下の revive。技はもとのまま、強さだけ魔王城に合わせる。2026-12-03）。
     //   groups：4階ひと組のもとのダンジョン（from）。foeHp・foeAtk・foeType はその組のふつうの敵の上のせ（段階2〜4で決める。今は仮）
     //   説明と前後の文は Claude が書いた仮の文（保護者があとで直す）
     castle: {
       id: "castle", tagline: "魔王がすむ、黒い城。", intro: ["溶岩の上にそびえる、黒い城。", "城の中では、魔王の力で、これまでの旅で通ってきた場所がよみがえっているという。", "たおしたはずの魔物たちも、また待ちかまえている……。"],
-      region: "noctgard", name: "魔王城", short: "魔王城", floors: 25, needs: "kazan", depthBase: 109, theme: "forest", tier: 5,
+      region: "noctgard", name: "魔王城", short: "魔王城", floors: 28, needs: "kazan", depthBase: 109, theme: "forest", tier: 5,
       foeHp: 1.9, foeAtk: 1.1,
       groups: [
         { from: "forest1" },
@@ -1734,9 +1735,13 @@ var GameData = (function () {
         { from: "hikyo", foeType: { wolf: { hp: 1.3, atk: 1.1 } } },
         { from: "kodo", foeType: { dwarf_axe: { hp: 0.75, atk: 0.9 }, dwarf_hammer: { hp: 0.75, atk: 0.85 }, rock_worm: { hp: 0.75 } } },
         { from: "yama", foeType: { golem_kid: { hp: 0.75 } } },
-        { from: "yuki", foeType: { yeti: { hp: 0.85, atk: 0.85 } } }
+        { from: "yuki", foeType: { yeti: { hp: 0.85, atk: 0.85 } } },
+        // 19〜27階（2026-12-03 保護者の案）：武器と幻獣がそろったあとに、地方3のボスとも戦う場。ごほうびは宝箱・素材・称号だけ
+        { from: "shonyu", foeType: { cave_crab: { hp: 0.8 } } },
+        { from: "kotei", foeType: { stone_guard: { hp: 0.8 } } },
+        { from: "kazan", foeType: { magma_golem: { hp: 0.8 } } }
       ],
-      throne: "kazan",   // 25階は魔王の階（throneFloor）。ここは lookOf がもとのダンジョンを返すためだけ
+      throne: "kazan",   // いちばん上の階（28階）は魔王の階（throneFloor）。ここは lookOf がもとのダンジョンを返すためだけ
       bosses: {}   // 下の castleBosses() で、もとのダンジョンのボスから作る
     }
   };
@@ -1746,37 +1751,74 @@ var GameData = (function () {
   //   DUNGEON_ORDER には入れない（core.js の startDarkArena で始まる。部屋は闘技場の部屋を魔王城の絵で）
   DUNGEONS.darkarena = {
     id: "darkarena", darkArena: true, tagline: "最上級職の影と戦う、魔王城の闘技場。", intro: ["魔王城の地下に、黒い闘技場がのこっている。", "影たちが、次の挑戦者を待っている。"],
-    region: "noctgard", name: "闇の闘技場", short: "闇の闘技場", floors: 1, needs: null, depthBase: 134, theme: "castle", tier: 5, bosses: {}
+    region: "noctgard", name: "闇の闘技場", short: "闇の闘技場", floors: 1, needs: null, depthBase: 137, theme: "castle", tier: 5, bosses: {}
   };
+  // ---- よみがえったボス（魔王城の3階ひと組の2・3階目。2026-12-03）----
+  //   2026-12-03 保護者「技の変更はなしで、強さだけ強く」：戦い方はもとのボスのまま、強さだけ魔王城（最強武器を持っている前提）に合わせる。
+  //   id は もとの id ＋ "_r"。名前は「よみがえった〜」（図鑑では別の魔物）。絵はもとのボスと同じで、足もとに闇のもや。
+  //   強さのめやす（tools/balance.js と同じ式。戦士・剣・UR＋10）：HP はその階の幻獣（4階目の主のあとに開く祠）より少し下、中ボスはさらに少し下。
+  //   ふつうの攻撃が体力の約4%、大技が約15%（物攻 134〜160）。もとの大技の倍率が 2.0 をこえるもの（大オオカミ・大木の魔物・大ガマ・沼の魔女）は、
+  //   低い物攻のための数字だったので 1.6〜1.8 に下げた。minionDepth：呼んだ子分の強さの深さ（もとは1〜22。魔王城の深さに合わせる）。数字は仮（遊んでみて直す）
+  function revive(id, o) {
+    var base = ENEMIES[id], d = {}, k;
+    for (k in base) d[k] = base[k];
+    for (k in o) d[k] = o[k];
+    d.revived = true; d.baseName = base.name; d.name = "よみがえった" + base.name;
+    ENEMIES[id + "_r"] = d;
+  }
+  revive("wolf_boss",      { hp: 18500, patk: 134, pdef: 13, mdef: 10, chargeMult: 1.8, minionDepth: 111 });   // 2階
+  revive("tree_boss",      { hp: 22000, patk: 138, pdef: 13, mdef: 11, rootMult: 1.7 });                       // 3階
+  revive("frog_boss",      { hp: 20500, patk: 140, pdef: 13, mdef: 11, diveMult: 1.8, minionDepth: 114 });     // 5階
+  revive("witch_boss",     { hp: 22000, patk: 120, matk: 150, pdef: 13, mdef: 16, pillarMult: 1.6, minionDepth: 115 });   // 6階
+  revive("golem_boss",     { hp: 22000, patk: 144, pdef: 15, mdef: 11 });                                      // 8階
+  revive("elf_boss",       { hp: 25000, patk: 140, matk: 150, pdef: 13, mdef: 16, minionDepth: 118 });         // 9階
+  revive("bandit_boss",    { hp: 23500, patk: 146, pdef: 14, mdef: 12, minionDepth: 120 });                    // 11階
+  revive("dwarf_boss",     { hp: 26000, patk: 150, pdef: 15, mdef: 12, minionDepth: 121 });                    // 12階
+  revive("raff_boss",      { hp: 25000, patk: 150, pdef: 13, mdef: 13 });                                      // 14階
+  revive("roc_boss",       { hp: 27000, patk: 152, pdef: 13, mdef: 13 });                                      // 15階
+  revive("snowgolem_boss", { hp: 26500, patk: 155, pdef: 15, mdef: 11 });                                      // 17階
+  revive("icefang_boss",   { hp: 29000, patk: 158, pdef: 14, mdef: 12, minionDepth: 127 });                    // 18階
+  // 地方3のボス（19〜27階。2026-12-03）：武器と幻獣がそろったあとなので、24階の氷牙獣とガイア（HP 32000）より上。呼ぶ子分（ヨロイガニの小ガニ・大グモの子グモ・大ダコの足）は、もとのまま（仕掛けの数字なので）
+  revive("crab_boss",      { hp: 30000, patk: 160, pdef: 18, mdef: 10 });                                      // 20階
+  revive("spider_boss",    { hp: 33000, patk: 162, pdef: 14, mdef: 12 });                                      // 21階
+  revive("octo_boss",      { hp: 31500, patk: 164, pdef: 14, mdef: 12 });                                      // 23階
+  revive("wdragon_boss",   { hp: 35000, patk: 166, pdef: 14, mdef: 14, waveMult: 1.9 });                       // 24階
+  revive("giant_boss",     { hp: 33000, patk: 168, pdef: 14, mdef: 12 });                                      // 26階
+  revive("fdragon_boss",   { hp: 37000, patk: 170, pdef: 15, mdef: 14 });                                      // 27階
+
   // 魔王城のボス（2・4階目ごと）：もとのダンジョンの中ボスと主（部屋も同じ）。title と前後の文は魔王城のもの（仮の文）
+  //   よみがえったボス（上の revive）があれば、そちらを出す
   (function castleBosses() {
     var C = DUNGEONS.castle;
-    C.groups.forEach(function (g, i) {
-      var D = DUNGEONS[g.from], fl = Object.keys(D.bosses).map(Number).sort(function (a, b) { return a - b; });
+    var start = 0;   // その組の1つ前の階。3階ひと組で、2階目に中ボス・3階目に主（2026-12-03 に4階ひと組から）
+    C.groups.forEach(function (g) {
+      var D = DUNGEONS[g.from], fl = Object.keys(D.bosses).map(Number).sort(function (a, b) { return a - b; }), size = 3;
       [0, 1].forEach(function (j) {
-        var B = D.bosses[fl[j]], n = ENEMIES[B.enemy].name;
-        C.bosses[i * 4 + 2 + j * 2] = { enemy: B.enemy, room: B.room, theme: B.theme,
+        var B = D.bosses[fl[j]], n = ENEMIES[B.enemy].name, R = ENEMIES[B.enemy + "_r"] ? B.enemy + "_r" : B.enemy;
+        C.bosses[start + (j ? size : 2)] = { enemy: R, room: B.room, theme: B.theme,
           title: j ? "よみがえった" + n + "をたおせし者" : "よみがえった" + n + "をしずめし者",
           before: [D.name + "の景色が、暗い城の中に広がっている。", "たおしたはずの" + n + "が、魔王の力でよみがえった！"],
           after: [n + "は、黒いけむりになって消えた。", "城の上へ、階段が続いている。"] };
       });
+      start += size;
     });
-    // 25階：魔王の階（大広間 → 玉座の間 → バルコニー。闇の王 → 鏡の王 → 魔獣。2026-12-03 に試しの玉座の間から移した）
+    // いちばん上の階（28階。2026-12-03 に25階から）：魔王の階（大広間 → 玉座の間 → バルコニー。闇の王 → 鏡の王 → 魔獣）
     var M = DUNGEONS.maou_trial.bosses[1];
-    C.bosses[25] = { enemy: M.enemy, room: "throne", theme: "castle", title: "魔王をたおせし者", before: M.before,
+    C.bosses[C.floors] = { enemy: M.enemy, room: "throne", theme: "castle", title: "魔王をたおせし者", before: M.before,
       after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "城をおおっていた黒い雲が、晴れていく。", "長い旅が、終わった。"] };
   })();
   var DUNGEON_ORDER = ["forest1", "shouki", "hikyo", "kodo", "yama", "yuki", "shonyu", "kotei", "kazan", "castle"];
   // どのダンジョンの部屋・敵・罠にするか（魔王城だけ、階ごとにもとのダンジョンに変わる。2026-11-21）
   //   { dungeon：もとのダンジョンの id, floor：もとのダンジョンでの階（前半・後半の敵や罠の数に使う）, group：魔王城の組（ほかは null）}
-  //   1階目→もとの3割の階、2階目→中ボスの階、3階目→8割の階、4階目→主の階。25階は throne のダンジョンのいちばん上
+  //   1階目→もとの6割の階、2階目→中ボスの階、3階目→主の階。28階は throne のダンジョンのいちばん上
   function lookOf(id, floor) {
     var D = dungeonOf(id);
     if (!D.groups) return { dungeon: D.id, floor: floor, group: null };
-    var gi = Math.floor((floor - 1) / 4);
+    // 3階ひと組（2026-12-03 に4階ひと組から）：ふつうの階（もとの6割の階）→ 中ボス → 主
+    var gi = Math.floor((floor - 1) / 3);
     if (gi >= D.groups.length) return { dungeon: D.throne, floor: DUNGEONS[D.throne].floors, group: null };
-    var g = D.groups[gi], S = DUNGEONS[g.from], n = (floor - 1) % 4, fl = Object.keys(S.bosses).map(Number).sort(function (a, b) { return a - b; });
-    var sf = n === 0 ? Math.max(1, Math.round(S.floors * 0.3)) : n === 1 ? fl[0] : n === 2 ? Math.round(S.floors * 0.8) : fl[1];
+    var g = D.groups[gi], S = DUNGEONS[g.from], n = (floor - 1) % 3, fl = Object.keys(S.bosses).map(Number).sort(function (a, b) { return a - b; });
+    var sf = n === 0 ? Math.round(S.floors * 0.6) : n === 1 ? fl[0] : fl[1];
     return { dungeon: S.id, floor: sf, group: g };
   }
   // 地方の中のダンジョン（ワールドマップに出す順）

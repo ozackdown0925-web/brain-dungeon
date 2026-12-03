@@ -213,7 +213,7 @@ var GameState = (function () {
     var u = (top ? GameData.TOP_JOBS : GameData.UPPER_JOBS).filter(function (x) { return x.id === job; })[0];
     if (!u) return false;
     if (top && !region2Cleared()) return false;   // 最上級職：地方2のクリアも要る（2026-11-03 決定）
-    if (u.castle && !castleCleared(u.castle)) return false;   // 召喚士：魔王城4階の主も（2026-11-24）
+    if (u.castle && !castleCleared(u.castle)) return false;   // 召喚士：魔王城3階の主も（2026-11-24。12-03 に4階から）
     return u.need.every(function (n) { return stars(h, n[0]) >= n[1]; });
   }
   // 地方2（フロストクレスト）をクリアしたか：白銀の霊峰の主をたおした。全開放の試しのときは、クリアしたことにする

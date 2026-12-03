@@ -103,10 +103,15 @@ var Loot = (function () {
   }
   // ---------- 最強武器（2026-11-21。game-design.md 3.5） ----------
   // UR 固定・強化なし（鍛冶屋では何もできない・売れない）。強さは魔王城でいちばん深く行った階で育つ。
-  // 魔王城の前（0階）は「プラチナの段の UR＋10」と同じ強さ。25階で「ダイヤの段の UR＋10」まで。
-  // 今は 紅蓮の竜 をたおすと手に入る エルダースタッフ だけ。特別な効果は 敵をたおすとMPが2%回復（mpOnKill）。
+  // 魔王城の前（0階）は「プラチナの段の UR＋10」と同じ強さ。いちばん上の階（28階）で「ダイヤの段の UR＋10」まで。
+  // 紅蓮の竜 をたおすと エルダースタッフ。魔王城の中ボスから カイザーナックル（2階）・グングニル（6階）。特別な効果は 敵をたおすとMPが2%回復（mpOnKill）。
   var LEGENDS = {
     elder: { slot: "weapon", base: "staff", name: "エルダースタッフ", from: "fdragon_boss", buff: ["matk", "mp"], fx: { mpOnKill: 0.02 }, sp: "敵をたおすとMPが2%回復" },
+    // 魔王城の中ボス（よみがえったボス）がくれる最強武器（2026-12-03 から。効き目は Claude の案。保護者があとで直す）
+    //   comboCrit：ふつうの攻撃を3回続けて当てると、4回目はかならず会心（skills.js の meleeSwing）
+    //   lanceLong：ふつうの突きのとどく長さが（1＋この数）倍。のびた先まで、ならんだ敵をまとめてつらぬく
+    kaiser: { slot: "weapon", base: "fist", name: "カイザーナックル", from: "wolf_boss_r", buff: ["patk", "hp"], fx: { comboCrit: 3 }, sp: "3回続けて当てると、4回目はかならず会心" },
+    gungnir: { slot: "weapon", base: "spear", name: "グングニル", from: "frog_boss_r", buff: ["patk", "hp"], fx: { lanceLong: 0.6 }, sp: "突きが長くのび、ならんだ敵をまとめてつらぬく" },
     // 幻獣がくれる最強の防具（2026-11-22 から。武器と同じく UR 固定・強化なし・魔王城の階で育つ）。名前と効き目は仮（保護者があとで直す）
     cerb: { slot: "armor", base: "light", name: "番犬の黒毛皮", from: "cerberus_gj", buff: ["pdef", "hp"], fx: { dodge: 0.08 }, sp: "8%の確率で敵の攻撃をよける" },
     garu: { slot: "armor", base: "magic", name: "嵐の黒羽衣", from: "garuda_gj", buff: ["mdef", "mp"], fx: { darkCut: 0.12 }, sp: "魔法のダメージを12%へらす" },
@@ -116,8 +121,9 @@ var Loot = (function () {
   function legendGrow(item, floor) {
     var L = LEGENDS[item.legend], def = L && (L.slot === "armor" ? GameData.ARMORS[L.base] : GameData.WEAPONS[L.base]);
     if (!def) return item;
-    floor = Math.max(0, Math.min(25, floor || 0));
-    var ilv = LEGEND_DEPTH + floor, tm = TIER_MULT[4] + 0.6 * floor / 25;
+    var top = (GameData.DUNGEONS.castle && GameData.DUNGEONS.castle.floors) || 28;   // 魔王城の階の数（2026-12-03 に25階から28階）
+    floor = Math.max(0, Math.min(top, floor || 0));
+    var ilv = LEGEND_DEPTH + floor, tm = TIER_MULT[4] + 0.6 * floor / top;
     var k = (1 + ILV_STEP * (ilv - 1)) * RARITY[3].mult * (1 + PLUS_STEP * PLUS_MAX) * tm;
     var size = Math.round(2 + ilv * 0.5);
     item.slot = L.slot; item.base = L.base; item.r = 3; item.ilv = ilv; item.tier = 4; item.plus = 0;
