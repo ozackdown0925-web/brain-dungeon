@@ -1671,7 +1671,7 @@ var GameData = (function () {
       bosses: {
         1: { enemy: "darklord_boss", title: "魔王に挑みし者", room: "throne",
              before: ["玉座の間は、しんと静まりかえっている。", "玉座から、マントの影がゆっくりと立ち上がった。", "「よくぞ来た。だが、ここが旅の終わりだ」", "闇の王が、大剣をぬいた！"],
-             after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "裂け目がとじ、夜のバルコニーに静けさがもどった。", "（エンディングと闇の闘技場は、これから作ります）"] }
+             after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "裂け目がとじ、夜のバルコニーに静けさがもどった。", "（エンディングは、これから作ります）"] }
       }
     },
     // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階の主をたおすと開く。たおすと大事なもの「大地のめぐみ」
@@ -1740,6 +1740,14 @@ var GameData = (function () {
       bosses: {}   // 下の castleBosses() で、もとのダンジョンのボスから作る
     }
   };
+  // 闇の闘技場（2026-12-03 保護者と決定）：魔王をたおすと、魔王城の中に開く（ワールドマップの魔王城から入る）。
+  //   ダンジョンと同じく知恵の試練を解いて出発し、出発の回数に数える。相手は「最上級職の影」3人（鏡の王と同じ技）。
+  //   5分の勝ちぬき。3人をたおすと次の3人（少し強い）。いちばんよい記録（勝ちぬいた回数）を残す。ごほうびはなし。
+  //   DUNGEON_ORDER には入れない（core.js の startDarkArena で始まる。部屋は闘技場の部屋を魔王城の絵で）
+  DUNGEONS.darkarena = {
+    id: "darkarena", darkArena: true, tagline: "最上級職の影と戦う、魔王城の闘技場。", intro: ["魔王城の地下に、黒い闘技場がのこっている。", "影たちが、次の挑戦者を待っている。"],
+    region: "noctgard", name: "闇の闘技場", short: "闇の闘技場", floors: 1, needs: null, depthBase: 134, theme: "castle", tier: 5, bosses: {}
+  };
   // 魔王城のボス（2・4階目ごと）：もとのダンジョンの中ボスと主（部屋も同じ）。title と前後の文は魔王城のもの（仮の文）
   (function castleBosses() {
     var C = DUNGEONS.castle;
@@ -1798,7 +1806,7 @@ var GameData = (function () {
   function bossInfo(id, floor) { return dungeonOf(id).bosses[floor] || null; }
   function depthOf(id, floor) { return dungeonOf(id).depthBase + floor; }
   // 「新緑の樹海 3階」のような階の名前。dungeon を省くと新緑の樹海
-  function floorLabel(floor, dungeon) { return dungeonOf(dungeon).name + " " + floor + "階"; }
+  function floorLabel(floor, dungeon) { return dungeonOf(dungeon).darkArena ? dungeonOf(dungeon).name : dungeonOf(dungeon).name + " " + floor + "階"; }
   // 「3階」「7階（ボス）」
   function floorName(floor, dungeon) { return floor + "階" + (isBossFloor(dungeon, floor) ? "（ボス）" : ""); }
   // ふつうの攻撃の待ち時間（杖で魔法弾をうつ職は、魔法弾の待ち時間）

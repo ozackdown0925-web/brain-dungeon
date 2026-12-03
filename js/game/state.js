@@ -373,13 +373,20 @@ var GameState = (function () {
       // 遊んだ記録（保護者画面で見る）。最近の100回分
       game.log.unshift({ date: todayStr(), at: new Date().toISOString(), dungeon: r.dungeon || "forest1", floor: r.floor, kind: r.kind, cleared: !!r.cleared,
                          correct: r.correct || 0, subjects: r.subjects || [], skipped: !!r.skipped });
+      if (r.darkWins !== undefined) game.log[0].wins = r.darkWins;   // 闇の闘技場の勝ちぬいた回数
       if (game.log.length > LOG_MAX) game.log.length = LOG_MAX;
+    }
+    // 闇の闘技場（2026-12-03）：いちばんよい記録（勝ちぬいた回数）
+    if (r.darkWins !== undefined && r.darkWins !== null) {
+      var da = game.darkArena || (game.darkArena = { best: 0, tries: 0 });
+      da.tries = (da.tries || 0) + 1;
+      if (r.darkWins > (da.best || 0)) { da.best = r.darkWins; da.bestDate = todayStr(); }
     }
     save();
     var dn = GameData.dungeonOf(r.dungeon);
-    pushHistory(r.cleared ? dn.short + "の" + r.floor + "階をクリア" : dn.short + "の" + r.floor + "階から帰った");
+    pushHistory(dn.darkArena ? dn.short + "で" + (r.darkWins || 0) + "回勝ちぬいた" : r.cleared ? dn.short + "の" + r.floor + "階をクリア" : dn.short + "の" + r.floor + "階から帰った");
     // 冒険の記録（GAS）：ダンジョンの名前は、前からある「メモ」の列に入れる（GAS の形は変えない）
-    if (!r.test && window.Sync) Sync.log({ date: todayStr(), kind: r.kind, floor: r.floor, correct: r.correct || 0, subjects: r.subjects || [], note: dn.name + (r.skipped ? "（試練なし：問題を読みこめず）" : "") });
+    if (!r.test && window.Sync) Sync.log({ date: todayStr(), kind: r.kind, floor: r.floor, correct: r.correct || 0, subjects: r.subjects || [], note: dn.name + (dn.darkArena ? " 勝ちぬき" + (r.darkWins || 0) + "回" : "") + (r.skipped ? "（試練なし：問題を読みこめず）" : "") });
     return report;
   }
 
@@ -1183,6 +1190,7 @@ var GameState = (function () {
     hasFeather: hasFeather, keyItems: keyItems, KEY_ITEMS: KEY_ITEMS,
     STAR_NEED: STAR_NEED, STAR_NEED_UPPER: STAR_NEED_UPPER, STAR_NEED_TOP: STAR_NEED_TOP, MAX_STAR: MAX_STAR, MAX_LEVEL: MAX_LEVEL,
     trainingLeft: trainingLeft, addTraining: addTraining, TRAIN_SEC_PER_DAY: TRAIN_SEC_PER_DAY,
+    darkArenaBest: function () { return game && game.darkArena ? game.darkArena.best || 0 : 0; },
     arena: arena, arenaToday: arenaToday, arenaLeft: arenaLeft, arenaPass: arenaPass, arenaPassCount: arenaPassCount, setArenaPass: setArenaPass, ARENA_PASS_STEPS: ARENA_PASS_STEPS, ARENA_PER_DAY: ARENA_PER_DAY, recordArena: recordArena,
     get: function () { return game; }, activeSlots: activeSlots, upperOpen: upperOpen, progressOf: progressOf, unlocked: unlocked, dungeonTier: dungeonTier, regionOpen: regionOpen, region: region, setRegion: setRegion, baseName: baseName, introSeen: introSeen, seenIntro: seenIntro, maouCheck: maouCheck, setMaouCheck: setMaouCheck, newGame: newGame, load: load, save: save, wipe: wipe, adopt: adopt, wipeLocal: wipeLocal, summary: summary,
     inSandbox: inSandbox, beginSandbox: beginSandbox, endSandbox: endSandbox,

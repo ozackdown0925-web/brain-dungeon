@@ -1771,6 +1771,7 @@
     startArena: startArena,   // 闘技場（2026-10-30）：cfg { rivals（相手の仲間3人）, who（相手の名前）, onEnd(win) }
     // t.dungeon：どのダンジョンか（省くと新緑の樹海）
     start: function (floor, seed, t) {
+      if (t && GameData.dungeonOf(t.dungeon).darkArena) { startDarkArena(t); return; }   // 闇の闘技場（2026-12-03）
       trial = t || { correct: settings.correct, subjects: [], test: true };
       settings.correct = trial.correct; settings.dungeon = trial.dungeon || "forest1";
       startFloor(floor, seed); updateButtons(true); Sound.bgm("dungeon");
@@ -1922,11 +1923,18 @@
   // CPU の切りかえ：HP が 30% を下まわり、待っている仲間の HP が半分より多ければ、交代する（交代したら10秒は交代しない）
   var arena = null;
   function startArena(cfg) {
-    arena = { who: cfg.who || "相手", rivals: cfg.rivals.map(function (h) { return { hero: h, hp: null, maxHp: 0, down: false }; }),
+    arena = { who: cfg.who || "相手", rivals: cfg.rivals.map(function (h) { return { hero: h, name: h.name, hp: null, maxHp: 0, down: false }; }),
               cur: -1, e: null, next: 0, swapCd: 8, over: false, clock: 0, onEnd: cfg.onEnd };
     trial = { correct: 0, subjects: [], test: true, training: true };
     settings.correct = 0; settings.dungeon = "forest1";
     dg = Dungeon.arenaFloor();
+    var c = arenaBegin();
+    arenaSpawn(0, c.center.x, c.center.y - 44);
+    say("闘技場：" + arena.who + "のパーティとの対戦！ 3人をたおせば勝ち");
+    updateButtons(true); Sound.bgm("boss"); Sound.play("boss");
+  }
+  // 闘技場の部屋に入る（闘技場と闇の闘技場で同じ）
+  function arenaBegin() {
     Party.setup(GameState.get().party.map(function (h) { return Party.fromHero(h); }));
     Party.resetAll();
     active = true; paused = false; choosing = false; cine = null;
@@ -1937,20 +1945,100 @@
     var c = dg.cells[dg.start];
     A.x = c.center.x; A.y = c.center.y + 44; A.face = { x: 0, y: -1 };
     prerender(dg);
-    arenaSpawn(0, c.center.x, c.center.y - 44);
-    say("闘技場：" + arena.who + "のパーティとの対戦！ 3人をたおせば勝ち");
-    updateButtons(true); Sound.bgm("boss"); Sound.play("boss");
+    return c;
   }
   function arenaSpawn(i, x, y) {
-    var r = arena.rivals[i];
-    r.store = r.store || {};
-    var e = Enemies.spawnRival(r.hero, i, x, y, r.store);
+    var r = arena.rivals[i], e;
+    if (arena.dark) e = Enemies.spawnShadow(r.job, i, x, y, r.st);   // 闇の闘技場：最上級職の影
+    else { r.store = r.store || {}; e = Enemies.spawnRival(r.hero, i, x, y, r.store); }
     if (r.hp === null) r.hp = e.maxHp;
     r.maxHp = e.maxHp; e.hp = r.hp; r.mpMax = e.maxMp;
     e.cd = 0.8;
     arena.cur = i; arena.e = e;
-    Battle.pop(x, y - 30, r.hero.name + "（" + GameData.JOBS[r.hero.job].name + "）", "#ffb0a0", 8);
+    Battle.pop(x, y - 30, arena.dark ? r.name : r.hero.name + "（" + GameData.JOBS[r.hero.job].name + "）", arena.dark ? "#c8a0ff" : "#ffb0a0", 8);
     return e;
+  }
+
+  // ---------- 闇の闘技場（2026-12-03 保護者と決定） ----------
+  // 魔王をたおすと、魔王城の中に開く（ワールドマップの魔王城から）。ダンジョンと同じく知恵の試練を解いて入り、出発の1回に数える（保護者の案）。
+  // 相手は最上級職の影3人（職はランダム。技は鏡の王と同じ）。今の闘技場と同じく1人ずつ出てきて交代もする。
+  // 3人をたおすと「勝ちぬき」1回。少し休んで（HP・MP を少し回復）、次の3人（DARK_STEP ずつ強い）。
+  // 5分たつか、こちらの3人がたおれたら終わり。勝ちぬいた回数のいちばんよい記録を残す。ごほうびはなし。道具は使えない（今の闘技場と同じ）
+  // 影の強さは、こちらの3人の能力（レベル・装備・パッシブ）の平均から決める（数字は仮）：
+  //   ふつうの攻撃がこちらの HP の約 DARK_HIT、HP はこちらのふつうの攻撃 DARK_HITS 回ぶん
+  var DARK_SEC = 300, DARK_STEP = 0.15, DARK_HEAL = 0.3, DARK_HIT = 0.08, DARK_HITS = 22;
+  function startDarkArena(t) {
+    trial = t;
+    settings.correct = t.correct; settings.dungeon = "darkarena";
+    dg = Dungeon.arenaFloor("castle", "darkarena");
+    arena = { who: "影", dark: { round: 0, wins: 0, beat: 0, left: DARK_SEC, best: GameState.darkArenaBest() }, rivals: [], cur: -1, e: null, next: 0, swapCd: 8, over: false, clock: 0, onEnd: null };
+    var c = arenaBegin();
+    applyBlessings(trial.subjects);
+    darkRound();
+    arenaSpawn(0, c.center.x, c.center.y - 44);
+    // 途中で閉じても、出発の1回に数え、記録（ここまでの勝ちぬき）も残るように、先に結果を置いておく
+    GameState.setAdventure({ state: "finished", result: darkResult("quit") });
+    say("闇の闘技場：5分のあいだに、影のパーティに何回勝ちぬけるか！");
+    updateButtons(true); Sound.bgm("boss"); Sound.play("boss");
+    showIntro();
+  }
+  // 次の3人（職はランダム。同じ回の中では重ならない）
+  function darkRound() {
+    var D = arena.dark, jobs = GameData.ENEMIES.darklord_boss.mirrorJobs.slice();
+    D.round++;
+    for (var i = jobs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = jobs[i]; jobs[i] = jobs[j]; jobs[j] = t; }
+    var st = darkStats(D.round);
+    arena.rivals = jobs.slice(0, 3).map(function (job) { return { job: job, name: GameData.ENEMIES["mirror_" + job].name, hp: null, maxHp: 0, down: false, st: st }; });
+    arena.cur = -1; arena.swapCd = 8;
+  }
+  function darkStats(round) {
+    var hs = GameState.get().party.map(function (h) { return { s: GameState.heroStats(h), w: GameData.WEAPONS[GameState.heroWeaponType(h)] || {} }; });
+    function avg(f) { return hs.reduce(function (a, h) { return a + f(h); }, 0) / Math.max(1, hs.length); }
+    var hp = avg(function (h) { return h.s.hp; }), pdef = avg(function (h) { return h.s.pdef; }), mdef = avg(function (h) { return h.s.mdef; });
+    var atk = avg(function (h) { return Math.max(h.s.patk * (h.w.power || 1), h.s.matk); });
+    var k = 1 + DARK_STEP * (round - 1), sdef = Math.round((pdef + mdef) / 4);
+    return {
+      hp: Math.round(Math.max(atk * 0.3, atk - sdef * 0.5) * DARK_HITS * k),
+      patk: Math.round((hp * DARK_HIT + pdef * 0.5) / 0.9 * k * 10) / 10,
+      matk: Math.round((hp * DARK_HIT + mdef * 0.5) / 0.9 * k * 10) / 10,
+      pdef: sdef, mdef: sdef
+    };
+  }
+  function darkResult(kind) {
+    return { exp: [0, 0, 0], mastery: [0, 0, 0], gold: 0, mat: { iron: 0, stone: 0 }, items: [], title: null, dungeon: "darkarena", floor: 1, cleared: false, boss: false, kills: {},
+             kind: kind, test: !!trial.test, tryMode: !!trial.tryMode, correct: settings.correct, subjects: trial.subjects, skipped: !!trial.skipped, darkWins: arena ? arena.dark.wins : 0 };
+  }
+  // 3人をたおした：勝ちぬき1回。少し回復して、次の3人
+  function darkRoundWon() {
+    var D = arena.dark;
+    D.wins++;
+    Battle.pop(A.x, A.y - 44, "勝ちぬき " + D.wins + "回！", "#f2c14e", 11);
+    Sound.play("levelup");
+    Party.members().forEach(function (m) {
+      if (m.down) return;
+      m.hp = Math.min(m.stats.hp, m.hp + Math.round(m.stats.hp * DARK_HEAL));
+      m.mp = Math.min(m.stats.mp, m.mp + Math.round(m.stats.mp * DARK_HEAL));
+    });
+    GameState.setAdventure({ state: "finished", result: darkResult("quit") });
+    arena.newRound = true; arena.next = 2.2;
+  }
+  // 終わり：kind は timeout（5分たった）・wipe（3人ともたおれた）・quit（やめた）
+  function darkEnd(kind) {
+    var D = arena.dark, result = darkResult(kind), isNew = D.wins > D.best;
+    GameState.setAdventure({ state: "finished", result: result });
+    var lines = [
+      kind === "timeout" ? "5分たった！" : kind === "wipe" ? "3人ともたおれてしまった…" : "闘技場を出た。",
+      "勝ちぬき " + D.wins + "回　たおした影 " + D.beat + "人",
+      trial.tryMode ? "（試しモードなので、記録には残らない）" : isNew ? "新記録！（これまでのいちばんは " + D.best + "回）" : "これまでのいちばん：" + D.best + "回",
+      "闇の闘技場では、ごほうびは手に入らない。"
+    ];
+    Sound.play(isNew && D.wins > 0 ? "levelup" : "down");
+    showStory("闇の闘技場", lines, "拠点にもどる", function () {
+      setPaused(false);
+      active = false; dg = null; arena = null;
+      Enemies.clear(); Combat.clear(); Battle.clear();
+      Base.returnFrom(result);
+    });
   }
   function arenaNextIndex(pred) {
     for (var k = 1; k <= arena.rivals.length; k++) {
@@ -1963,20 +2051,27 @@
   function arenaKill(e) {
     var r = arena.rivals[arena.cur];
     r.down = true; r.hp = 0;
-    Battle.pop(e.x, e.y - 34, r.hero.name + " をたおした！", "#f2c14e", 9);
+    Battle.pop(e.x, e.y - 34, r.name + " をたおした！", "#f2c14e", 9);
     Sound.play("down");
     arena.e = null;
     arena.spot = { x: e.x, y: e.y };
+    if (arena.dark) arena.dark.beat++;
+    if (arenaNextIndex() < 0 && arena.dark) { darkRoundWon(); return; }   // 闇の闘技場：3人たおしたら、次の3人
     if (arenaNextIndex() < 0) { arena.next = 0; arena.win = 1.2; return; }   // 3人ともたおした：少しして勝ち
     arena.next = 1.2;   // 少しして、次の相手が出てくる
   }
   function arenaUpdate(dt) {
     if (arena.over) return;
     arena.clock += dt;
+    if (arena.dark) {   // 闇の闘技場：5分
+      arena.dark.left -= dt;
+      if (arena.dark.left <= 0) { arena.dark.left = 0; arenaEnd(false); return; }
+    }
     if (arena.win !== undefined) { arena.win -= dt; if (arena.win <= 0) arenaEnd(true); return; }
     if (arena.next > 0) {
       arena.next -= dt;
       if (arena.next <= 0) {
+        if (arena.newRound) { arena.newRound = false; darkRound(); }
         var c = dg.cells[curKey], j = arenaNextIndex();
         // 仲間から少しはなれたところに出す
         var sx = A.x < c.center.x ? c.center.x + 70 : c.center.x - 70, sy = A.y < c.center.y ? c.center.y + 30 : c.center.y - 30;
@@ -2002,6 +2097,7 @@
   function arenaEnd(win, gaveUp) {
     if (!arena || arena.over) return;
     arena.over = true;
+    if (arena.dark) { darkEnd(gaveUp ? "quit" : arena.dark.left <= 0 ? "timeout" : "wipe"); return; }
     var downs = Party.members().filter(function (m) { return m.down; }).length;
     var beat = arena.rivals.filter(function (r) { return r.down; }).length;
     var lines = win
@@ -2020,6 +2116,7 @@
   }
   function drawArenaHud() {
     if (!arena) return;
+    if (arena.dark) { drawDarkHud(); return; }
     var w = 150, x0 = view.w / 2 - w / 2;
     Render.rect(x0, 3, w, 30, "rgba(10,12,18,0.72)");
     Render.text("闘技場　VS " + arena.who, view.w / 2, 5, { size: 7, align: "center", color: "#ffb0a0" });
@@ -2031,6 +2128,25 @@
       Render.rect(bx, by + 9, 42, 3, "#2a2f42");
       Render.rect(bx, by + 9, Math.round(42 * hp), 3, r.down ? "#4a4f62" : "#ef5b5b");
       if (r.store && r.store.mp !== undefined && r.mpMax) { Render.rect(bx, by + 13, 42, 1, "#2a2f42"); Render.rect(bx, by + 13, Math.round(42 * Math.max(0, r.store.mp) / r.mpMax), 1, "#5aa9ff"); }
+    });
+  }
+
+  // 闇の闘技場：のこり時間・何戦目か・勝ちぬいた回数と、相手の3人の HP
+  function drawDarkHud() {
+    var D = arena.dark, w = 180, x0 = view.w / 2 - w / 2;
+    var tl = Math.ceil(D.left), low = D.left <= 30;
+    Render.rect(x0, 3, w, 32, "rgba(14,8,22,0.78)");
+    Render.text("闇の闘技場　第" + D.round + "戦", x0 + 6, 5, { size: 7, color: "#c8a0ff" });
+    Render.text("勝ちぬき " + D.wins + "回", view.w / 2 + 12, 5, { size: 7, align: "center", color: "#f2c14e" });
+    Render.text("のこり " + Math.floor(tl / 60) + ":" + (tl % 60 < 10 ? "0" : "") + (tl % 60), x0 + w - 6, 5,
+      { size: 7, align: "right", color: low ? (Math.floor(D.left * 2) % 2 === 0 ? "#ef5b5b" : "#ffb0a8") : "#ece7da" });
+    arena.rivals.forEach(function (r, i) {
+      var bx = x0 + 6 + i * 58, by = 16;
+      var cur = i === arena.cur && arena.e && !arena.e.dead;
+      Render.text(GameData.JOBS[r.job].name, bx, by, { size: 6, color: r.down ? "#6a6f82" : cur ? "#ffd24a" : "#ece7da" });
+      var hp = r.down ? 0 : r.hp === null ? 1 : r.maxHp ? Math.max(0, r.hp) / r.maxHp : 1;
+      Render.rect(bx, by + 9, 52, 3, "#2a2f42");
+      Render.rect(bx, by + 9, Math.round(52 * hp), 3, r.down ? "#4a4f62" : "#a060e0");
     });
   }
 
@@ -2048,6 +2164,10 @@
   document.getElementById("resumeBtn").addEventListener("click", function () { setPaused(false); });
   // メニューから冒険をやめる：時間切れと同じ（拾った物と経験値は持ち帰り、階層は進まない）（2026-10-17 決定）
   document.getElementById("quitBtn").addEventListener("click", function () {
+    if (dg && dg.arena && arena && arena.dark) {   // 闇の闘技場：やめると、そこまでの勝ちぬきが記録になる
+      Dialog.confirm("闇の闘技場を出ますか？\n（ここまでの勝ちぬき " + arena.dark.wins + "回が記録になります）", function () { setPaused(false); arenaEnd(false, true); }, null, { yes: "出る", no: "続ける" });
+      return;
+    }
     if (dg && dg.arena) {   // 闘技場：やめると負け（1日3回までの1回に数えるので、確かめてから）
       Dialog.confirm("降参しますか？\n（負けになります。今日の対戦の1回に数えます）", function () { setPaused(false); arenaEnd(false, true); }, null, { yes: "降参する", no: "続ける" });
       return;
@@ -2066,7 +2186,7 @@
     Input.releaseAll();
     // 訓練場：道具と地図は出さず、「訓練場を出る」と「数字を0にもどす」
     var tr = !!(dg && dg.training);
-    document.getElementById("quitBtn").textContent = dg && dg.arena ? "降参する（負けになる）" : tr ? "訓練場を出る（宿屋にもどる）" : "冒険をやめて拠点にもどる";
+    document.getElementById("quitBtn").textContent = dg && dg.arena && arena && arena.dark ? "闘技場を出る（ここまでを記録する）" : dg && dg.arena ? "降参する（負けになる）" : tr ? "訓練場を出る（宿屋にもどる）" : "冒険をやめて拠点にもどる";
     pauseEl.querySelector(".toolbox").hidden = tr; pauseEl.querySelector(".mapbox").hidden = tr;
     document.getElementById("trainReset").hidden = !tr || !!dg.arena;
     if (on && !tr) { drawBigMap(); buildTools(); snapshot(); }

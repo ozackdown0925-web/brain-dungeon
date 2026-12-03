@@ -66,6 +66,21 @@ var Enemies = (function () {
     return e;
   }
 
+  // 闇の闘技場の影（2026-12-03）：鏡の王の1職ぶん（data.js の mirror_<job>）を、強さだけ st { hp, patk, matk, pdef, mdef } にして出す。
+  //   動きと技は鏡の王と同じ（bosses.js の mirror。shadowFoe なので職は変えず、HP が0でたおれる）
+  function spawnShadow(job, idx, x, y, st) {
+    var base = GameData.ENEMIES["mirror_" + job], d = {}, k;
+    for (k in base) d[k] = base[k];
+    d.shadowFoe = true; d.notInBook = true; d.defeatName = d.name; d.maou = 0;
+    d.hp = st.hp; d.patk = st.patk; d.matk = st.matk; d.pdef = st.pdef; d.mdef = st.mdef;
+    var type = "shadow_" + idx;
+    GameData.ENEMIES[type] = d;
+    var e = spawn(type, x, y, 1);
+    e.face = { x: 0, y: 1 };
+    Bosses.startShadow(e);
+    return e;
+  }
+
   // ---------- 闘技場の相手のスキル（2026-10-30） ----------
   // 仲間のスキル（data.js の fx）を、CPU が使える形にまとめる。動きは仲間のスキルと同じではなく、
   // 「構え（名前を出す）→ 技が出る」の形にそろえる：
@@ -1389,5 +1404,5 @@ var Enemies = (function () {
   }
   function updateFx(dt) { for (var i = fxs.length - 1; i >= 0; i--) { fxs[i].t -= dt; if (fxs[i].t <= 0) fxs.splice(i, 1); } }
 
-  return { spawn: spawn, clear: clear, moveBlocked: moveBlocked, alive: alive, hostile: hostile, charm: charm, list: list, update: update, draw: draw, addStatus: addStatus, timeStatus: timeStatus, spawnRival: spawnRival, remove: remove };
+  return { spawn: spawn, clear: clear, moveBlocked: moveBlocked, alive: alive, hostile: hostile, charm: charm, list: list, update: update, draw: draw, addStatus: addStatus, timeStatus: timeStatus, spawnRival: spawnRival, spawnShadow: spawnShadow, remove: remove };
 })();
