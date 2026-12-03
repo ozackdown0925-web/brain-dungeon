@@ -259,7 +259,9 @@ var Combat = (function () {
     // パッシブ「影分身」（2026-10-20）：1回の強さを下げて2回当てる。弓と魔法の玉は2つ飛ぶ
     var dbl = c.stats.double || 0, k = (dbl ? dbl : 1) * (1 + (c.stats.normal || 0));   // normal：パッシブ「剣の極意」
     // 1回の強さは武器ごとの倍率（data.js の power）
-    if (w.shot) { shootAfterAim(c, AIM.bow, { stat: "p", mult: (w.power || 1) * k, elem: "weapon", speed: w.shot.speed, range: w.shot.range, onHit: mpOnHit }, dbl ? 2 : 1); return; }
+    // イージスボウ（最強の弓、2026-12-03 保護者の希望）：影分身と同じく2本飛ぶ（1本の強さは twinShot 倍）。影分身と重ねても2本まで
+    var twin = w.shot && c.stats.twinShot && !dbl;
+    if (w.shot) { shootAfterAim(c, AIM.bow, { stat: "p", mult: (w.power || 1) * k * (twin ? c.stats.twinShot : 1), elem: "weapon", speed: w.shot.speed, range: w.shot.range, onHit: mpOnHit }, dbl || twin ? 2 : 1); return; }
     if (w.bolt && GameData.inLine(c.job, w.boltFor)) {
       shootAfterAim(c, AIM.bolt, { stat: "m", mult: (w.bolt.power || 1) * k, elem: "none", speed: w.bolt.speed, range: w.bolt.range, size: 2, color: "#c9a8ff", onHit: mpOnHit }, dbl ? 2 : 1);
       return;

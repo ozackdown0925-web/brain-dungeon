@@ -112,10 +112,10 @@ var Loot = (function () {
     //   lanceLong：ふつうの突きのとどく長さが（1＋この数）倍。のびた先まで、ならんだ敵をまとめてつらぬく
     //   lightBlade：HP が8割以上のとき、ふつうの攻撃で前へ光の刃が飛ぶ（強さはふつうの攻撃のこの数倍）
     //   drain：ふつうの攻撃で与えたダメージのこの割合だけ HP が回復
-    //   cut：受けるダメージをへらす（core.js の hurt。パッシブの守りの誓いと同じ）
+    //   twinShot：ふつうの攻撃の矢が2本飛ぶ（1本の強さはこの数倍。影分身と同じ形。2026-12-03 保護者の希望で「被ダメ−15%」から）
     //   critBolt：ふつうの攻撃が会心になると、その敵に雷が落ちる（与えたダメージのこの数倍）
     kaiser: { slot: "weapon", base: "fist", name: "カイザーナックル", from: "golem_boss_r", buff: ["patk", "hp"], fx: { comboCrit: 3 }, sp: "3回続けて当てると、4回目はかならず会心" },   // 6階
-    aegis: { slot: "weapon", base: "bow", name: "イージスボウ", from: "elf_boss_r", buff: ["patk", "hp"], fx: { cut: 0.15 }, sp: "受けるダメージを15%へらす" },   // 8階
+    aegis: { slot: "weapon", base: "bow", name: "イージスボウ", from: "elf_boss_r", buff: ["patk", "hp"], fx: { twinShot: 0.6 }, sp: "ふつうの攻撃の矢が2本飛ぶ（1本の強さは0.6倍。影分身と同じ）" },   // 8階
     durandal: { slot: "weapon", base: "sword", name: "デュランダル", from: "bandit_boss_r", buff: ["patk", "hp"], fx: { drain: 0.03 }, sp: "ふつうの攻撃で与えたダメージの3%、HPが回復" },   // 10階
     thor: { slot: "weapon", base: "axe", name: "トールアックス", from: "icefang_boss_r", buff: ["patk", "hp"], fx: { critBolt: 0.6 }, sp: "ふつうの攻撃が会心になると、雷が落ちる" },   // 16階
     gungnir: { slot: "weapon", base: "spear", name: "グングニル", from: "spider_boss_r", buff: ["patk", "hp"], fx: { lanceLong: 0.6 }, sp: "突きが長くのび、ならんだ敵をまとめてつらぬく" },   // 18階
