@@ -29,19 +29,25 @@
         <p>世界が終焉へと向かう中、深い森に囲まれた小さな村――エルム村で、運命に導かれるように3人の若者が立ち上がった。彼らは絶望の闇を打ち払うため、まだ見ぬ魔王城を目指す決意を固める。</p>
         <p>これは、無力な若者たちが絆を胸に世界を救う、長い旅路の物語。今、伝説の幕が上がろうとしている――。</p>
       </div>
-      <!-- エンディング（2026-12-03。魔王をたおしたとき。文は Claude が書いた仮の文で、保護者があとで直す）：タイトルと同じく1文字ずつ。{names} は仲間の名前（title.js） -->
-      <div class="title-story" id="endStory" hidden>
-        <p>魔獣が次元の裂け目の向こうへ消えると、魔王城をおおっていた黒い雲が、ゆっくりと晴れていった。</p>
-        <p>長い夜が明け、世界に朝が来た。光がもどった大地で、人々は空を見上げ、{names}の名前を口々にたたえた。</p>
-        <p>毎日の知恵の試練で積み重ねた力が、世界に朝をとりもどしたのだ。エルム村から始まった旅は、ここで終わる。けれど、3人がきたえた力と学んだことは、これからもずっと続いていく。</p>
-        <p class="end-mark">―― おわり ――</p>
-      </div>
-      <!-- エンディングのあとの「旅の記録」（2026-12-03 保護者の希望）：セーブと GAS の記録から（title.js の showResults） -->
-      <div class="end-result" id="endResult" hidden></div>
       <button type="button" id="titleGo" class="btn big">はじめる</button>
       <div class="sound-row"><button type="button" class="btn small-btn sound-bgm">BGM：オン</button><button type="button" class="btn small-btn sound-se">効果音：オン</button></div>
       </div>
     </div>
+  </div>
+
+  <!-- エンディングのエンドロール（2026-12-04 保護者の希望。js/game/ending.js）：ボタンなし・タップで次へ・スクロールなし。
+       物語の文 → 地図 → 地図を暗くして記録、を地方4から1へ。さいごは朝のタイトルの絵と Thank You For Playing。{names} は仲間の名前 -->
+  <div id="endRoll" class="endroll" hidden>
+    <img class="roll-bg" id="rollBg" alt="">
+    <div class="roll-page" id="rollPage">
+      <div class="title-story roll-story" id="endStory">
+        <p>魔獣が次元の裂け目の向こうへ消えると、魔王城をおおっていた黒い雲が、ゆっくりと晴れていった。</p>
+        <p>長い夜が明け、世界に朝が来た。光がもどった大地で、人々は空を見上げ、{names}の名前を口々にたたえた。</p>
+        <p>毎日の知恵の試練で積み重ねた力が、世界に朝をとりもどしたのだ。エルム村から始まった旅は、ここで終わる。けれど、3人がきたえた力と学んだことは、これからもずっと続いていく。</p>
+      </div>
+      <div class="roll-content" id="rollContent"></div>
+    </div>
+    <div class="roll-hint" id="rollHint">タップで次へ ▶</div>
   </div>
 
   <!-- iPad 用のボタン（タッチできる端末だけ表示） -->
@@ -408,6 +414,7 @@
 <script src="js/game/loading.js?v=224"></script>
 <script src="js/game/base.js?v=224"></script>
 <script src="js/game/title.js?v=224"></script>
+<script src="js/game/ending.js?v=224"></script>
 <script src="js/game/core.js?v=224"></script>
 </body>
 </html>
