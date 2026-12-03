@@ -334,8 +334,15 @@
       if (ki.from === e.type) legendLine = legendLine.concat(["", "大事なもの「" + ki.name + "」を手に入れた！", "（冒険のメニューの「道具」から、1つの階で1回だけ使える：" + ki.desc + "。使ってもなくならない）"]);
     });
     var after = dg.bossInfo.after.concat(legendLine, ["", "称号「" + dg.bossInfo.title + "」を手に入れた！", "宝箱を開けて、出口へ進もう。"]);
-    showStory((e.def.defeatName || GameData.ENEMIES[e.type].name) + "をたおした！", after, "つづける", null);
+    showStory((e.def.defeatName || GameData.ENEMIES[e.type].name) + "をたおした！", after, "つづける", dg.bossInfo.room === "throne" ? playEnding : null);
     snapshot();
+  }
+  // エンディング（2026-12-03）：魔王をたおしたら、朝の絵と短い文。見おわったら、バルコニーにもどって宝箱と出口へ。
+  //   本当にたおした（魔王城で、試しモードでない）ときは、この端末のタイトルの絵も朝になる
+  function playEnding() {
+    var names = GameState.get().party.map(function (h) { return String(h.name).replace(/[&<>\x22]/g, ""); }).join("・");
+    choosing = true; Input.releaseAll();
+    Title.ending(names, dg.dungeon === "castle" && !trial.tryMode, function () { choosing = false; Sound.bgm(""); updateButtons(true); });
   }
 
   // ---------- 演出 ----------

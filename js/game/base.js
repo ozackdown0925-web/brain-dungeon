@@ -47,6 +47,7 @@ var Base = (function () {
     });
   }
   function afterLoad() {
+    if (GameState.castleFloor() >= GameData.DUNGEONS.castle.floors) Title.setMorning();   // 魔王をたおしていれば、次からタイトルの絵は朝（2026-12-03）
     var a = GameState.adventure();
     if (a && a.state === "finished") { returnFrom(a.result); return; }
     if (a && a.state === "playing") {

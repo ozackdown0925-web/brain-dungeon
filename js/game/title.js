@@ -24,6 +24,12 @@ var Title = (function () {
   var storyEl = document.getElementById("titleStory");
   var goBtn = document.getElementById("titleGo");
   var paras = [], pi = 0, ci = 0, timer = null, telling = false;
+  var endEl = document.getElementById("endStory"), cache = {}, ending = false;
+  // 魔王をたおしたあと（この端末で）は、タイトルの絵が朝の景色になる（2026-12-03。絵は仮：もとの絵の色を変えたもの）
+  var MORNING_KEY = "bd-morning";
+  function morning() { try { return localStorage.getItem(MORNING_KEY) === "1"; } catch (e) { return false; } }
+  function setMorning() { try { localStorage.setItem(MORNING_KEY, "1"); } catch (e) { /* そのまま */ } }
+  function setArt() { cv.src = (morning() || ending ? "assets/title_morning.jpg" : "assets/title.jpg") + "?v=" + ((/v=(\d+)/.exec(cv.getAttribute("src")) || [0, "0"])[1]); }
   // 段落を、1つずつ出す部品（1文字、または、ふりがなのついた言葉1つ）に分ける
   function split(p) {
     if (window.Furi) Furi.apply(p);
@@ -41,7 +47,9 @@ var Title = (function () {
     return units;
   }
   function prepare() {
-    if (!paras.length) paras = Array.prototype.slice.call(storyEl.querySelectorAll("p")).map(split);
+    var el = ending ? endEl : storyEl, id = ending ? "end" : "title";
+    if (!cache[id]) cache[id] = Array.prototype.slice.call(el.querySelectorAll("p")).map(split);
+    paras = cache[id];
     paras.forEach(function (u) { u.forEach(function (s) { s.classList.remove("on"); }); });
     pi = 0; ci = 0;
     goBtn.classList.add("wait");
@@ -73,15 +81,32 @@ var Title = (function () {
     // テストのときは、タイトルを出さない（この端末の設定。ふだんは使わない）
     var skip = false; try { skip = localStorage.getItem("bd-skip-title") === "1"; } catch (e) { skip = false; }
     if (skip) { go(); return; }
+    ending = false; setArt();
+    storyEl.hidden = false; endEl.hidden = true; goBtn.textContent = "はじめる";
     screen.hidden = false;
     draw();
     Sound.bgm("title");
     prepare(); telling = true;
     timer = setTimeout(step, 600);
   }
+  // エンディング（2026-12-03）：魔王をたおしたとき。朝の絵と、短い文を1文字ずつ。names：仲間の名前。real：本当にたおした（試しでない）ら、タイトルの絵も朝にする
+  function showEnding(names, real, then) {
+    done = then;
+    if (real) setMorning();
+    ending = true; setArt();
+    endEl.innerHTML = endEl.getAttribute("data-src").replace("{names}", names); cache.end = null;   // 名前を入れて、作り直す
+    storyEl.hidden = true; endEl.hidden = false; goBtn.textContent = "つづける";
+    screen.hidden = false; screen.scrollTop = 0;
+    draw();
+    Sound.bgm("title");
+    prepare(); telling = true;
+    timer = setTimeout(step, 1200);
+  }
+  endEl.setAttribute("data-src", endEl.innerHTML);
   function go() {
     if (telling) return;   // 物語を出しきるまでは押せない
     screen.hidden = true;
+    if (ending) { ending = false; setArt(); }
     Sound.unlock();
     var f = done; done = null;
     if (f) f();
@@ -89,5 +114,5 @@ var Title = (function () {
   document.getElementById("titleGo").addEventListener("click", go);
   window.addEventListener("resize", function () { if (!screen.hidden) draw(); });
 
-  return { show: show, draw: draw };
+  return { show: show, draw: draw, ending: showEnding, setMorning: setMorning };
 })();
