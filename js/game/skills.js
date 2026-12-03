@@ -90,6 +90,7 @@ var Combat = (function () {
       dealt = res.amount;
       GameState.noteHit(e.type, elem, Battle.resOf(e, elem)); // 図鑑：試した属性の効き方
       e.hp -= res.amount; e.flash = 0.1;
+      if (spec.normal) legendOnHit(e, c, res);   // 最強武器のふつうの攻撃の効き目（デュランダル・トールアックス。2026-12-03）
       if (spec.noGuard) Battle.pop(e.x, e.y - 44, "斬鉄！", "#e8f4ff", 9);
       e.swingsTaken = (e.swingsTaken || 0) + 1;
       Battle.showHit(e.x, e.y - 20, res, false);
@@ -121,6 +122,19 @@ var Combat = (function () {
       if (c.stats.mpOnKill && !c.down) c.mp = Math.min(c.stats.mp, c.mp + c.stats.mp * c.stats.mpOnKill);   // 魔力循環
     }
     return dealt;
+  }
+  // デュランダル（drain）：与えたダメージの一部だけ HP が回復。トールアックス（critBolt）：会心なら、その敵に雷が落ちる
+  function legendOnHit(e, c, res) {
+    if (c.stats.drain && !c.down) {
+      var heal = Math.max(1, Math.round(res.amount * c.stats.drain));
+      if (c.hp < c.stats.hp) { c.hp = Math.min(c.stats.hp, c.hp + heal); Battle.pop(A().x, A().y - 34, "+" + heal, "#7be08a", 7); }
+    }
+    if (c.stats.critBolt && res.crit) {
+      var bolt = Math.max(1, Math.round(res.amount * c.stats.critBolt));
+      e.hp -= bolt;
+      effects.push({ kind: "elem", elem: "light", big: true, none: false, x: e.x, y: e.y - 6, t: 0.55, max: 0.55, ang: Math.random() * Math.PI * 2, seed: Math.random() * 100 });
+      Battle.pop(e.x, e.y - 52, "雷！ " + bolt, "#fff27a", 9);
+    }
   }
   var ELEM_COLOR = { fire: "#ff8a3d", water: "#5aa9ff", grass: "#9be36a", light: "#fff2a0", dark: "#9a5ad0" };
   // 強くする効果をかける（2026-10-20 保護者と決定）：同じスキルをかけ直すと時間がのびるだけ。
@@ -245,7 +259,9 @@ var Combat = (function () {
     // パッシブ「影分身」（2026-10-20）：1回の強さを下げて2回当てる。弓と魔法の玉は2つ飛ぶ
     var dbl = c.stats.double || 0, k = (dbl ? dbl : 1) * (1 + (c.stats.normal || 0));   // normal：パッシブ「剣の極意」
     // 1回の強さは武器ごとの倍率（data.js の power）
-    if (w.shot) { shootAfterAim(c, AIM.bow, { stat: "p", mult: (w.power || 1) * k, elem: "weapon", speed: w.shot.speed, range: w.shot.range, onHit: mpOnHit }, dbl ? 2 : 1); return; }
+    // イージスボウ（最強の弓、2026-12-03 保護者の希望）：影分身と同じく2本飛ぶ（1本の強さは twinShot 倍）。影分身と重ねても2本まで
+    var twin = w.shot && c.stats.twinShot && !dbl;
+    if (w.shot) { shootAfterAim(c, AIM.bow, { stat: "p", mult: (w.power || 1) * k * (twin ? c.stats.twinShot : 1), elem: "weapon", speed: w.shot.speed, range: w.shot.range, onHit: mpOnHit }, dbl || twin ? 2 : 1); return; }
     if (w.bolt && GameData.inLine(c.job, w.boltFor)) {
       shootAfterAim(c, AIM.bolt, { stat: "m", mult: (w.bolt.power || 1) * k, elem: "none", speed: w.bolt.speed, range: w.bolt.range, size: 2, color: "#c9a8ff", onHit: mpOnHit }, dbl ? 2 : 1);
       return;
@@ -276,12 +292,16 @@ var Combat = (function () {
     a.swingColor = c.enchant ? ELEM_COLOR[c.enchant.elem] : "#ffffff";
     if (w.thrust) effects.push({ kind: "lance", reach: reach, t: 0.16, max: 0.16, thin: reach === w.reach, color: c.enchant ? ELEM_COLOR[c.enchant.elem] : reach === w.reach ? "#e8f4ff" : "#ffe8a0" });
     if (punch) effects.push({ kind: "punch", reach: w.reach, t: 0.22, max: 0.22, flip: a.swingFlip, color: c.enchant ? ELEM_COLOR[c.enchant.elem] : "#ffd27a" });
-    var spec = { stat: "p", mult: (w.power || 1) * k, elem: "weapon" };
+    var spec = { stat: "p", mult: (w.power || 1) * k, elem: "weapon", normal: true };
     // カイザーナックル（最強の拳、2026-12-03）：ふつうの攻撃を comboCrit 回続けて当てると、次の1回はかならず会心。外れたら数えなおし
     var combo = c.stats.comboCrit && punch;
     if (combo && (c.combo || 0) >= c.stats.comboCrit) { spec.crit = 1; c.combo = -1; Battle.pop(a.x, a.y - 30, "カイザー！", "#ffd24a", 9); }
     if (hitArc(c, spec, reach, w.arc)) { mpOnHit(c); if (combo) c.combo = (c.combo || 0) + 1; }
     else if (combo) c.combo = 0;
+    // エクスカリバー（最強の大剣、2026-12-03）：HP が8割以上のとき、前へ光の刃が飛ぶ
+    if (c.stats.lightBlade && c.hp >= c.stats.hp * 0.8) {
+      addShot(c, { stat: "p", mult: (w.power || 1) * k * c.stats.lightBlade, elem: "weapon", speed: 230, range: 150, size: 3, color: "#fff2a0" }, Math.atan2(a.face.y, a.face.x));
+    }
     if (w.recover) a.busy = Math.max(a.busy, w.recover);   // 大剣・斧：振ったあと、少し動けない
     if (dbl) later(0.1, function () {   // 影分身：少しおくれて、もう1回
       if (Party.current() !== c || c.down) return;
