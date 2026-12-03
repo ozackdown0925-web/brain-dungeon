@@ -103,7 +103,7 @@ var Loot = (function () {
   }
   // ---------- 最強武器（2026-11-21。game-design.md 3.5） ----------
   // UR 固定・強化なし（鍛冶屋では何もできない・売れない）。強さは魔王城でいちばん深く行った階で育つ。
-  // 魔王城の前（0階）は「プラチナの段の UR＋10」と同じ強さ。25階で「ダイヤの段の UR＋10」まで。
+  // 魔王城の前（0階）は「プラチナの段の UR＋10」と同じ強さ。いちばん上の階（28階）で「ダイヤの段の UR＋10」まで。
   // 紅蓮の竜 をたおすと エルダースタッフ。魔王城の中ボスから カイザーナックル（2階）・グングニル（6階）。特別な効果は 敵をたおすとMPが2%回復（mpOnKill）。
   var LEGENDS = {
     elder: { slot: "weapon", base: "staff", name: "エルダースタッフ", from: "fdragon_boss", buff: ["matk", "mp"], fx: { mpOnKill: 0.02 }, sp: "敵をたおすとMPが2%回復" },
@@ -121,8 +121,9 @@ var Loot = (function () {
   function legendGrow(item, floor) {
     var L = LEGENDS[item.legend], def = L && (L.slot === "armor" ? GameData.ARMORS[L.base] : GameData.WEAPONS[L.base]);
     if (!def) return item;
-    floor = Math.max(0, Math.min(25, floor || 0));
-    var ilv = LEGEND_DEPTH + floor, tm = TIER_MULT[4] + 0.6 * floor / 25;
+    var top = (GameData.DUNGEONS.castle && GameData.DUNGEONS.castle.floors) || 28;   // 魔王城の階の数（2026-12-03 に25階から28階）
+    floor = Math.max(0, Math.min(top, floor || 0));
+    var ilv = LEGEND_DEPTH + floor, tm = TIER_MULT[4] + 0.6 * floor / top;
     var k = (1 + ILV_STEP * (ilv - 1)) * RARITY[3].mult * (1 + PLUS_STEP * PLUS_MAX) * tm;
     var size = Math.round(2 + ilv * 0.5);
     item.slot = L.slot; item.base = L.base; item.r = 3; item.ilv = ilv; item.tier = 4; item.plus = 0;

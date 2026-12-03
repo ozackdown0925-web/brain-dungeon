@@ -68,7 +68,7 @@ var WorldMap = (function () {
     noctgard: [
       { id: "base", kind: "base", x: 262, y: 140 },
       { id: "castle", kind: "dungeon", x: 226, y: 58,
-        note: "4階ごとに、よみがえった強い魔物がいる。25階は玉座の間。" },
+        note: "3階ごとに、よみがえった強い魔物がいる。28階は玉座の間。" },
       // 幻獣の祠（2026-11-22 から1体ずつ）：魔王城のその階の主をたおすと開く（2026-12-03 にヴォルカマリンの仮の場所から、左の城下町の廃墟へ移した）。
       // デバッグ用のセーブと全開放の試しのときは、いつでも見せる（shrine。下の isOpen・spots）
       { id: "gj_cerberus", kind: "dungeon", shrine: true, x: 70, y: 112,
@@ -83,9 +83,9 @@ var WorldMap = (function () {
         note: "幻獣ヨルムンガンドがいる。たおすと大事なもの「世界蛇のうろこ」が手に入り、召喚士が呼べるようになる。" },
       { id: "gj_gaia", kind: "dungeon", shrine: true, x: 160, y: 146,
         note: "幻獣ガイアがいる。たおすと大事なもの「大地のめぐみ」が手に入り、召喚士が呼べるようになる。" },
-      // 玉座の間（試し。2026-12-02）：魔王の階だけを試す場所（廃墟の噴水）。魔王城の25階と同じ。デバッグ用のセーブと全開放の試しのとき（と魔王城25階をたおしたあと）に出す
+      // 玉座の間（試し。2026-12-02）：魔王の階だけを試す場所（廃墟の噴水）。魔王城の28階と同じ。デバッグ用のセーブと全開放の試しのとき（と魔王城28階をたおしたあと）に出す
       { id: "maou_trial", kind: "dungeon", shrine: true, x: 130, y: 128,
-        note: "魔王が待つ玉座の間（試し）。魔王城の25階と同じ魔王の階だけを試せる。" },
+        note: "魔王が待つ玉座の間（試し）。魔王城の28階と同じ魔王の階だけを試せる。" },
       // 前の地方への道：左上の火山（紅蓮の火山をこえてきた）
       { id: "to_volca", kind: "road", to: "volcamarine", x: 40, y: 56 }
     ]
@@ -98,7 +98,7 @@ var WorldMap = (function () {
     if (GameData.DUNGEONS.castle && GameState.castleFloor() >= D.castle) return true;
     return GameState.inSandbox() || !!(window.Sync && Sync.isDebug());
   }
-  // 闇の闘技場が開いているか：魔王城の25階（魔王）をたおした。デバッグ用のセーブと全開放の試しでは、いつでも
+  // 闇の闘技場が開いているか：魔王城のいちばん上の階（魔王）をたおした。デバッグ用のセーブと全開放の試しでは、いつでも
   function darkArenaOpen() {
     if (GameState.castleFloor() >= GameData.DUNGEONS.castle.floors) return true;
     return GameState.inSandbox() || !!(window.Sync && Sync.isDebug());
