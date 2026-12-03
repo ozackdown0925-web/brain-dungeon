@@ -1161,6 +1161,7 @@
     Render.begin();
     room.draw(cam, view);
     drawThrone();
+    drawTorches(false);
     room.drawCrowns(cam, view, A.y + 6, false);   // キャラより手前（南）の行の木の葉は、キャラの後ろ
     drawThings();
     if (curKey === dg.exit && (!dg.boss || dg.bossDown)) drawExit();
@@ -1171,7 +1172,8 @@
     if (cine && cine.kind === "boss") drawBossCine();
     Combat.drawCastBack(cam, view);   // スキルを使ったとき：画面が少し暗くなり、使った仲間のまわりが光る
     drawActor();
-    room.drawCrowns(cam, view, A.y + 6, true);    // キャラより奥（北）の行の木の葉は、キャラの前
+    room.drawCrowns(cam, view, A.y + 6, true);
+    drawTorches(true);    // キャラより奥（北）の行の木の葉は、キャラの前
     Combat.draw(cam);
     Battle.draw(cam);
     drawSnowfall();
@@ -1181,6 +1183,46 @@
     if (run.blackout) Render.rect(0, 0, view.w, view.h, "#000");   // 出口の演出のあと、結果の画面のうしろは暗いまま
   }
 
+  // 魔王城の火のともった柱（2026-12-03 保護者の希望）：城の部屋（theme castle）の石柱（I）と、扉の左右のかべの前に立てる。
+  //   石の柱の上に金のふちの火皿があり、だいだいの火がゆれる。主人公より南の柱は主人公の前に描く（front）
+  function torchSpots(c) {
+    if (room._torches) return room._torches;
+    var list = [], T = World.TILE;
+    for (var y = 0; y < room.h; y++) for (var x = 0; x < room.w; x++) if (room.tile(x, y) === "I") list.push({ x: x * T + 8, y: y * T + 15 });
+    if (!c.carpet && !c.balcony) (c.doors || []).forEach(function (d) {   // 扉の左右（かべの前）
+      Dungeon.doorTiles(room.w, room.h, d).forEach(function (p, i) {
+        if (i === 1) return;
+        var sx = d === "n" || d === "s" ? (i === 0 ? -2 : 2) : 0, sy = d === "w" || d === "e" ? (i === 0 ? -2 : 2) : 0;
+        var tx = p.x + sx, ty = p.y + sy;
+        if (d === "w") tx += 1; if (d === "e") tx -= 1; if (d === "s") ty -= 1;
+        list.push({ x: tx * T + 8, y: ty * T + (d === "n" ? 16 : 15) });
+      });
+    });
+    room._torches = list;
+    return list;
+  }
+  function drawTorches(front) {
+    var c = dg && dg.cells[curKey];
+    if (!c || room.theme !== "castle") return;
+    var ctx = Render.ctx, now = Date.now() / 1000;
+    torchSpots(c).forEach(function (t, i) {
+      if ((t.y > A.y + 2) !== front) return;
+      var cx = Math.round(t.x - cam.x), by = Math.round(t.y - cam.y);
+      if (cx < -20 || cx > view.w + 20 || by < -10 || by > view.h + 50) return;
+      Render.rect(cx - 7, by - 1, 14, 3, "rgba(0,0,0,0.35)");   // 足もとの影
+      Render.rect(cx - 6, by - 5, 12, 5, "#1e1828"); Render.rect(cx - 6, by - 5, 12, 1, "#4a4060");   // 台
+      Render.rect(cx - 4, by - 24, 8, 19, "#30283e"); Render.rect(cx - 4, by - 24, 2, 19, "#5a5070"); Render.rect(cx + 2, by - 24, 2, 19, "#1e1828");   // 柱
+      Render.rect(cx - 4, by - 15, 8, 1, "#1e1828");
+      Render.rect(cx - 6, by - 28, 12, 4, "#1e1828"); Render.rect(cx - 6, by - 28, 12, 1, "#c89830"); Render.rect(cx - 5, by - 25, 10, 1, "#7a5a18");   // 火皿
+      var f = Math.sin(now * 9 + i * 1.7) * 1.5 + Math.sin(now * 13 + i) * 0.8, fh = Math.round(9 + f), sw = Math.round(Math.sin(now * 7 + i * 2.3));
+      Render.rect(cx - 4, by - 28 - Math.round(fh * 0.5), 8, Math.round(fh * 0.5), "#e0441a");
+      Render.rect(cx - 3 + sw, by - 28 - fh, 6, fh, "#ff8a20");
+      Render.rect(cx - 2 + sw, by - 28 - Math.round(fh * 0.8), 4, Math.round(fh * 0.7), "#ffc840");
+      Render.rect(cx - 1 + sw, by - 28 - Math.round(fh * 0.5), 2, Math.round(fh * 0.4), "#fff0b0");
+      Combat.glowDot(ctx, cx, by - 32, 16 + f, "#ffd080", "#ff7a20", 0.3);
+      if (!front) Combat.glowDot(ctx, cx, by + 2, 20, "#ffb060", "#ff7a20", 0.08);   // 床にうつる明かり
+    });
+  }
   // 城の黒い石かべ（画面の x0,y0 から w×h）。れんがの目は部屋の位置にそろえる（となりあうかべの目がずれない）
   function castleBricks(ctx, x0, y0, w, h) {
     if (w <= 0 || h <= 0) return;

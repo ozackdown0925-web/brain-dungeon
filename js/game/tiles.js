@@ -284,7 +284,7 @@ var Tiles = (function () {
       if (t === "L") return "lock";
       if (t === "V") return "vine";
       if (t === "P") return "poison";
-      if (t === "I") return "pillar";
+      if (t === "I") return THEME === "castle" ? "ground" : "pillar";   // 魔王城の柱は、火のともった柱（core.js の drawTorches）
       if (t === "C") return "sky";
       if (t === "F") return "ice";
       if (t === "K") return "crystal";
