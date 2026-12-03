@@ -349,6 +349,13 @@ details.test summary { cursor: pointer; color: var(--gold); font-size: 14px; mar
 .title-logo span { display: block; font-size: 0.42em; letter-spacing: 0.4em; color: #cfc6e0; text-shadow: none; margin-top: 2px; }
 .title-story { max-width: 640px; margin: 4px auto 10px; text-align: left; font-size: 15px; line-height: 1.7; color: #e4dcf0; }
 .title-story p { margin: 0 0 6px; }
+.end-result { max-width: 560px; margin: 8px auto 12px; text-align: left; color: #e4dcf0; }
+.end-result h2 { text-align: center; color: #f2c14e; font-size: 20px; margin: 4px 0 10px; letter-spacing: 0.2em; }
+.end-result .er-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 4px; border-bottom: 1px solid rgba(200,180,255,0.15); font-size: 15px; }
+.end-result .er-row b { color: #fff3c4; font-weight: bold; text-align: right; }
+.end-result .er-head { margin: 12px 0 2px; color: #c8a0ff; font-size: 13px; }
+.end-result .er-end { text-align: center; margin-top: 12px; color: #f2c14e; }
+.title-story .end-mark { text-align: center; margin-top: 10px; color: #f2c14e; letter-spacing: 0.2em; }   /* エンディングの「おわり」 */
 /* 物語を1文字ずつ出す（2026-11-04）：まだの文字は見えないだけで、場所はとってある */
 .title-story .tc { opacity: 0; transition: opacity 0.25s; }
 .title-story .tc.on { opacity: 1; }
