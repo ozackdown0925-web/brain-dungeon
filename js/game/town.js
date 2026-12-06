@@ -156,7 +156,7 @@ var Town = (function () {
   function equipMods(it) {
     var mods = it.buff.map(function (b) { return Loot.STAT_NAMES[b[0]] + "+" + b[1]; })
       .concat(it.debuff.map(function (d) { return Loot.STAT_NAMES[d[0]] + "−" + d[1]; }));
-    if (it.sp) mods.push(it.sp);
+    if (it.legend && it.sp) mods.push(it.sp);   // ふつうの UR の効かない効果は出さない（2026-12-04）
     return mods.join("・");
   }
   function starterName(h, slot) {

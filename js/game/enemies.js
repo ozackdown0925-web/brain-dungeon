@@ -94,7 +94,7 @@ var Enemies = (function () {
       var s = id && GameData.SKILL[id];
       if (!s || s.passive || !s.fx) return;
       var p = { id: id, name: s.name, mp: s.mp || 0, ct: s.ct || 4, prep: 0.5, mult: 0, range: 0, ranged: false, magic: false,
-                heal: 0, cure: false, buffs: [], status: null, color: "", fx: [], seq: s.fx, summon: null };
+                heal: 0, cure: false, buffs: [], status: null, color: "", fx: [], seq: s.fx, summon: null, special: [] };
       function dmg(f, k) {
         p.mult += (f.mult || 0) * k;
         if (f.stat === "m" || (f.stat === "best" && e.base.sm > e.base.sp)) p.magic = true;
@@ -117,6 +117,14 @@ var Enemies = (function () {
         else if (f.t === "rain") { dmg(f, (f.count || 3) * 0.6); p.ranged = true; p.range = Math.max(p.range, (f.dist || 56) + (f.radius || 26)); }
         else if (f.t === "summon") { dmg(f, 1); p.ranged = true; p.range = Math.max(p.range, 110); p.summon = f; }
         else if (f.t === "pierceDash") { dmg(f, 1); p.range = Math.max(p.range, (f.dist || 60) * 0.8); }   // グランドチャージ（2026-11-01 使うようにした）
+        // 最上級職の技（2026-12-04 保護者と決定：闘技場の相手も使う）。見た目は鏡の王と同じ床の印のあと、仲間のスキルと同じ絵
+        else if (f.t === "blasts") { dmg(f, 1); p.ranged = true; p.range = Math.max(p.range, (f.count || 4) * (f.gap || 22) + 10); p.special.push(f); }
+        else if (f.t === "roots") { dmg(f, 1); p.ranged = true; p.range = Math.max(p.range, 200); p.special.push(f); }
+        else if (f.t === "pillar" || f.t === "judge") { dmg(f, 1); p.ranged = true; p.range = Math.max(p.range, f.range || 170); p.special.push(f); }
+        else if (f.t === "orbs") { dmg(f, (f.count || 6) * 0.5); p.ranged = true; p.range = Math.max(p.range, 160); p.special.push(f); }
+        else if (f.t === "leap") { dmg({ mult: (f.mult || 0) + (f.dive || 0), stat: f.stat }, 1); p.ranged = true; p.range = Math.max(p.range, f.range || 70); p.special.push(f); }
+        else if (f.t === "chrono") { dmg(f, 1); p.ranged = true; p.range = Math.max(p.range, 400); p.special.push(f); }
+        else if (f.t === "timestop") { p.ranged = true; p.range = Math.max(p.range, 300); p.special.push(f); }
         else if (f.t === "heal" || f.t === "regen") p.heal += f.pct || 0;
         else if (f.t === "cure") p.cure = true;
         else if (f.t === "buff" && /^(patk|matk|pdef|mdef|wait)$/.test(f.stat)) p.buffs.push({ stat: f.stat, pct: f.pct, dur: f.dur || 15 });
@@ -126,6 +134,7 @@ var Enemies = (function () {
       if (p.mult > 0 || p.status) p.kind = "attack";   // ダメージのない技（スリープなど）は、状態異常だけ
       else if (p.heal > 0 || p.cure) p.kind = "heal";
       else if (p.buffs.length) p.kind = "buff";
+      else if (p.special.length) p.kind = "attack";   // タイムストップ（ダメージなし）
       else return;   // CPU が使えない技
       if (!p.color) p.color = p.kind === "heal" || p.kind === "buff" ? "#8ce0a0" : p.magic ? "#c9a8ff" : "#ffd24a";
       out.push(p);
@@ -189,6 +198,12 @@ var Enemies = (function () {
     // 攻撃：強さは「攻撃力 × スキルの倍率」（仲間のスキルと同じ）。強くする技の効き目も入れる
     var m = e.mul || { patk: 1, matk: 1 };
     var opts = { atk: p.magic ? e.base.sm * m.matk : e.base.sp * m.patk, mult: p.mult, magic: p.magic, status: p.status, big: p.mult >= 2, noDamage: p.mult <= 0 };
+    if (p.special.length) {
+      e.rivalHold = 0;
+      p.special.forEach(function (f) { rivalSpecial(e, f, P); }); p.fx.forEach(function (f) { rivalFire(e, p, f, P); });
+      if (e.rivalHold) e.t = Math.max(e.t, e.rivalHold);   // とんでいるあいだは、ほかの動きをしない
+      return;
+    }   // 最上級職の技（2026-12-04）
     if (p.ranged && p.fx.length) { p.fx.forEach(function (f) { rivalFire(e, p, f, P); }); return; }
     if (p.summon) { rivalSummon(e, p.summon, P); e.t = Combat.SUMMON.appear + 0.6; return; }   // 魔物使いの呼び出し（2026-11-01）
     if (p.seq) { rivalMelee(e, p); return; }   // 近くの技：仲間のスキルと同じ見た目（2026-11-01）
@@ -430,6 +445,75 @@ var Enemies = (function () {
       } });
     }
   }
+  // 最上級職の技を、闘技場の相手が使う（2026-12-04 保護者と決定）。床に黒むらさきの印（鏡の王と同じ）→ 本番は仲間のスキルと同じ絵
+  //   blasts＝プロミネンス、roots＝テンペスト、pillar＝セイクレッド、judge＝審判の光、orbs＝スプラッシュブレイド、
+  //   leap＝メテオストライク・ドラゴンランス・ドラゴンダイブ、chrono＝クロノフォール、timestop＝タイムストップ（こちらがおそくなる）
+  function rivalSpecial(e, f, P) {
+    var o = rivalOpts(e, f), hz = Bosses.hazards(), room = hooksRoom, ux = e.aim.x, uy = e.aim.y, i;
+    function mark(x, y, r, warn, opts, vis, look) {
+      var h = { kind: "circle", look: look || "dring", from: e, x: x, y: y, r: r, t: 0, warn: warn, erupt: 0.4, hit: false, seed: Math.random() * 100, opts: opts };
+      if (vis) h.vis = vis.map(function (v) { return v.ef ? v : { ef: v }; });
+      hz.push(h); return h;
+    }
+    function slow(dur) { if (!P.down) hz.push({ kind: "circle", look: "none", from: e, x: P.x, y: P.y, r: 999, t: 0, warn: 0.01, erupt: 0.01, hit: false, opts: { noDamage: true, status: { type: "slow", chance: 1, dur: dur } } }); }
+    if (f.t === "blasts") {   // 前へ、炎の柱が次々に
+      for (i = 0; i < (f.count || 4); i++) {
+        var bd = (f.gap || 22) * (i + 1) + 6, bx = e.x + ux * bd, by = e.y + uy * bd;
+        if (room && room.blocksShot(Math.floor(bx / World.TILE), Math.floor(by / World.TILE))) break;
+        mark(bx, by, f.radius || 20, 0.5 + i * (f.interval || 0.12) * 1.5, o, [{ kind: "pillar", fire: true, r: f.radius || 20, t: 0.6, max: 0.6, color: f.color || "#ff8a3d" }]);
+      }
+    } else if (f.t === "roots") {   // こちらを中心に、十字の根
+      var W = 30;
+      hz.push({ kind: "rect", from: e, x: 0, y: P.y - W / 2, w: room.pxW, h: W, t: 0, warn: 0.8, erupt: 0.4, hit: false, seed: Math.random() * 100, opts: o });
+      hz.push({ kind: "rect", from: e, x: P.x - W / 2, y: 0, w: W, h: room.pxH, t: 0, warn: 0.8, erupt: 0.4, hit: false, seed: Math.random() * 100, opts: o });
+    } else if (f.t === "pillar" || f.t === "judge") {   // こちらの足もとに光の柱（少し追ってきて、止まってから落ちる）
+      var pr = f.t === "pillar" ? (f.radius || 40) * 0.8 : 18;
+      var ph = mark(P.x, P.y, pr, f.t === "pillar" ? 0.9 : 0.7, { atk: o.atk, mult: o.mult, magic: o.magic, big: f.t === "pillar" },
+                    [{ kind: "pillar", r: pr, t: f.dur || 0.8, max: f.dur || 0.8, color: f.color || "#fff2a0" }]);
+      ph.track = P; ph.lock = 0.35;
+    } else if (f.t === "orbs") {   // 水の玉を出してから、水の斬撃を1つずつこちらへ
+      var n = f.count || 6;
+      Combat.addEffect({ kind: "lightring", x: e.x, y: e.y, r: 24, t: 0.5, max: 0.5, color: f.color || "#5ab8ff" });
+      for (i = 0; i < n; i++) (function (k) {
+        rivalLater.push({ t: 0.35 + k * 0.1, fn: function (pp) {
+          if (!isLive(e)) return;
+          var a = Math.atan2(pp.y - e.y, pp.x - e.x) + (k - (n - 1) / 2) * 0.16, sp = 200;
+          arrows.push({ x: e.x + Math.cos(a) * 6, y: e.y - 3 + Math.sin(a) * 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.2, from: e,
+                        opts: { skillShot: true, spec: { stat: f.stat, elem: f.elem, look: "crescent", color: f.color || "#5ab8ff", size: 4, pierce: true }, color: f.color || "#5ab8ff", size: 4, pierce: true,
+                                atk: o.atk, mult: o.mult, magic: o.magic, big: false } });
+          Sound.play("swing");
+        } });
+      })(i);
+    } else if (f.t === "leap") {   // とび上がって、こちらの所へとびこむ（空中は当たらない）
+      var up = f.up || 0.25, warn = up + (f.hang || 0.45) + (f.down || 0.16), lr = f.noArea ? 16 : Math.min(f.radius || 30, 40);
+      var vis = f.crack ? [{ lead: 0.2, ef: { kind: "dive", t: 0.3, max: 0.3, color: f.color || "#7fc8ff" } }, { ef: { kind: "pillar", fire: true, r: lr, t: 1.0, max: 1.0, color: "#ff8a3d" } }, { ef: { kind: "crack", crack: f.crack, t: 1.1, max: 1.1 } }]
+              : f.stay ? [{ ef: { kind: "smash", t: 0.45, max: 0.45 } }, { ef: { kind: "crack", crack: lr + 10, t: 0.8, max: 0.8 } }]
+              : [{ lead: 0.2, ef: { kind: "dive", t: 0.3, max: 0.3, color: f.color || "#7fc8ff" } }];
+      Combat.addEffect({ kind: "jump", x: e.x, y: e.y, t: 0.4, max: 0.4, color: f.color || "#7fc8ff" });
+      e.rivalAir = true; e.untouchable = true;
+      var lh = mark(P.x, P.y, lr, warn, { atk: o.atk, mult: o.mult, magic: o.magic, big: true }, vis);
+      lh.track = P; lh.lock = Math.min(0.35, warn * 0.4);
+      lh.onErupt = function (hh) {
+        if (!isLive(e)) return;
+        if (room && !room.hitsWall(hh.x - e.r, hh.y - e.r, e.r * 2, e.r * 2)) { e.x = hh.x; e.y = hh.y; }
+        e.rivalAir = false; e.untouchable = false;
+      };
+      rivalLater.push({ t: warn + 0.6, fn: function () { e.rivalAir = false; e.untouchable = false; } });   // 念のため
+      e.rivalHold = warn + 0.3;
+    } else if (f.t === "chrono") {   // こちらがおそくなり、隕石が部屋じゅうに
+      slow(3);
+      Combat.addEffect({ kind: "clock", x: e.x, y: e.y, t: 1.6, max: 1.6 });
+      var RW = room.pxW, RH = room.pxH, T = World.TILE;
+      for (i = 0; i < 8; i++) {
+        var mx = i === 0 ? P.x : T * 2 + Math.random() * (RW - T * 4), my = i === 0 ? P.y : T * 3 + Math.random() * (RH - T * 5);
+        mark(mx, my, 24, 1.0 + (i % 4) * 0.25, { atk: o.atk, mult: i === 0 ? o.mult : o.mult * 0.5, magic: o.magic, big: true }, [{ lead: 0.3, ef: { kind: "meteor", x: mx, y: my, t: 0.75, max: 0.75 } }], "dmeteor");
+      }
+    } else if (f.t === "timestop") {   // こちらの時間をおそくする（止めると何もできないので、おそくするだけ）
+      slow(f.dur || 3);
+      Combat.addEffect({ kind: "clock", x: e.x, y: e.y, t: 1.2, max: 1.2 });
+      Battle.pop(P.x, P.y - 30, "おそくなった！", "#9fe0ff", 8);
+    }
+  }
   // 空から落ちてくるもの（矢の雨の1本・メテオの1つ）：wait 秒後に落ちはじめ、さらに land 秒後に当たる
   function rivalDrop(e, o, x, y, wait, land, rad, look) {
     rivalLater.push({ t: wait, fn: function () {
@@ -462,6 +546,7 @@ var Enemies = (function () {
   function remove(e) { var i = list.indexOf(e); if (i >= 0) list.splice(i, 1); }
   function drawRival(ctx, e, x, y) {
     var R = e.rival, moving = e.state === "chase";
+    if (e.rivalAir && !e.dead) return;   // とび上がっている（メテオストライク・ドラゴンランスなど）：画面の上に消える
     var ph = Math.sin(e.walk || 0);
     var atk = e.state === "windup" || (e.state === "recover" && e.t > 0.2);
     var frame = atk ? "attack" : !moving ? "stand" : ph > 0.3 ? "walkA" : ph < -0.3 ? "walkB" : "stand";
