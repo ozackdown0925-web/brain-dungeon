@@ -723,12 +723,22 @@ function json_(obj) {
 //   questions（問題の一覧。印をつける問題を探すため）。記録・セーブ・暗証番号・音・問題の削除はできない。
 // ・鍵は setupImportKey を1回実行すると作られ、実行ログに出る。クラウドの環境の設定（環境変数）にだけ置き、
 //   コードにもリポジトリにもチャットにも書かない。作り直すと前の鍵は使えなくなる。
+// ・成績管理フォルダ（2026-12-08）：fileList・fileGet・filePut で、Drive の成績管理フォルダ（4th_grade）の中だけを読み書きする。
+//   フォルダはスクリプトプロパティ SEISEKI_FOLDER（setupSeisekiFolder で決める）。ほかのフォルダには入れない。
+//   path はそのフォルダからの相対パス（例 'drill/content/out/c1112.json'、区切りは /）。'..' は使えない。
+//   fileList { path } → files: [{ path, size, updated }]（下のフォルダもふくむ。path を書くとその下だけ）
+//   fileGet { path } → { path, mime, size, updated, data（base64） }
+//   filePut { path, data（base64）か text、mime } → 同じ名前があれば中身を書きかえる（テキストは同じファイルのまま、ほかは古い方をごみ箱へ）
 // ・testMiss：{ key, action: 'testMiss', tests: ['c1112', ...], ids: ['c1112-math-1-2', ...] }
 //   tests に書いたテスト（問題IDの最初の「-」の前）の問題のうち、ids にあるものに印をつけ、ないものから印を外す。管理用の鍵でも使える。
 const IMPORT_ACTIONS = {
   import: function (p) { return importBody_(p); },
   testMiss: function (p) { return applyTestMiss_(p); },
   questions: function () { return { questions: readQuestions_(false) }; },
+  // 成績管理フォルダ（2026-12-08）：Drive の成績管理フォルダ1つの中だけを読み書きする
+  fileList: function (p) { return { files: seisekiList_(String(p.path || '')) }; },
+  fileGet: function (p) { return seisekiGet_(String(p.path || '')); },
+  filePut: function (p) { return seisekiPut_(String(p.path || ''), p); },
 };
 
 // 最初に1回だけ実行する（取りこみ専用の鍵を作り直す）
@@ -772,4 +782,110 @@ function applyTestMiss_(body) {
     changed++;
   });
   return { changed: changed };
+}
+
+// ---------- 成績管理フォルダ（2026-12-08） ----------
+// 成績データ・テストの PDF・問題データなど（PC の 4th_grade と同じもの）を Drive に置き、クラウドの Claude が読み書きする。
+// 最初に1回：Drive に 4th_grade フォルダを置いてから setupSeisekiFolder を実行（同じ名前のフォルダが1つだけのとき、それに決める）。
+// 別のフォルダにしたいときは、スクリプトプロパティ SEISEKI_FOLDER にそのフォルダの ID を入れる。
+const SEISEKI_FOLDER_NAME = '4th_grade';
+
+function setupSeisekiFolder() {
+  const it = DriveApp.getFoldersByName(SEISEKI_FOLDER_NAME);
+  const found = [];
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!f.isTrashed()) found.push(f);
+  }
+  if (found.length !== 1) {
+    Logger.log('「' + SEISEKI_FOLDER_NAME + '」フォルダが ' + found.length + ' 個あります。1つにするか、スクリプトプロパティ SEISEKI_FOLDER にフォルダの ID を入れてください。');
+    found.forEach(f => Logger.log('  ' + f.getId() + '  ' + f.getUrl()));
+    return;
+  }
+  PropertiesService.getScriptProperties().setProperty('SEISEKI_FOLDER', found[0].getId());
+  Logger.log('成績管理フォルダ：' + found[0].getUrl());
+}
+
+function seisekiRoot_() {
+  const id = PropertiesService.getScriptProperties().getProperty('SEISEKI_FOLDER');
+  if (!id) throw new Error('成績管理フォルダが決まっていません（setupSeisekiFolder を実行）');
+  return DriveApp.getFolderById(id);
+}
+
+// 'a/b/c.json' → ['a','b','c.json']。'..'・空の部分・\ は受けつけない
+function seisekiParts_(path) {
+  const parts = path.replace(/^\/+|\/+$/g, '').split('/');
+  if (path.indexOf('\\') >= 0 || parts.some(x => !x || x === '.' || x === '..')) throw new Error('path がおかしい：' + path);
+  return parts;
+}
+
+function seisekiFolder_(parts, create) {
+  let folder = seisekiRoot_();
+  parts.forEach(name => {
+    const it = folder.getFoldersByName(name);
+    if (it.hasNext()) folder = it.next();
+    else if (create) folder = folder.createFolder(name);
+    else throw new Error('フォルダがありません：' + parts.join('/'));
+  });
+  return folder;
+}
+
+function seisekiFile_(folder, name) {
+  const it = folder.getFilesByName(name);
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!f.isTrashed()) return f;
+  }
+  return null;
+}
+
+function seisekiList_(path) {
+  const base = path ? seisekiParts_(path) : [];
+  const out = [];
+  const walk = (folder, prefix) => {
+    const fs = folder.getFiles();
+    while (fs.hasNext()) {
+      const f = fs.next();
+      out.push({ path: prefix + f.getName(), size: f.getSize(),
+        updated: Utilities.formatDate(f.getLastUpdated(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') });
+    }
+    const ds = folder.getFolders();
+    while (ds.hasNext()) {
+      const d = ds.next();
+      walk(d, prefix + d.getName() + '/');
+    }
+  };
+  walk(seisekiFolder_(base, false), base.length ? base.join('/') + '/' : '');
+  return out;
+}
+
+function seisekiGet_(path) {
+  const parts = seisekiParts_(path);
+  const name = parts.pop();
+  const f = seisekiFile_(seisekiFolder_(parts, false), name);
+  if (!f) throw new Error('ファイルがありません：' + path);
+  const blob = f.getBlob();
+  return { path: path, mime: blob.getContentType(), size: f.getSize(),
+    updated: Utilities.formatDate(f.getLastUpdated(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm'),
+    data: Utilities.base64Encode(blob.getBytes()) };
+}
+
+function seisekiPut_(path, p) {
+  const parts = seisekiParts_(path);
+  const name = parts.pop();
+  const folder = seisekiFolder_(parts, true);
+  const isText = typeof p.text === 'string';
+  const mime = String(p.mime || (isText ? 'text/plain' : 'application/octet-stream'));
+  const blob = isText ? Utilities.newBlob('', mime, name).setDataFromString(p.text, 'UTF-8')
+    : Utilities.newBlob(Utilities.base64Decode(String(p.data || '')), mime, name);
+  const old = seisekiFile_(folder, name);
+  let f;
+  if (old && isText) {
+    old.setContent(p.text);   // テキストは同じファイルのまま書きかえる（PC の同期でも同じファイルになる）
+    f = old;
+  } else {
+    if (old) old.setTrashed(true);
+    f = folder.createFile(blob);
+  }
+  return { path: path, size: f.getSize(), replaced: !!old };
 }
