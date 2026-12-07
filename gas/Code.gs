@@ -17,6 +17,8 @@
 //   セーブは「セーブ」シートにプレイヤーごとに1行（大きいときは右の列へ分けて入れる）。区切りごとの控えは「セーブの控え」シートに最近の10回分。
 //   冒険の記録は「冒険の記録」シートに1回1行。保護者の暗証番号は固定で、スプレッドシートのメニューから1回入れる。
 //   スクリプトプロパティに、そのままではなく「ハッシュ」（元にもどせない形）で置く。番号はこのファイルには書かない（公開されるため）。
+// ・取りこみ専用の鍵（IMPORT_KEY、2026-12-07）：PC の 取りこみ.bat を使わずに、クラウドの Claude から問題を取りこむ。
+//   できるのは import・testMiss・questions だけ。くわしくは下の「取りこみ専用の鍵」の節。
 // ・書庫の「知識の棚」（2026-11-04）：塾のプリント（確認テストなど）の一問一答を、覚えるまで間をあけて出す。
 //   問題は同じ「問題」シートに入れ、データの kind を 'shelf' にする。知恵の試練（drillQuestions）には出さず、shelfQuestions で渡す。
 //   答えは「書庫の記録」シートに1問1行（知恵の試練の「記録」シートとは分ける。試練の何回目かの数え方や、成績の書き出しを変えないため）。
@@ -93,8 +95,15 @@ function doGet(e) {
 function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ error: 'bad json' }); }
+  if (isImportKey_(body.key)) return json_(importApi_(body.action, body));   // 取りこみ専用の鍵（2026-12-07）
+  if (body.action === 'testMiss' && isKey_(body.key)) return json_(importApi_(body.action, body));
   if (body.action !== 'import') return json_(api_(body.action, body));
   if (!isKey_(body.key)) return json_({ error: 'forbidden' });
+  return json_(importBody_(body));
+}
+
+// 問題の取りこみの中身（doPost の import と、ドライブの「取りこみ待ち」フォルダの両方で使う）
+function importBody_(body) {
   const folder = getImageFolder_();
   const ids = {};
   const imgs = body.images || {};
@@ -111,7 +120,7 @@ function doPost(e) {
     writeQuestion_(q, !!body.overwrite);
     n++;
   });
-  return json_({ ok: true, questions: n, images: Object.keys(ids).length });
+  return { ok: true, questions: n, images: Object.keys(ids).length };
 }
 
 // ---------- fetch 用の窓口（GitHub Pages の画面から呼ばれる） ----------
@@ -706,4 +715,61 @@ function writeQuestion_(q, overwrite) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---------- 取りこみ専用の鍵（2026-12-07） ----------
+// PC の 取りこみ.bat を使わずに、クラウドの Claude から問題を取りこむための鍵。スクリプトプロパティ IMPORT_KEY。
+// ・できること：import（問題と画像の追加・上書き。upload.py と同じ形）、testMiss（テストでまちがえた印。mark_misses.py のかわり）、
+//   questions（問題の一覧。印をつける問題を探すため）。記録・セーブ・暗証番号・音・問題の削除はできない。
+// ・鍵は setupImportKey を1回実行すると作られ、実行ログに出る。クラウドの環境の設定（環境変数）にだけ置き、
+//   コードにもリポジトリにもチャットにも書かない。作り直すと前の鍵は使えなくなる。
+// ・testMiss：{ key, action: 'testMiss', tests: ['c1112', ...], ids: ['c1112-math-1-2', ...] }
+//   tests に書いたテスト（問題IDの最初の「-」の前）の問題のうち、ids にあるものに印をつけ、ないものから印を外す。管理用の鍵でも使える。
+const IMPORT_ACTIONS = {
+  import: function (p) { return importBody_(p); },
+  testMiss: function (p) { return applyTestMiss_(p); },
+  questions: function () { return { questions: readQuestions_(false) }; },
+};
+
+// 最初に1回だけ実行する（取りこみ専用の鍵を作り直す）
+function setupImportKey() {
+  const key = Utilities.getUuid().replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('IMPORT_KEY', key);
+  Logger.log('取りこみ専用の鍵：' + key + '（クラウドの環境の設定にだけ置く）');
+}
+
+function isImportKey_(k) {
+  const key = PropertiesService.getScriptProperties().getProperty('IMPORT_KEY');
+  return !!key && k === key;
+}
+
+// 取りこみ専用の鍵か管理用の鍵で呼ばれた import・testMiss・questions
+function importApi_(action, p) {
+  const fn = IMPORT_ACTIONS[action];
+  if (!fn) return { error: 'forbidden' };
+  try {
+    const out = fn(p);
+    out.ok = true;
+    return out;
+  } catch (err) {
+    return { error: String(err && err.message ? err.message : err) };
+  }
+}
+
+// テストでまちがえた印（testMiss）をつけ直す。tests のテストの問題だけをさわる
+function applyTestMiss_(body) {
+  const tests = (body.tests || []).map(String);
+  if (!tests.length) throw new Error('tests がありません');
+  const want = {};
+  (body.ids || []).forEach(id => { want[String(id)] = true; });
+  let changed = 0;
+  readQuestions_(false).forEach(q => {
+    if (tests.indexOf(q.id.split('-')[0]) < 0) return;
+    const on = !!want[q.id];
+    if (!!q.testMiss === on) return;
+    q.testMiss = on;
+    writeQuestion_(q, true);
+    changed++;
+  });
+  return { changed: changed };
 }
