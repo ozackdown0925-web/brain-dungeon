@@ -27,8 +27,9 @@ var Shelf = (function () {
   var SPOT_DAILY = 5;        // 1日に出す4択のたしかめの数（1日の問題の数にふくむ）
   var ORDER = ["japanese", "science", "social", "math"];
   // しばらくのあいだ、1日の数とは別に先に出すプリント（出典の書き出しで見分ける）。until の日まで、1日 extra 問まで。
-  // 2026-12-08 保護者：組分けテスト（12/12週末）の前に、算数の基本（速さ・平均、29問）を終わらせたい。日がすぎたら自然にもとにもどる。
-  var BOOST = { prefix: "算数の基本", until: "2026-12-13", extra: 10 };
+  // 2026-12-08 保護者：組分けテスト（12/12週末）の前に、算数の基本（速さ・平均・消去算を1ステップ1問にした129問）を終わらせたい。
+  // 日がすぎたら自然にもとにもどる。
+  var BOOST = { prefix: "算数の基本", until: "2026-12-13", extra: 25 };
   var PENDING_STORE = "bd-shelf-pending";
 
   function $(id) { return document.getElementById(id); }
@@ -222,7 +223,12 @@ var Shelf = (function () {
     var spotIds = {};
     spots.forEach(function (q) { spotIds[q.id] = true; });
     check = check.filter(function (q) { return !spotIds[q.id]; });
-    var boost = fresh.filter(boosted).slice(0, boostRoom), boostIds = {};
+    // 1つの文章題のステップ（同じ group）は途中で切らない
+    var boost = [], boostIds = {};
+    fresh.filter(boosted).forEach(function (q) {
+      var last = boost[boost.length - 1];
+      if (boost.length < boostRoom || (last && q.group && last.group === q.group)) boost.push(q);
+    });
     boost.forEach(function (q) { boostIds[q.id] = true; });
     var rest = fresh.filter(function (q) { return !boostIds[q.id]; });
     var list = spots.map(function (q, i) { return { q: q, why: "spot", unit: 300000 + i }; });
