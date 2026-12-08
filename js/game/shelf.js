@@ -26,6 +26,9 @@ var Shelf = (function () {
   var SPOT_AFTER = 3;        // 何日あとにたしかめるか
   var SPOT_DAILY = 5;        // 1日に出す4択のたしかめの数（1日の問題の数にふくむ）
   var ORDER = ["japanese", "science", "social", "math"];
+  // しばらくのあいだ、1日の数とは別に先に出すプリント（出典の書き出しで見分ける）。until の日まで、1日 extra 問まで。
+  // 2026-12-08 保護者：組分けテスト（12/12週末）の前に、算数の基本（速さ・平均、29問）を終わらせたい。日がすぎたら自然にもとにもどる。
+  var BOOST = { prefix: "算数の基本", until: "2026-12-13", extra: 10 };
   var PENDING_STORE = "bd-shelf-pending";
 
   function $(id) { return document.getElementById(id); }
@@ -188,8 +191,13 @@ var Shelf = (function () {
     var todayIds = {};
     (records || []).forEach(function (r) { if (r && r.date === today && r.qid) todayIds[r.qid] = true; });
     var doneToday = Object.keys(todayIds).length;
-    var room = Math.max(0, (daily == null ? DAILY : daily) - doneToday);
     var Q = (questions || []).filter(function (q) { return q && q.id && q.enabled !== false && !todayIds[q.id]; });
+    // 先に出すプリント（BOOST）：今日解いた分のうち extra 問までは1日の数にふくめない
+    var boostOn = !!(BOOST && today <= BOOST.until), boostDone = 0;
+    function boosted(q) { return boostOn && String(q.source || "").indexOf(BOOST.prefix) === 0; }
+    if (boostOn) (questions || []).forEach(function (q) { if (q && todayIds[q.id] && boosted(q)) boostDone++; });
+    var boostRoom = boostOn ? Math.max(0, BOOST.extra - boostDone) : 0;
+    var room = Math.max(0, (daily == null ? DAILY : daily) - (doneToday - Math.min(boostDone, boostOn ? BOOST.extra : 0)));
     // ①前にまちがえて、まだ2回目を解いていない問題
     var retry = Q.filter(function (q) { var s = st[q.id]; return s && s.kind === "retry"; });
     retry.sort(function (a, b) { return st[a.id].last < st[b.id].last ? -1 : st[a.id].last > st[b.id].last ? 1 : (a.id < b.id ? -1 : 1); });
@@ -214,11 +222,15 @@ var Shelf = (function () {
     var spotIds = {};
     spots.forEach(function (q) { spotIds[q.id] = true; });
     check = check.filter(function (q) { return !spotIds[q.id]; });
+    var boost = fresh.filter(boosted).slice(0, boostRoom), boostIds = {};
+    boost.forEach(function (q) { boostIds[q.id] = true; });
+    var rest = fresh.filter(function (q) { return !boostIds[q.id]; });
     var list = spots.map(function (q, i) { return { q: q, why: "spot", unit: 300000 + i }; });
     list = list.concat(tag(retry, "retry", 0));
-    list = list.concat(tag(fresh, "new", 100000));
+    list = list.concat(tag(rest, "new", 100000));
     if (!fresh.length) list = list.concat(tag(check, "check", 200000));
-    return { list: room > 0 ? cut(list, room) : [], doneToday: doneToday, left: fresh.length, caughtUp: !fresh.length };
+    var first = boost.map(function (q, i) { return { q: q, why: "new", unit: 400000 + i }; });
+    return { list: first.concat(room > 0 ? cut(list, room) : []), doneToday: doneToday, left: fresh.length, caughtUp: !fresh.length };
   }
   // 教科ごとの数：{ 教科: { total, mastered（覚えた）, known（知っている）, weak（苦手・もう1回）, unseen（まだ） } }
   function summary(questions, records) {
