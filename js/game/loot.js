@@ -19,8 +19,7 @@ var Loot = (function () {
   var ILV_STEP = 0.03;
   var STAT_NAMES = { patk: "物攻", pdef: "物防", matk: "魔攻", mdef: "魔防", hp: "HP", mp: "MP" };
   var STATS = ["patk", "pdef", "matk", "mdef", "hp", "mp"];
-  // レジェンドの特別な効果（名前だけ。効き目は段階5で装備できるようになってから）
-  var SPECIALS = ["会心が出やすい", "MPの回復が速い", "Wait Time が短い", "毒にならない"];
+  // ふつうの UR の特別な効果は、効き目がないので出さない（2026-12-04 保護者と決定）。特別な効果は最強の装備（LEGENDS の sp）だけ
   var MATERIALS = { iron: "鉱石", stone: "魔石", gem: "宝玉" };   // 宝玉（2026-10-20）：鍛冶屋でレア度を上げる   // iron は前のセーブとそろえるための名前（画面では「鉱石」）
 
   // 鍛冶屋の強化：＋1ごとにもとの強さ＋6%、どの段も＋10まで（2026-10-18 決定）
@@ -65,7 +64,6 @@ var Loot = (function () {
     }
     for (var i = between(R.buff); i > 0; i--) addMod(item.buff);
     for (var j = between(R.debuff); j > 0; j--) addMod(item.debuff);
-    if (r === 3) item.sp = pick(SPECIALS);
     return item;
   }
 
@@ -171,7 +169,7 @@ var Loot = (function () {
       : "物防" + item.pdef + "・魔防" + item.mdef;
     var mods = item.buff.map(function (b) { return STAT_NAMES[b[0]] + "+" + b[1]; })
       .concat(item.debuff.map(function (d) { return STAT_NAMES[d[0]] + "−" + d[1]; }));
-    if (item.sp) mods.push(item.sp);
+    if (item.legend && item.sp) mods.push(item.sp);   // 前のセーブのふつうの UR に残っている sp は出さない
     var k = 1 + PLUS_STEP * (item.plus || 0);
     main = item.slot === "weapon"
       ? (item.patk ? "物攻" + Math.round(item.patk * k) : "") + (item.matk ? (item.patk ? "・" : "") + "魔攻" + Math.round(item.matk * k) : "")
