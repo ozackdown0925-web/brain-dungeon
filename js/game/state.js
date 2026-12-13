@@ -300,6 +300,8 @@ var GameState = (function () {
       h.mastery[h.job] = (h.mastery[h.job] || 0) + Math.round(r.mastery[i] || 0);
       var st1 = stars(h);
       if (st1 > st0) lines.push(GameData.JOBS[h.job].name + "の熟練度が ★" + st1 + " になった！");
+      // ★7＝職を極めた（★7 で覚えるスキルはない。最強技は★6 で覚える）。2026-12-14 保護者の希望でその場で知らせる
+      if (st1 >= MAX_STAR && st0 < MAX_STAR) lines.push("＠" + GameData.JOBS[h.job].name + "を極めた！");
       learnSkills(h).forEach(function (n) { lines.push("スキル「" + n + "」を覚えた！"); });
       // 新しく上級職になれるようになった・スキルセットの切りかえが使えるようになった（2026-10-22 保護者の希望：その場で知らせる）
       // 「＠」で始まる行は、レベルアップの画面で「（名前）は……」と出す
