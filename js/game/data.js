@@ -231,7 +231,7 @@ var GameData = (function () {
     { id: "p.protect", job: "priest", star: 4, name: "まもりの心", short: "まもり", cond: null, passive: { pdef: 0.08, mdef: 0.08 }, desc: "物防と魔防が、いつも8%上がる。" },
     { id: "p.regen",  job: "priest", star: 5, name: "ヒールウィンド", desc: "仲間みんなのHPが、しばらく少しずつ回復する。",         short: "ヒール風", cond: { line: "priest" }, mp: 10, ct: 20,
       fx: [{ t: "regen", pct: 0.2, dur: 10, party: true }] },
-    { id: "p.revive", job: "priest", star: 6, name: "よみがえりの祈り", desc: "たおれた仲間を1人よみがえらせる。1回の冒険で1回だけ。", short: "よみがえり", cond: { line: "priest" }, mp: 20, ct: 0, once: true,
+    { id: "p.revive", job: "priest", star: 6, name: "よみがえりの祈り", desc: "たおれた仲間を1人よみがえらせる。", short: "よみがえり", cond: { line: "priest" }, mp: 20, ct: 60,   // 2026-12-14 保護者：1回の冒険で1回 → 待ち60秒
       fx: [{ t: "revive", pct: 0.3 }] },
     { id: "p.grand",  job: "priest", star: 7, name: "大いなるいやし", desc: "仲間みんなのHPを大きく回復して、状態異常も治す。",   short: "大いやし", cond: { line: "priest" }, mp: 20, ct: 40,
       fx: [{ t: "heal", pct: 0.6, party: true }, { t: "cure", party: true }] },
@@ -299,7 +299,7 @@ var GameData = (function () {
     { id: "wm.rapid", job: "whitemage", star: 5, name: "ラピッド", desc: "仲間みんなの攻撃の待ち時間が、60秒のあいだ10%短くなる。交代しても続く。", short: "ラピッド", cond: { line: "whitemage" }, mp: 12, ct: 20,
       fx: [{ t: "buff", stat: "wait", pct: -0.10, dur: 60, party: true }] },
     { id: "wm.holy",  job: "whitemage", star: 6, name: "聖なる守り", desc: "仲間みんなが、毒・しびれ・眠りにかかりにくくなる（これをつけた人が仲間にいれば効く）。", short: "聖なる", cond: null, passive: { aura: 0.5 } },
-    { id: "wm.full",  job: "whitemage", star: 7, name: "フルケア", desc: "仲間みんなを全快にして、状態異常も治す。1回の冒険で1回だけ。", short: "フルケア", cond: { line: "whitemage" }, mp: 30, ct: 0, once: true,
+    { id: "wm.full",  job: "whitemage", star: 7, name: "フルケア", desc: "仲間みんなを全快にして、状態異常も治す。", short: "フルケア", cond: { line: "whitemage" }, mp: 30, ct: 90,   // 2026-12-14 保護者：1回の冒険で1回 → 待ち90秒
       fx: [{ t: "heal", pct: 1.0, party: true }, { t: "cure", party: true }] },
     // ---------- 組み合わせの上級職（2026-10-20 保護者と決定。docs/game-design.md） ----------
     // 魔法剣士：剣に火・水・草の力をのせる（enchant：15秒のあいだ、ふつうの攻撃と「武器の属性」のスキルがその属性になる。新しくかけると前のものは消える）

@@ -331,7 +331,7 @@
       legendLine = ["", "最強の" + kindName + "「" + lg.name + "」を手に入れた！（" + Loot.LEGENDS[key].sp + "）", "（魔王城の深い階へ行くほど強くなる。鍛冶屋では強くできない）"];
     });
     if (!trial.tryMode && GameState.KEY_ITEMS) GameState.KEY_ITEMS.forEach(function (ki) {   // 大事なもの（2026-12-01）
-      if (ki.from === e.type) legendLine = legendLine.concat(["", "大事なもの「" + ki.name + "」を手に入れた！", "（冒険のメニューの「道具」から、1つの階で1回だけ使える：" + ki.desc + "。使ってもなくならない）"]);
+      if (ki.from === e.type) legendLine = legendLine.concat(["", "大事なもの「" + ki.name + "」を手に入れた！", "（冒険のメニューの「道具」から使える（使ったあと60秒でまた使える）：" + ki.desc + "。使ってもなくならない）"]);
     });
     var after = dg.bossInfo.after.concat(legendLine, ["", "称号「" + dg.bossInfo.title + "」を手に入れた！", "宝箱を開けて、出口へ進もう。"]);
     showStory((e.def.defeatName || GameData.ENEMIES[e.type].name) + "をたおした！", after, "つづける", dg.bossInfo.room === "throne" ? playEnding : null);
@@ -2260,10 +2260,10 @@
       b.addEventListener("click", function () { fn(); buildTools(); updateButtons(true); });
       box.appendChild(b);
     }
-    // 大事なもの（2026-12-01）：1つの階で1回だけ使える。使ってもなくならない
+    // 大事なもの（2026-12-01）：使ってもなくならない。2026-12-14 から、1つの階で1回でなく、待ち時間（60秒）で何度でも使える
     var keys = GameState.keyItems ? GameState.keyItems() : [];
     keys.forEach(function (ki) {
-      var used = Party.keyUsed(ki.id), ok = !used, extra = used ? "（この階ではもう使った）" : "";
+      var used = Party.keyUsed(ki.id), ok = !used, extra = used ? "（あと" + Math.ceil(Party.keyCd(ki.id)) + "秒）" : "";
       if (ki.id === "scale" && !used && !Party.members().some(function (m) { return !m.down && m.mp < m.stats.mp; })) { ok = false; extra = "（MP はみんな満タン）"; }
       add("★" + ki.name + extra, ok, function () {
         Party.useKey(ki.id); Sound.play("skill");
@@ -2284,7 +2284,7 @@
       });
     });
     var have = GameState.TOOL_ORDER.filter(function (k) { return g.items[k] > 0; });
-    if (!have.length) { note.textContent = keys.length ? "★は大事なもの（1つの階で1回だけ使える。なくならない）" : "道具を持っていない（拠点のお店で買える）"; return; }
+    if (!have.length) { note.textContent = keys.length ? "★は大事なもの（使ったあと60秒で、また使える。なくならない）" : "道具を持っていない（拠点のお店で買える）"; return; }
     note.textContent = "いま戦っている " + c.name + " に使う（復活薬は、たおれた仲間に）";
     have.forEach(function (k) {
       var t = GameState.TOOLS[k], n = " ×" + g.items[k];
