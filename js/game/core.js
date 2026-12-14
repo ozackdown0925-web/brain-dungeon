@@ -1801,7 +1801,12 @@
   var training = null;
   // ダンジョンの曲：魔王城は専用の曲（2026-12-14 保護者が Suno で作った曲）
   // ボス戦の曲：魔王の階（玉座の間がある階）は魔王戦の曲、それ以外はボスの曲（2026-12-15）
-  function bossBgm() { return dg && dg.bossInfo && dg.bossInfo.room === "throne" ? "maou" : "boss"; }
+  // バルコニー（魔獣）は、魔獣があらわれるまで無音。あらわれたら魔獣の曲（bosses.js）
+  function bossBgm() {
+    if (!(dg && dg.bossInfo && dg.bossInfo.room === "throne")) return "boss";
+    var c = dg.cells[curKey];
+    return c && c.balcony ? "" : "maou";
+  }
   function dungeonBgm() { return settings.dungeon === "castle" ? "castle" : "dungeon"; }
   function startTraining(cfg) {
     if (GameState.trainingLeft() <= 0) { Town.openTraining(); return; }   // 今日の10分は使いきった（宿屋の画面でも入れないようにしている）
