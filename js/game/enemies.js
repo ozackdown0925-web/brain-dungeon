@@ -542,7 +542,7 @@ var Enemies = (function () {
       if (zn.t <= 0) rivalZones.splice(z, 1);
     }
   }
-  var THIEF_WEAPON = { thief_sword: "sword", thief_archer: "bow", dwarf_axe: "axe", dwarf_hammer: "hammer", stone_guard: "sword" };   // ドワーフ（2026-11-07）も同じく重ねる
+  var THIEF_WEAPON = { thief_sword: "sword", thief_archer: "bow", dwarf_axe: "axe", dwarf_hammer: "hammer", stone_guard: "sword", dark_knight: "greatsword" };   // ドワーフ（2026-11-07）も同じく重ねる
   function remove(e) { var i = list.indexOf(e); if (i >= 0) list.splice(i, 1); }
   function drawRival(ctx, e, x, y) {
     var R = e.rival, moving = e.state === "chase";

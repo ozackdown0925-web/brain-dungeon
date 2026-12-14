@@ -840,6 +840,20 @@ var GameData = (function () {
       res: { dark: 1.3, pierce: 0.5, fire: 0 }, speed: 30, r: 6,
       keepMin: 60, keepMax: 120, windup: 0.6, cooldown: 2.3, orbSpeed: 120, color: "#f08a28", fire: true
     },
+    // ---- 魔王城の敵（2026-12-14 保護者の案「闇の騎士、ガーゴイルはプラスでいてもいいかも」）。もとのダンジョンの敵にまぜて出す（dungeon.js の castleMix）。
+    //   どちらも闇は効かない。弱点がかたよらないように、闇の騎士は光、ガーゴイルは打。数字は仮（遊んでみて直す）
+    // 闇の騎士：黒いよろいの騎士。大剣で重い一撃（構えが長い）。かたい。光が弱点、斬と刺はいまひとつ
+    dark_knight: {
+      name: "闇の騎士", kind: "melee", castleFoe: true, hp: 66, patk: 13, pdef: 9, mdef: 5,
+      res: { light: 1.3, slash: 0.75, pierce: 0.75, dark: 0 }, speed: 22, r: 7,
+      reach: 18, windup: 0.6, cooldown: 1.5, lunge: 10, color: "#3a2a4e"
+    },
+    // ガーゴイル：石の体の魔物。飛んで（溶岩や穴の上も通る）、じぐざぐに近づいてかぎづめで引っかく。打が弱点、斬と刺はいまひとつ
+    gargoyle: {
+      name: "ガーゴイル", kind: "bee", fly: true, castleFoe: true, hp: 40, patk: 11, pdef: 6, mdef: 4,
+      res: { strike: 1.3, slash: 0.75, pierce: 0.75, dark: 0 }, speed: 48, r: 6,
+      reach: 13, windup: 0.35, cooldown: 1.4, color: "#6a6474"
+    },
     // モンスターの巣（段階5、2026-10-22）：瘴気の森の寄り道の部屋に、ときどきある。泡立つ毒の沼。
     // 動かず攻撃もしないが、数秒ごとに敵を出す（core.js）。こわすと敵は出なくなる。
     // fixed：押されない・吸いよせられない・チャームが効かない。notInBook：図鑑に出さない。数字は遊んでみてから直す
@@ -1727,23 +1741,27 @@ var GameData = (function () {
     //   ボスは「よみがえった〜」（下の revive。技はもとのまま、強さだけ魔王城に合わせる。2026-12-03）。
     //   groups：組ごとのもとのダンジョン（from）と、そのダンジョンのどのボスか（boss：0＝中ボス・1＝主）。foeHp・foeAtk・foeType はその組のふつうの敵の上のせ
     //   説明と前後の文は Claude が書いた仮の文（保護者があとで直す）
+    //   mul（2026-12-14 保護者「手応え的に弱かった」）：組ごとの、ふつうの敵の上のせ（foeHp・foeAtk・foeType にさらにかける）。
+    //     もとのダンジョンの敵は、前のダンジョンほど HP と攻撃が低いので、組ごとにそろえた。めやすは「紅蓮の火山のふつうの敵の平均」に対して
+    //     HP ×1.5（1組目）→ ×2.0（12組目）、攻撃 ×1.25 → ×1.5。数字は仮（遊んでみて直す）
+    //   ふつうの敵は魔王城の闇の色にする（monsters.js の small の dark）。闇の騎士・ガーゴイルを、もとの敵にまぜて出す（dungeon.js の castleMix）
     castle: {
       id: "castle", tagline: "魔王がすむ、黒い城。", intro: ["溶岩の上にそびえる、黒い城。", "城の中では、魔王の力で、これまでの旅で通ってきた場所がよみがえっているという。", "たおしたはずの魔物たちも、また待ちかまえている……。"],
       region: "noctgard", name: "魔王城", short: "魔王城", floors: 25, needs: "kazan", depthBase: 109, theme: "forest", tier: 5,
       foeHp: 1.9, foeAtk: 1.1,
       groups: [
-        { from: "forest1", boss: 1 },   // 2階 大木の魔物 → ガイアの祠
-        { from: "shouki", boss: 1 },    // 4階 沼の魔女 → ヨルムンガンドの祠
-        { from: "hikyo", boss: 0, foeType: { wolf: { hp: 1.3, atk: 1.1 } } },   // 6階 ゴーレム → カイザーナックル
-        { from: "hikyo", boss: 1, foeType: { wolf: { hp: 1.3, atk: 1.1 } } },   // 8階 ダークエルフ → イージスボウ
-        { from: "kodo", boss: 0, foeType: { dwarf_axe: { hp: 0.75, atk: 0.9 }, dwarf_hammer: { hp: 0.75, atk: 0.85 }, rock_worm: { hp: 0.75 } } },   // 10階 おかしら → デュランダル
-        { from: "kodo", boss: 1, foeType: { dwarf_axe: { hp: 0.75, atk: 0.9 }, dwarf_hammer: { hp: 0.75, atk: 0.85 }, rock_worm: { hp: 0.75 } } },   // 12階 ドワーフキング → ケルベロスの祠
-        { from: "yama", boss: 1, foeType: { golem_kid: { hp: 0.75 } } },   // 14階 大怪鳥 → ガルーダの祠
-        { from: "yuki", boss: 1, foeType: { yeti: { hp: 0.85, atk: 0.85 } } },   // 16階 氷牙獣 → トールアックス
-        { from: "shonyu", boss: 1, foeType: { cave_crab: { hp: 0.8 } } },   // 18階 水晶の大グモ → グングニル
-        { from: "kotei", boss: 0, foeType: { stone_guard: { hp: 0.8 } } },  // 20階 大ダコ → エクスカリバー
-        { from: "kotei", boss: 1, foeType: { stone_guard: { hp: 0.8 } } },  // 22階 水竜 → リヴァイアサンの祠
-        { from: "kazan", boss: 1, foeType: { magma_golem: { hp: 0.8 } } }   // 24階 紅蓮の竜 → フェニックスの祠
+        { mul: { hp: 1.75, atk: 1.4 }, from: "forest1", boss: 1 },   // 2階 大木の魔物 → ガイアの祠
+        { mul: { hp: 1.65, atk: 1.4 }, from: "shouki", boss: 1 },    // 4階 沼の魔女 → ヨルムンガンドの祠
+        { mul: { hp: 1.55, atk: 1.3 }, from: "hikyo", boss: 0, foeType: { wolf: { hp: 1.3, atk: 1.1 } } },   // 6階 ゴーレム → カイザーナックル
+        { mul: { hp: 1.6, atk: 1.3 }, from: "hikyo", boss: 1, foeType: { wolf: { hp: 1.3, atk: 1.1 } } },   // 8階 ダークエルフ → イージスボウ
+        { mul: { hp: 1.95, atk: 1.45 }, from: "kodo", boss: 0, foeType: { dwarf_axe: { hp: 0.75, atk: 0.9 }, dwarf_hammer: { hp: 0.75, atk: 0.85 }, rock_worm: { hp: 0.75 } } },   // 10階 おかしら → デュランダル
+        { mul: { hp: 1.5, atk: 1.2 }, from: "kodo", boss: 1, foeType: { dwarf_axe: { hp: 0.75, atk: 0.9 }, dwarf_hammer: { hp: 0.75, atk: 0.85 }, rock_worm: { hp: 0.75 } } },   // 12階 ドワーフキング → ケルベロスの祠
+        { mul: { hp: 1.75, atk: 1.2 }, from: "yama", boss: 1, foeType: { golem_kid: { hp: 0.75 } } },   // 14階 大怪鳥 → ガルーダの祠
+        { mul: { hp: 1.4, atk: 1.2 }, from: "yuki", boss: 1, foeType: { yeti: { hp: 0.85, atk: 0.85 } } },   // 16階 氷牙獣 → トールアックス
+        { mul: { hp: 1.55, atk: 1.1 }, from: "shonyu", boss: 1, foeType: { cave_crab: { hp: 0.8 } } },   // 18階 水晶の大グモ → グングニル
+        { mul: { hp: 1.5, atk: 1.1 }, from: "kotei", boss: 0, foeType: { stone_guard: { hp: 0.8 } } },  // 20階 大ダコ → エクスカリバー
+        { mul: { hp: 1.55, atk: 1.1 }, from: "kotei", boss: 1, foeType: { stone_guard: { hp: 0.8 } } },  // 22階 水竜 → リヴァイアサンの祠
+        { mul: { hp: 1.6, atk: 1.1 }, from: "kazan", boss: 1, foeType: { magma_golem: { hp: 0.8 } } }   // 24階 紅蓮の竜 → フェニックスの祠
       ],
       throne: "kazan",   // いちばん上の階（25階）は魔王の階（throneFloor）。ここは lookOf がもとのダンジョンを返すためだけ
       bosses: {}   // 下の castleBosses() で、もとのダンジョンのボスから作る
