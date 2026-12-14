@@ -344,6 +344,7 @@ var GameState = (function () {
     });
     if (r.title && game.titles.indexOf(r.title) < 0) game.titles.push(r.title);
     var open0 = GameData.DUNGEON_ORDER.filter(function (id) { return unlocked(id); }), shop0 = shopTier();
+    var cf0 = castleFloor(), topBefore = game.party.map(function (h) { return topList(h); });   // 魔王城のボスで開くもの（幻獣の祠・召喚士）を知らせるため
     if (r.cleared) {
       var pg = progressOf(r.dungeon);
       pg.deepest = Math.max(pg.deepest, r.floor);
@@ -362,6 +363,23 @@ var GameState = (function () {
         }
         report.push({ name: "", raw: true, lines: [GameData.dungeonOf(id).name + "への道が開けた！（ワールドマップで選べる）"], exp: 0 });
       });
+      // 魔王城のよみがえったボスをたおして、幻獣の祠が開いた（2026-12-14 保護者の希望：開いたことをその場で知らせる）
+      var cf1 = castleFloor(), C = GameData.DUNGEONS.castle;
+      if (C && cf1 > cf0) {
+        Object.keys(GameData.DUNGEONS).forEach(function (id) {
+          var S = GameData.DUNGEONS[id];
+          if (!S.genju || !S.castle || S.castle <= cf0 || S.castle > cf1) return;
+          var g = C.groups[S.castle / 2 - 1], at = GameData.dungeonOf(S.at);
+          report.push({ name: "", raw: true, lines: [at.name + "のいちばん奥" + (g && g.bossFloor ? "（" + (g.bossFloor + 1) + "階）" : "") + "に、「" + S.name + "」が開いた！（ワールドマップで" + at.name + "を選ぶと入れる）"], exp: 0 });
+        });
+        // 召喚士になれるようになった（魔王城2階のボスも条件。仲間ごとの行は、ここで足す）
+        game.party.forEach(function (h, i) {
+          topList(h).forEach(function (j) {
+            if (topBefore[i].indexOf(j) >= 0) return;
+            report.push({ name: h.name, lines: ["＠最上級職「" + GameData.JOBS[j].name + "」に転職できるようになった！（転職の神殿で。最上級職はパッシブの枠が4つになる）"], exp: 0 });
+          });
+        });
+      }
       var st = shopTier();
       if (st > shop0) {
         var newTools = TOOL_ORDER.filter(function (k) { return (TOOLS[k].tier || 0) > shop0 && (TOOLS[k].tier || 0) <= st; }).map(function (k) { return TOOLS[k].name; });
