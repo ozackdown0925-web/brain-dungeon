@@ -1781,14 +1781,14 @@
       if (t && GameData.dungeonOf(t.dungeon).darkArena) { startDarkArena(t); return; }   // 闇の闘技場（2026-12-03）
       trial = t || { correct: settings.correct, subjects: [], test: true };
       settings.correct = trial.correct; settings.dungeon = trial.dungeon || "forest1";
-      startFloor(floor, seed); updateButtons(true); Sound.bgm("dungeon");
+      startFloor(floor, seed); updateButtons(true); Sound.bgm(dungeonBgm());
       showIntro();
       if (dg.bossInfo && dg.bossInfo.room === "throne" && maouCheckOn() && !choosing) chooseThroneStart();
     },
     // 途中で閉じた冒険の続き（その階層の入口から）
     resume: function (a) {
       trial = { correct: a.correct, subjects: a.subjects || [], test: !!a.test, tryMode: !!a.tryMode, skipped: !!a.skipped };
-      settings.correct = a.correct; settings.dungeon = a.dungeon || "forest1"; startFloor(a.floor, a.seed, a); updateButtons(true); Sound.bgm("dungeon");
+      settings.correct = a.correct; settings.dungeon = a.dungeon || "forest1"; startFloor(a.floor, a.seed, a); updateButtons(true); Sound.bgm(dungeonBgm());
     },
     resultFromSnapshot: resultFromSnapshot,
     startTraining: startTraining
@@ -1799,6 +1799,8 @@
   // HP・MP は本当に減る（すみの回復の泉で全快）。像はこわれても0.6秒で元にもどる。経験値・お金・素材・図鑑・セーブには何も残らない。
   // 画面の右に、1秒あたりのダメージ（最近10秒）・合計ダメージ・使った MP・こわした回数とかかった時間を出す。
   var training = null;
+  // ダンジョンの曲：魔王城は専用の曲（2026-12-14 保護者が Suno で作った曲）
+  function dungeonBgm() { return settings.dungeon === "castle" ? "castle" : "dungeon"; }
   function startTraining(cfg) {
     if (GameState.trainingLeft() <= 0) { Town.openTraining(); return; }   // 今日の10分は使いきった（宿屋の画面でも入れないようにしている）
     training = { type: cfg.type, attack: !!cfg.attack, res: cfg.res || {}, statue: null, respawn: 0, clock: 0, unsaved: 0, ending: false };
