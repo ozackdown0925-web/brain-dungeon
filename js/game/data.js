@@ -1799,19 +1799,20 @@ var GameData = (function () {
   }
   // 2026-12-14 ボスの順を祠の順に変えた（groups）。強さは「階」で決める：HP 2階 19000 → 24階 37000、物攻 136 → 170（前と同じ曲線）。
   //   魔攻のあるボス（沼の魔女・ダークエルフ）は、前の物攻と魔攻のわりあいのまま。もとの大技の倍率の直し（大木・魔女）と、呼ぶ子分の深さ（109＋階）は前と同じ考え
-  revive("dwarf_boss",     { hp: 19000, patk: 136, pdef: 15, mdef: 12, minionDepth: 111 });                    // 2階 → ケルベロスの祠
-  revive("golem_boss",     { hp: 20500, patk: 140, pdef: 15, mdef: 11 });                                      // 4階 → カイザーナックル
-  revive("roc_boss",       { hp: 22000, patk: 142, pdef: 13, mdef: 13 });                                      // 6階 → ガルーダの祠
-  revive("elf_boss",       { hp: 23500, patk: 140, matk: 148, pdef: 13, mdef: 16, minionDepth: 117 });         // 8階 → イージスボウ
-  revive("wdragon_boss",   { hp: 24500, patk: 146, pdef: 14, mdef: 14, waveMult: 1.9 });                       // 10階 → リヴァイアサンの祠
-  revive("bandit_boss",    { hp: 26000, patk: 150, pdef: 14, mdef: 12, minionDepth: 121 });                    // 12階 → デュランダル
-  revive("fdragon_boss",   { hp: 27500, patk: 152, pdef: 15, mdef: 14 });                                      // 14階 → フェニックスの祠
-  revive("icefang_boss",   { hp: 29000, patk: 156, pdef: 14, mdef: 12, minionDepth: 125 });                    // 16階 → トールアックス
-  revive("witch_boss",     { hp: 31000, patk: 139, matk: 170, pdef: 13, mdef: 16, pillarMult: 1.6, minionDepth: 127 });   // 18階 → ヨルムンガンドの祠
+  // 2026-12-14 保護者「魔王城の復活したボスが弱い」：HP ×1.5・攻撃 ×1.15（HP 2階 28500 → 24階 55500）。数字は仮
+  revive("dwarf_boss",     { hp: 28500, patk: 156, pdef: 15, mdef: 12, minionDepth: 111 });                    // 2階 → ケルベロスの祠
+  revive("golem_boss",     { hp: 31000, patk: 161, pdef: 15, mdef: 11 });                                      // 4階 → カイザーナックル
+  revive("roc_boss",       { hp: 33000, patk: 163, pdef: 13, mdef: 13 });                                      // 6階 → ガルーダの祠
+  revive("elf_boss",       { hp: 35000, patk: 161, matk: 170, pdef: 13, mdef: 16, minionDepth: 117 });         // 8階 → イージスボウ
+  revive("wdragon_boss",   { hp: 37000, patk: 168, pdef: 14, mdef: 14, waveMult: 1.9 });                       // 10階 → リヴァイアサンの祠
+  revive("bandit_boss",    { hp: 39000, patk: 172, pdef: 14, mdef: 12, minionDepth: 121 });                    // 12階 → デュランダル
+  revive("fdragon_boss",   { hp: 41000, patk: 175, pdef: 15, mdef: 14 });                                      // 14階 → フェニックスの祠
+  revive("icefang_boss",   { hp: 43500, patk: 179, pdef: 14, mdef: 12, minionDepth: 125 });                    // 16階 → トールアックス
+  revive("witch_boss",     { hp: 46500, patk: 160, matk: 195, pdef: 13, mdef: 16, pillarMult: 1.6, minionDepth: 127 });   // 18階 → ヨルムンガンドの祠
   // 地方3の大グモ・大ダコの呼ぶ子分（子グモ・大ダコの足）は、もとのまま（仕掛けの数字なので）
-  revive("spider_boss",    { hp: 32000, patk: 162, pdef: 14, mdef: 12 });                                      // 20階 → グングニル
-  revive("tree_boss",      { hp: 34500, patk: 165, pdef: 13, mdef: 11, rootMult: 1.7 });                       // 22階 → ガイアの祠
-  revive("octo_boss",      { hp: 37000, patk: 170, pdef: 14, mdef: 12 });                                      // 24階 → エクスカリバー
+  revive("spider_boss",    { hp: 48000, patk: 186, pdef: 14, mdef: 12 });                                      // 20階 → グングニル
+  revive("tree_boss",      { hp: 52000, patk: 190, pdef: 13, mdef: 11, rootMult: 1.7 });                       // 22階 → ガイアの祠
+  revive("octo_boss",      { hp: 55500, patk: 195, pdef: 14, mdef: 12 });                                      // 24階 → エクスカリバー
 
   // 魔王城のボス（2階目ごと）：もとのダンジョンのボス（部屋も同じ）を、よみがえったボス（上の revive）にして出す。title と前後の文は魔王城のもの（仮の文）
   (function castleBosses() {
