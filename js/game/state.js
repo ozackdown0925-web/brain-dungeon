@@ -98,6 +98,11 @@ var GameState = (function () {
     });
   }
   // 冒険の中で、主をたおしたときに作る（まだ持っていなければ）
+  // その最強の装備を一度でも手に入れたか（くれるボス・幻獣をたおしたことがある）。闇の闘技場で出る物を決めるのに使う（2026-12-14）
+  function everLegend(key) {
+    var L = Loot.LEGENDS[key], b = L && game.book && game.book.monsters && game.book.monsters[L.from];
+    return !!(b && b.kills > 0) || hasLegend(key);
+  }
   function newLegend(key) { return hasLegend(key) ? null : Loot.makeLegend(key, castleFloor()); }
 
   // ---------- ダンジョンごとの進み具合（2026-10-21） ----------
@@ -328,7 +333,8 @@ var GameState = (function () {
     }
     var lost = 0;
     (r.items || []).forEach(function (it) {
-      if (it.legend && hasLegend(it.legend)) return;   // 最強武器は1つだけ
+      if (it.legend && !it.dup && hasLegend(it.legend)) return;   // ボスからの最強武器は1つだけ（闇の闘技場で出た物（dup）は2つ目も入る。2026-12-14）
+      delete it.dup;
       if (game.storage.length >= STORAGE_MAX && !it.legend) { lost++; return; } // 倉庫がいっぱい（200）なら持ち帰れない（最強武器はいっぱいでも入る）
       it.id = game.nextId++;
       game.storage.push(it);
@@ -459,7 +465,7 @@ var GameState = (function () {
   }
   // 戦うときの能力（武器・防具・バフ・デバフをふくむ）
   function heroStats(h) {
-    var s = GameData.combatStats(h.base, weaponOf(h), armorOf(h), h.level);
+    var s = GameData.combatStats(seededBase(h), weaponOf(h), armorOf(h), h.level);
     [h.equip.weapon, h.equip.armor].forEach(function (it) {
       if (!it) return;
       it.buff.forEach(function (b) { s[b[0]] += b[1]; });
@@ -489,6 +495,41 @@ var GameState = (function () {
     });
     s.hp = Math.max(1, s.hp); s.mp = Math.max(0, s.mp);
     return s;
+  }
+  // ---------- 熟練の書・能力の実（2026-12-14 保護者の案。闇の闘技場のごほうび） ----------
+  // 熟練の書：1冊で、いまの職の熟練度が ★1つぶん上がる（★7 で止まるので、強くなりすぎない）
+  // 能力の実：1こで、筋力・体力・魔力・知力のどれかが +1。1人が使えるのは、実の種類ごとに SEED_MAX こまで（強くなりすぎないように）
+  //   h.base とは別に h.seeds に数を持つ（レベルの伸びや作りなおしとまざらないように）。強さを出すときに足す
+  var SEED_MAX = 10;
+  var SEEDS = [["str", "筋力の実", "筋力"], ["vit", "体力の実", "体力"], ["mag", "魔力の実", "魔力"], ["int", "知力の実", "知力"]];
+  function seedCount(h, k) { return (h.seeds && h.seeds[k]) || 0; }
+  function seededBase(h) {
+    var b = { str: h.base.str, vit: h.base.vit, mag: h.base.mag, int: h.base.int };
+    if (h.seeds) Object.keys(b).forEach(function (k) { b[k] += h.seeds[k] || 0; });
+    return b;
+  }
+  // 熟練の書を使う。もどり値：覚えたスキルの名前などの行（使えないときは null）
+  function useBook(h) {
+    if (!game || (game.mat.book || 0) < 1 || stars(h) >= MAX_STAR) return null;
+    var st0 = stars(h), up0 = upperList(h), top0 = topList(h);
+    game.mat.book--;
+    h.mastery[h.job] = (h.mastery[h.job] || 0) + starNeed(h.job);
+    var st1 = stars(h), lines = [GameData.JOBS[h.job].name + "の熟練度が ★" + st1 + " になった！"];
+    if (st1 >= MAX_STAR && st0 < MAX_STAR) lines.push(GameData.JOBS[h.job].name + "を極めた！");
+    learnSkills(h).forEach(function (n) { lines.push("スキル「" + n + "」を覚えた！"); });
+    upperList(h).forEach(function (j) { if (up0.indexOf(j) < 0) lines.push("上級職「" + GameData.JOBS[j].name + "」に転職できるようになった！"); });
+    topList(h).forEach(function (j) { if (top0.indexOf(j) < 0) lines.push("最上級職「" + GameData.JOBS[j].name + "」に転職できるようになった！"); });
+    if (!h.setsOpen && upperOpen(h)) { h.setsOpen = true; lines.push("スキルセットの切りかえが使えるようになった！"); }
+    save();
+    return lines;
+  }
+  function useSeed(h, k) {
+    if (!game || (game.mat["seed_" + k] || 0) < 1 || seedCount(h, k) >= SEED_MAX) return false;
+    game.mat["seed_" + k]--;
+    if (!h.seeds) h.seeds = {};
+    h.seeds[k] = seedCount(h, k) + 1;
+    save();
+    return true;
   }
   // セットしているパッシブの効き目を合わせる
   function passiveFx(h) {
@@ -1211,6 +1252,7 @@ var GameState = (function () {
 
   return {
     hasFeather: hasFeather, keyItems: keyItems, KEY_ITEMS: KEY_ITEMS,
+    SEEDS: SEEDS, SEED_MAX: SEED_MAX, seedCount: seedCount, useBook: useBook, useSeed: useSeed,
     STAR_NEED: STAR_NEED, STAR_NEED_UPPER: STAR_NEED_UPPER, STAR_NEED_TOP: STAR_NEED_TOP, MAX_STAR: MAX_STAR, MAX_LEVEL: MAX_LEVEL,
     trainingLeft: trainingLeft, addTraining: addTraining, TRAIN_SEC_PER_DAY: TRAIN_SEC_PER_DAY,
     darkArenaBest: function () { return game && game.darkArena ? game.darkArena.best || 0 : 0; },
@@ -1226,7 +1268,7 @@ var GameState = (function () {
     canEquip: canEquip, heroStats: heroStats, heroWeaponType: heroWeaponType, equipItem: equipItem, unequip: unequip, fixSkills: fixSkills,
     itemValue: itemValue, sellPrice: sellPrice, matOf: matOf, dismantleCount: dismantleCount, releaseValue: releaseValue, release: release,
     shopEquipList: shopEquipList, buyEquip: buyEquip, buyTool: buyTool, useTool: useTool, gainTool: gainTool,
-    rarityUpCost: rarityUpCost, rarityUp: rarityUp, hasLegend: hasLegend, newLegend: newLegend, castleFloor: castleFloor, castleCleared: castleCleared,
+    rarityUpCost: rarityUpCost, rarityUp: rarityUp, hasLegend: hasLegend, everLegend: everLegend, newLegend: newLegend, castleFloor: castleFloor, castleCleared: castleCleared,
     upgradeCost: upgradeCost, upgradeItem: upgradeItem, transferCost: transferCost, transferTargets: transferTargets, transferPlus: transferPlus, rerollItem: rerollItem, allItems: allItems
   };
 })();

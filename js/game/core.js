@@ -1974,15 +1974,20 @@
   // 魔王をたおすと、魔王城の中に開く（ワールドマップの魔王城から）。ダンジョンと同じく知恵の試練を解いて入り、出発の1回に数える（保護者の案）。
   // 相手は最上級職の影3人（職はランダム。技は鏡の王と同じ）。今の闘技場と同じく1人ずつ出てきて交代もする。
   // 3人をたおすと「勝ちぬき」1回。少し休んで（HP・MP を少し回復）、次の3人（DARK_STEP ずつ強い）。
-  // 5分たつか、こちらの3人がたおれたら終わり。勝ちぬいた回数のいちばんよい記録を残す。ごほうびはなし。道具は使えない（今の闘技場と同じ）
+  // 5分たつか、こちらの3人がたおれたら終わり。勝ちぬいた回数のいちばんよい記録を残す。道具は使えない（今の闘技場と同じ）
+  // ごほうび（2026-12-14 保護者の案。前は「なし」）：勝ちぬき1回ごとに、最強の装備がそれぞれ DARK_LEGEND（1%）の確率で出る。
+  //   同じ職の仲間が2人以上いても、それぞれに持たせられるように、もう持っている物も出る（2つ目からも同じ強さ・同じ効き目）。
+  //   出るのは、そのボス・幻獣を一度たおして手に入れたことのある物だけ。試しモードでは出ない
+  // 熟練の書・能力の実（2026-12-14 保護者の案）：勝ちぬき1回ごとに、熟練の書が DARK_BOOK、能力の実（4種からランダム）が DARK_SEED の確率で出る。
+  //   使うのは宿屋の「書と実」（state.js の useBook・useSeed）
   // 影の強さは、こちらの3人の能力（レベル・装備・パッシブ）の平均から決める（数字は仮）：
   //   ふつうの攻撃がこちらの HP の約 DARK_HIT、HP はこちらのふつうの攻撃 DARK_HITS 回ぶん
-  var DARK_SEC = 300, DARK_STEP = 0.15, DARK_HEAL = 0.3, DARK_HIT = 0.08, DARK_HITS = 22;
+  var DARK_SEC = 300, DARK_STEP = 0.15, DARK_HEAL = 0.3, DARK_HIT = 0.08, DARK_HITS = 22, DARK_LEGEND = 0.01, DARK_BOOK = 0.2, DARK_SEED = 0.25;
   function startDarkArena(t) {
     trial = t;
     settings.correct = t.correct; settings.dungeon = "darkarena";
     dg = Dungeon.arenaFloor("castle", "darkarena");
-    arena = { who: "影", dark: { round: 0, wins: 0, beat: 0, left: DARK_SEC, best: GameState.darkArenaBest() }, rivals: [], cur: -1, e: null, next: 0, swapCd: 8, over: false, clock: 0, onEnd: null };
+    arena = { who: "影", dark: { round: 0, wins: 0, beat: 0, left: DARK_SEC, best: GameState.darkArenaBest(), got: [], mat: {} }, rivals: [], cur: -1, e: null, next: 0, swapCd: 8, over: false, clock: 0, onEnd: null };
     var c = arenaBegin();
     applyBlessings(trial.subjects);
     darkRound();
@@ -2016,7 +2021,9 @@
     };
   }
   function darkResult(kind) {
-    return { exp: [0, 0, 0], mastery: [0, 0, 0], gold: 0, mat: { iron: 0, stone: 0 }, items: [], title: null, dungeon: "darkarena", floor: 1, cleared: false, boss: false, kills: {},
+    var mat = { iron: 0, stone: 0 };
+    if (arena) Object.keys(arena.dark.mat).forEach(function (k) { mat[k] = arena.dark.mat[k]; });
+    return { exp: [0, 0, 0], mastery: [0, 0, 0], gold: 0, mat: mat, items: arena ? arena.dark.got.slice() : [], title: null, dungeon: "darkarena", floor: 1, cleared: false, boss: false, kills: {},
              kind: kind, test: !!trial.test, tryMode: !!trial.tryMode, correct: settings.correct, subjects: trial.subjects, skipped: !!trial.skipped, darkWins: arena ? arena.dark.wins : 0 };
   }
   // 3人をたおした：勝ちぬき1回。少し回復して、次の3人
@@ -2025,6 +2032,7 @@
     D.wins++;
     Battle.pop(A.x, A.y - 44, "勝ちぬき " + D.wins + "回！", "#f2c14e", 11);
     Sound.play("levelup");
+    darkLegendRoll();
     Party.members().forEach(function (m) {
       if (m.down) return;
       m.hp = Math.min(m.stats.hp, m.hp + Math.round(m.stats.hp * DARK_HEAL));
@@ -2033,6 +2041,32 @@
     GameState.setAdventure({ state: "finished", result: darkResult("quit") });
     arena.newRound = true; arena.next = 2.2;
   }
+  // 勝ちぬき1回ごとに、最強の装備がそれぞれ 1% で出る（2026-12-14）。dup：もう持っていても倉庫に入れる（state.js の applyResult）
+  function darkLegendRoll() {
+    if (trial.tryMode) return;
+    var D = arena.dark, n = 0;
+    Object.keys(Loot.LEGENDS).forEach(function (key) {
+      if (!GameState.everLegend(key) || Math.random() >= DARK_LEGEND) return;
+      var it = Loot.makeLegend(key, GameState.castleFloor());
+      it.dup = true;
+      D.got.push(it);
+      Battle.pop(A.x, A.y - 60 - 12 * n++, it.name + "！", "#ffd84a", 10);
+    });
+    if (n) Sound.play("boss");
+    // 熟練の書・能力の実
+    var drops = [];
+    if (Math.random() < DARK_BOOK) drops.push(["book", "熟練の書"]);
+    if (Math.random() < DARK_SEED) { var sd = GameState.SEEDS[Math.floor(Math.random() * GameState.SEEDS.length)]; drops.push(["seed_" + sd[0], sd[1]]); }
+    drops.forEach(function (d) {
+      D.mat[d[0]] = (D.mat[d[0]] || 0) + 1;
+      Battle.pop(A.x, A.y - 60 - 12 * n++, d[1] + " +1", "#ff9ad0", 9);
+    });
+  }
+  // 闇の闘技場で手に入れた熟練の書・能力の実の名前（終わりの画面と帰りの画面）
+  function darkMatText(mat) {
+    var list = [["book", "熟練の書"]].concat(GameState.SEEDS.map(function (sd) { return ["seed_" + sd[0], sd[1]]; }));
+    return list.filter(function (x) { return mat[x[0]]; }).map(function (x) { return x[1] + " " + mat[x[0]] + "こ"; }).join("　");
+  }
   // 終わり：kind は timeout（5分たった）・wipe（3人ともたおれた）・quit（やめた）
   function darkEnd(kind) {
     var D = arena.dark, result = darkResult(kind), isNew = D.wins > D.best;
@@ -2040,9 +2074,14 @@
     var lines = [
       kind === "timeout" ? "5分たった！" : kind === "wipe" ? "3人ともたおれてしまった…" : "闘技場を出た。",
       "勝ちぬき " + D.wins + "回　たおした影 " + D.beat + "人",
-      trial.tryMode ? "（試しモードなので、記録には残らない）" : isNew ? "新記録！（これまでのいちばんは " + D.best + "回）" : "これまでのいちばん：" + D.best + "回",
-      "闇の闘技場では、ごほうびは手に入らない。"
+      trial.tryMode ? "（試しモードなので、記録には残らない）" : isNew ? "新記録！（これまでのいちばんは " + D.best + "回）" : "これまでのいちばん：" + D.best + "回"
     ];
+    D.got.forEach(function (it) {
+      var L = Loot.LEGENDS[it.legend];
+      lines.push("最強の" + (L.slot === "armor" ? "防具" : (GameData.WEAPONS[L.base] || { name: "武器" }).name) + "「" + it.name + "」を手に入れた！");
+    });
+    if (darkMatText(D.mat)) lines.push(darkMatText(D.mat) + "（宿屋の「書と実」で使える）");
+    if (!D.got.length) lines.push(trial.tryMode ? "（試しモードでは、最強の装備は出ない）" : "（勝ちぬくたびに、最強の装備がそれぞれ1%の確率で出る）");
     Sound.play(isNew && D.wins > 0 ? "levelup" : "down");
     showStory("闇の闘技場", lines, "拠点にもどる", function () {
       setPaused(false);

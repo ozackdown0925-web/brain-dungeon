@@ -509,19 +509,63 @@ var Town = (function () {
     var st = GameState.stars(h);
     info.appendChild(el("div", "hero-name", h.name + "　" + GameData.JOBS[h.job].name + "　" + "★".repeat(st) + "☆".repeat(GameState.MAX_STAR - st) + "　Lv " + h.level));
     info.appendChild(el("div", "hero-stats", statText(GameState.heroStats(h))));
-    info.appendChild(el("div", "hero-stats", "筋力 " + Math.floor(h.base.str) + "　体力 " + Math.floor(h.base.vit) + "　魔力 " + Math.floor(h.base.mag) + "　知力 " + Math.floor(h.base.int)));
+    info.appendChild(el("div", "hero-stats", GameState.SEEDS.map(function (sd) {   // 能力の実で上がった分は（＋n）で出す（2026-12-14）
+      var n = GameState.seedCount(h, sd[0]);
+      return sd[2] + " " + Math.floor(h.base[sd[0]] + n) + (n ? "（＋" + n + "）" : "");
+    }).join("　")));
     top.appendChild(info);
     bodyEl.appendChild(top);
 
     // 宿屋の中のタブ：「装備」「アクティブ」「パッシブ」（2026-10-19 保護者の案。横長の画面で、左に名前・右にくわしく）
     var tabs = el("div", "tabs");
-    [["equip", "装備"], ["active", "アクティブスキル"], ["passive", "パッシブスキル"], ["training", "訓練場"]].forEach(function (t) {
+    var tabList = [["equip", "装備"], ["active", "アクティブスキル"], ["passive", "パッシブスキル"], ["training", "訓練場"]];
+    if (hasBookOrSeed(g)) tabList.push(["seeds", "書と実"]);   // 闇の闘技場のごほうび（2026-12-14）。持ったことがあれば出す
+    tabList.forEach(function (t) {
       tabs.appendChild(button(t[1], function () { innTab = t[0]; say(""); render(); }, "chip" + (innTab === t[0] ? " sel" : "")));
     });
     bodyEl.appendChild(tabs);
     if (innTab === "equip") { renderInnEquip(g, h); return; }
     if (innTab === "training") { renderTraining(); return; }
+    if (innTab === "seeds") { renderSeeds(g, h); return; }
     renderSkillTab(h, innTab === "passive");
+  }
+
+  // ---------- 宿屋：熟練の書・能力の実（2026-12-14 保護者の案。闇の闘技場のごほうび） ----------
+  function hasBookOrSeed(g) {
+    if ((g.mat.book || 0) > 0 || g.party.some(function (h) { return h.seeds; })) return true;
+    return GameState.SEEDS.some(function (sd) { return (g.mat["seed_" + sd[0]] || 0) > 0; });
+  }
+  function renderSeeds(g, h) {
+    var box = el("div", "");
+    box.appendChild(el("p", "sub", "闇の闘技場で手に入る。熟練の書は1冊で、いまの職の熟練度が ★1つぶん上がる（★7 まで）。能力の実は1こで +1。1人が使えるのは、実の種類ごとに " + GameState.SEED_MAX + "こまで。"));
+    var st = GameState.stars(h), JOB = GameData.JOBS[h.job].name;
+    var row = el("div", "item-line");
+    row.appendChild(el("span", "item-name", "熟練の書　" + (g.mat.book || 0) + "冊　（" + JOB + " ★" + st + "）"));
+    var bb = button(st >= GameState.MAX_STAR ? "もう★7" : "使う", function () {
+      var lines = GameState.useBook(h);
+      if (!lines) return;
+      Sound.play("levelup");
+      say(h.name + "：" + lines.join("　"));
+      render();
+    }, "chip");
+    bb.disabled = (g.mat.book || 0) < 1 || st >= GameState.MAX_STAR;
+    row.appendChild(bb);
+    box.appendChild(row);
+    GameState.SEEDS.forEach(function (sd) {
+      var used = GameState.seedCount(h, sd[0]), have = g.mat["seed_" + sd[0]] || 0;
+      var r = el("div", "item-line");
+      r.appendChild(el("span", "item-name", sd[1] + "　" + have + "こ　（" + h.name + " は " + used + "/" + GameState.SEED_MAX + " 使った）"));
+      var b = button(used >= GameState.SEED_MAX ? "もう使えない" : "使う（" + sd[2] + " +1）", function () {
+        if (!GameState.useSeed(h, sd[0])) return;
+        Sound.play("levelup");
+        say(h.name + " の" + sd[2] + "が 1 上がった！");
+        render();
+      }, "chip");
+      b.disabled = have < 1 || used >= GameState.SEED_MAX;
+      r.appendChild(b);
+      box.appendChild(r);
+    });
+    bodyEl.appendChild(box);
   }
 
   // ---------- 宿屋：訓練場（2026-10-21 保護者の案） ----------
