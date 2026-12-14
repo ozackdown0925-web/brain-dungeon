@@ -1158,7 +1158,7 @@ var GameData = (function () {
   //     石柱のすぐ下（風上に柱がある）にいると、風も羽根もとどかない（柱のかげでしのぐ）。終わると下りてきて、少しつかれる（すきあり）。
   //   光が弱点、闇は効かない。
   ENEMIES.garuda_gj = {
-    name: "ガルーダ", kind: "garuda_gj", boss: true, genju: true, fly: true, hp: 23100, patk: 142, matk: 0, pdef: 13, mdef: 13,
+    name: "ガルーダ", kind: "garuda_gj", boss: true, genju: true, fly: true, hp: 37000, patk: 163, matk: 0, pdef: 13, mdef: 13,
     res: { light: 1.3, dark: 0 }, speed: 48, r: 16, color: "#2e1a40",
     clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
     featherFirst: 2, featherEvery: 3.2, featherEveryHalf: 2.6, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
@@ -1175,7 +1175,7 @@ var GameData = (function () {
   //     まんなかに近いほど大きなダメージ（0.6 秒ごと）。渦のあいだも水柱が出る。終わると、つかれて少し動かない（すきあり）。
   //   草が弱点、水は効かない。
   ENEMIES.levia_gj = {
-    name: "リヴァイアサン", kind: "levia_gj", boss: true, genju: true, hp: 25500, patk: 146, matk: 0, pdef: 14, mdef: 13,
+    name: "リヴァイアサン", kind: "levia_gj", boss: true, genju: true, hp: 40800, patk: 168, matk: 0, pdef: 14, mdef: 13,
     res: { grass: 1.3, water: 0 }, speed: 32, speedHalf: 38, r: 18, color: "#132842",
     reach: 24, windup: 0.5, windupHalf: 0.4, cooldown: 1.3, cooldownHalf: 1.0, biteMult: 1.25,
     jetFirst: 3, jetEvery: 9, jetEveryHalf: 7.5, jetWarn: 0.9, jetLen: 260, jetW: 16, jetMult: 1.5, jets: 5, jetsHalf: 7, jetSpread: 0.26, jetGap: 0.13, jetTime: 0.35,
@@ -1193,7 +1193,7 @@ var GameData = (function () {
   //     強さに関係なく、最大 HP の wrathPct（HP 半分から wrathPctHalf）をへらす。ためのあいだに回復しておく。そのあと tired 秒つかれる。
   //   火が弱点、草は効かない。
   ENEMIES.gaia_gj = {
-    name: "ガイア", kind: "gaia_gj", boss: true, genju: true, hp: 38100, patk: 165, matk: 185, pdef: 14, mdef: 18,
+    name: "ガイア", kind: "gaia_gj", boss: true, genju: true, hp: 61000, patk: 190, matk: 213, pdef: 14, mdef: 18,
     res: { fire: 1.3, grass: 0 }, speed: 34, speedHalf: 40, r: 16, color: "#4f9a48", keepAway: 70,
     staffReach: 26, windup: 0.55, windupHalf: 0.45, cooldown: 1.4, cooldownHalf: 1.1, staffMult: 1.2,
     gseedFirst: 2, gseedEvery: 3.6, gseedEveryHalf: 2.8, seedWarn: 0.5, seeds: 3, seedsHalf: 5, seedSpread: 0.25, seedSpeed: 150, seedMult: 0.9,
@@ -1210,7 +1210,7 @@ var GameData = (function () {
   //     線の上にいなければ当たらない。そのあと tired 秒つかれる（すきあり）。
   //   HP が0になると、第2形態「鏡の王」に変身する（bosses.js の guardDeath）。第3形態は魔獣（maou_beast）。
   ENEMIES.darklord_boss = {
-    name: "闇の王", kind: "darklord_boss", boss: true, maou: 1, hp: 12000, patk: 165, matk: 160, pdef: 15, mdef: 15,
+    name: "闇の王", kind: "darklord_boss", boss: true, maou: 1, hp: 30000, patk: 190, matk: 184, pdef: 15, mdef: 15,
     res: {}, speed: 42, speedHalf: 50, r: 11, color: "#3e2458",
     reach: 22, windup: 0.5, windupHalf: 0.4, comboHits: 3, comboGap: 0.28, comboMult: 0.75, cooldown: 1.3, cooldownHalf: 1.0,
     orbFirst: 3, orbEvery: 4.5, orbEveryHalf: 3.6, orbWarn: 0.5, orbs: 3, orbsHalf: 5, orbSpread: 0.32, orbSpeed: 130, orbMult: 0.9,
@@ -1223,7 +1223,7 @@ var GameData = (function () {
   //   技は仲間が使うときと同じ見た目・同じ動き（2026-12-03 保護者「技のエフェクトが違う」）。よけられるように、地面に予告を出す。
   //   HP が0になると、第3形態の魔獣に変わる（2026-12-03）。
   function mirrorDef(job, name, weapon, more) {
-    var d = { name: name, defeatName: "鏡の王", kind: "mirror_boss", job: job, weapon: weapon, boss: true, maou: 2, hp: 3800, patk: 165, matk: 160, pdef: 15, mdef: 15,
+    var d = { name: name, defeatName: "鏡の王", kind: "mirror_boss", job: job, weapon: weapon, boss: true, maou: 2, hp: 3800, patk: 190, matk: 184, pdef: 15, mdef: 15,
               res: {}, speed: 48, r: 10, color: "#3e2458", keepAway: 0, reach: 22, windup: 0.45, cooldown: 1.2, hitMult: 0.9,
               skillFirst: 2.2, skillEvery: 3.4, skillsBeforeUlt: 4, tired: 1.8, changeTime: 1.4, ultMult: 2.0 };
     for (var k in more) d[k] = more[k];
@@ -1255,7 +1255,8 @@ var GameData = (function () {
     spearR: 40, spearWarn: 1.0, spearMult: 1.2, divineR: 56, divineCharge: 1.2, divineRingMult: 1.0, divineDist: 300, divineW: 30 });
   ENEMIES.darklord_boss.mirrorJobs = ["knightking", "dragoon", "grandarcher", "timesage", "archmage", "wushen", "archbishop", "swordsaint", "champion", "holylancer"];
   ENEMIES.darklord_boss.mirrorCount = 4;
-  ENEMIES.darklord_boss.mirrorHp = 9000;   // 鏡の王の HP は1本（2026-12-03 保護者）。1/4 へるごと・最強技のあとに次の職へ
+  ENEMIES.darklord_boss.mirrorHp = 30000;   // 2026-12-14：9000 → 30000（保護者「ケルベロスが弱い」を受けて、魔王も24階のボス（HP 37000）と見くらべて上げた）
+  // 鏡の王の HP は1本（2026-12-03 保護者）。1/4 へるごと・最強技のあとに次の職へ
   // 魔王・第3形態「魔獣」（2026-12-03。数字は仮）：鏡の王をたおすと、画面が光って白いシルエットが消え、メッセージのあと次元が裂けて出てくる（保護者の案）。
   //   絵は保護者が描いた魔獣（assets/maou/。裂け目・顔・左右の手に分けた）。部屋の上のまんなかの裂け目から顔を出し、裂け目のふちを左右の手がつかむ。
   //   戦いは3段階（2026-12-03 保護者の案）。魔獣の HP のバーは顔の HP（1・2段階目は顔に攻撃がとどかない）。
@@ -1263,7 +1264,7 @@ var GameData = (function () {
   //   2段階目：手（beast_hand。HP handHp）をこわす。手は裂け目のふちをつかんでこじ開けているので、攻撃はしない（2026-12-03 保護者）。
   //     魔獣は闇にそまった幻獣の大技を順に（ultEvery 秒ごと）：リヴァイアサンの大渦 → ケルベロスの地獄の炎 → ガルーダの黒い雷。あいだに闇の息。
   //   3段階目：顔が descend ドット下りてきて、顔に攻撃がとどく。大技は 闇の光線（顔からキングスブレードのような帯を beams 回）→ 闇の半分（画面の左か右の半分 → 反対がわ）→ 闇の大地の怒り（よけられない。最大 HP の wrathPct）。あいだに闇の息。
-  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, sky: true, maou: 3, hp: 16000, patk: 170, matk: 170, pdef: 15, mdef: 15,
+  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, sky: true, maou: 3, hp: 24000, patk: 196, matk: 196, pdef: 15, mdef: 15,
     res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 6000, crystalHp: 5000, descend: 14, wakeDy: 90,
     yEnter: -60, y1: 40, y2: 62, y3: 86, railY: 100, railDx: 92, descendSpeed: 40, swayX: 70, swayTime: 9, blockRX: 40, blockRY: 34,   // 夜空の中の高さ（1→2→3段階）・左右のゆれ・顔のまわりの入れないところ（2026-12-03）
     crystalDx: 150, crystalY: 165, crystalOrbFirst: 2.5, crystalOrbEvery: 4, crystalBeamFirst: 4, crystalBeamEvery: 6.5, crystalBeamWarn: 1.0, crystalBeamLen: 420, crystalBeamW: 26, crystalBeamMult: 1.1,
@@ -1277,8 +1278,8 @@ var GameData = (function () {
     beams: 3, beamLen: 520, beamW: 44, beamWarn: 1.0, beamGap: 1.3, beamMult: 1.8,
     halfWarn: 1.6, halfWarn2: 1.4, halfMult: 2.0,
     wrathCharge: 3.0, wrathErupt: 0.8, wrathPct: 0.4 };
-  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", bossPart: true, hp: 6000, patk: 170, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
-  ENEMIES.beast_crystal = { name: "闇の水晶", kind: "beast_crystal", bossPart: true, hp: 5000, patk: 170, matk: 170, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#6a2aa8" };
+  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", bossPart: true, hp: 9000, patk: 196, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
+  ENEMIES.beast_crystal = { name: "闇の水晶", kind: "beast_crystal", bossPart: true, hp: 7500, patk: 196, matk: 196, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#6a2aa8" };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
@@ -1288,7 +1289,7 @@ var GameData = (function () {
   //     こわせないと、HP rebornHp の割合で生き返り、少し速くなる。たまごのあいだ、まわりに火の粉が落ちる。
   //   水が弱点、火は効かない。
   ENEMIES.phoenix_gj = {
-    name: "フェニックス", kind: "phoenix_gj", boss: true, genju: true, fly: true, hp: 24500, patk: 152, matk: 0, pdef: 13, mdef: 14,
+    name: "フェニックス", kind: "phoenix_gj", boss: true, genju: true, fly: true, hp: 39200, patk: 175, matk: 0, pdef: 13, mdef: 14,
     res: { water: 1.3, fire: 0 }, speed: 50, r: 16, color: "#e04a10",
     clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
     featherFirst: 2, featherEvery: 3.4, featherEveryHalf: 2.8, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
@@ -1307,7 +1308,7 @@ var GameData = (function () {
   //     quakeWarn 秒後に地面がさけて大ダメージ（線のあいだへにげる）。たたきつけは quakeWaves 回（2回目は線を 22.5 度回す。HP 半分から回数が増え、予告が短くなる）。
   //   光が弱点、闇は効かない。
   ENEMIES.jormun_gj = {
-    name: "ヨルムンガンド", kind: "jormun_gj", boss: true, genju: true, hp: 34100, patk: 160, matk: 0, pdef: 15, mdef: 14,
+    name: "ヨルムンガンド", kind: "jormun_gj", boss: true, genju: true, hp: 54600, patk: 184, matk: 0, pdef: 15, mdef: 14,
     res: { light: 1.3, dark: 0 }, speed: 42, speedHalf: 50, r: 16, color: "#1e4024", segs: 22, segGap: 9,
     whipReach: 26, windup: 0.5, windupHalf: 0.4, cooldown: 1.4, cooldownHalf: 1.1, whipMult: 1.3,
     jvenomFirst: 3, jvenomEvery: 8, jvenomEveryHalf: 6.5, venomWarn: 0.7, venomClouds: 4, venomCloudsHalf: 6, venomSpread: 0.4, venomR: 22, venomTime: 3.5, venomMult: 0.5,
@@ -1316,7 +1317,7 @@ var GameData = (function () {
     bigMoves: ["quake", "coil"], quakeWaves: 2, quakeWavesHalf: 3, quakeW: 28, quakeWarn: 1.6, quakeWarnHalf: 1.35, quakeGap: 1.1, quakeErupt: 0.5, quakeMult: 2.0, quakeRest: 1.2
   };
   ENEMIES.cerberus_gj = {
-    name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 20100, patk: 136, matk: 0, pdef: 13, mdef: 12,
+    name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 32200, patk: 156, matk: 0, pdef: 13, mdef: 12,
     res: { water: 1.3, fire: 0 }, speed: 34, speedHalf: 40, r: 18, color: "#3a3250",
     reach: 22, windup: 0.45, cooldown: 1.4, cooldownHalf: 1.1, biteMult: 0.55, bites: 3, biteGap: 0.18,
     chargeWarn: 0.85, chargeSpeed: 300, chargeMult: 1.8, chargeEvery: 9,
@@ -1654,6 +1655,8 @@ var GameData = (function () {
     //   castle：魔王城のこの階（そのダンジョンのよみがえったボス）をたおすと開く。デバッグ用のセーブと全開放の試しでは、いつでも入れる（worldmap.js）。
     //   開く順（2026-12-14 保護者「召喚士の熟練度順に出ないとへん」）：召喚士の★の順に、ケルベロス 2階 → ガルーダ 6階 → リヴァイアサン 10階 →
     //     フェニックス 14階 → ヨルムンガンド 18階 → ガイア 22階（最強武器とかわりばんこ）。強さもこの順（よみがえったボスのその階の HP に合わせる）。祠の場所（at）は前のまま。
+    //     幻獣の強さ（2026-12-14 保護者「ケルベロスが思ったより弱かった。Lv50 で回復なし・だれもたおれずにゴリ押しで勝てた」）：
+    //       その階のよみがえったボスより強くする。HP はボスの約1.7倍（フェニックスはたまごのぶん少なめ）、攻撃は約1.15倍。数字は仮
     //     （2026-12-03〜12-14 は、ガイア 2階 → ヨルムンガンド 4階 → ケルベロス 12階 → ガルーダ 14階 → リヴァイアサン 22階 → フェニックス 24階だった）
     //   深さは魔王城のその階（109＋階）。部屋の型と道中の敵は、今は湖底神殿のもの（theme: temple）。装備の段はプラチナ（ダイヤの段ができたら上げる）。
     //   前後の文は Claude が書いた仮の文（保護者があとで直す）
