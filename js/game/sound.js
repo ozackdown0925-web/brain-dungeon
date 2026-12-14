@@ -15,7 +15,8 @@ var Sound = (function () {
       // タイトル・村・ワールドマップは、音楽の卵（ontama-m.com）の曲。曲単体の配布が禁止なので、GAS から受け取る（docs/credits.md）
       title: "gas:izanai.mp3", town: "gas:michinarini.mp3", world: "gas:boukensyanoayumi.mp3",
       trial: "bgm_crystal_caverns.mp3", dungeon: "bgm_leading_the_charge.mp3", boss: "bgm_locrian_chipdoom.mp3",
-      castle: "bgm_maou_castle.mp3"   // 魔王城のふつうの階（2026-12-14。保護者が Suno で作った曲。docs/credits.md）
+      castle: "bgm_maou_castle.mp3",  // 魔王城のふつうの階（2026-12-14。保護者が Suno で作った曲。docs/credits.md）
+      maou: "bgm_maou_battle.mp3"     // 魔王戦（玉座の間・バルコニー。2026-12-15。保護者が Suno で作った曲。docs/credits.md）
     },
     se: {
       click: "se_click.mp3", ok: "se_accept.mp3", cancel: "se_click_2.mp3",                                        // 画面のボタン
@@ -32,7 +33,7 @@ var Sound = (function () {
   var FALLBACK = { title: "bgm_lich_king_ascendant.mp3", town: "bgm_lazy_river_rally.mp3", world: "bgm_rainy_foothills.mp3" };
   var FALLBACK_LOOP = { title: 37.317, town: 38.519, world: 36.364 };
   var LOOP = {
-    trial: 33.391, dungeon: 78.367, boss: 117.736, castle: 88.87
+    trial: 33.391, dungeon: 78.367, boss: 117.736, castle: 88.87, maou: 146.76
   };
   var VOL = { bgm: 0.45, se: 0.8 };
 

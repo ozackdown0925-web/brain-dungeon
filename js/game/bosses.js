@@ -2800,7 +2800,7 @@ var Bosses = (function () {
       }
       if (m.moved && m.t > 6.8) e.noBar = false;
       if (m.moved && m.t > 6.8) e.hp = Math.max(1, Math.round(e.maxHp * Math.min(1, (m.t - 6.8) / 1.8)));   // HP のバーがたまっていく
-      if (!m.roar && m.t >= 8.0) { m.roar = true; shake(4, 0.8); Sound.play("boss"); Sound.bgm("boss"); Battle.pop(e.x, e.y - 70, "魔獣があらわれた！", "#ef5b5b", 11); }
+      if (!m.roar && m.t >= 8.0) { m.roar = true; shake(4, 0.8); Sound.play("boss"); Sound.bgm("maou"); Battle.pop(e.x, e.y - 70, "魔獣があらわれた！", "#ef5b5b", 11); }
       if (m.t >= 4.6 && !m.rip) { m.rip = true; Sound.play("hit"); }
     }
     if (m.t < m.dur) return;
