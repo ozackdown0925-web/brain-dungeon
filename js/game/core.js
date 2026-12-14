@@ -1807,7 +1807,8 @@
     var c = dg.cells[curKey];
     return c && c.balcony ? "" : "maou";
   }
-  function dungeonBgm() { return settings.dungeon === "castle" ? "castle" : "dungeon"; }
+  // 魔王の階（玉座の間がある階。魔王城25階と、試しの玉座の間）は、魔王戦が始まるまで無音（2026-12-15 保護者：ふつうのダンジョンの曲が流れていた）
+  function dungeonBgm() { return dg && dg.bossInfo && dg.bossInfo.room === "throne" ? "" : settings.dungeon === "castle" ? "castle" : "dungeon"; }
   function startTraining(cfg) {
     if (GameState.trainingLeft() <= 0) { Town.openTraining(); return; }   // 今日の10分は使いきった（宿屋の画面でも入れないようにしている）
     training = { type: cfg.type, attack: !!cfg.attack, res: cfg.res || {}, statue: null, respawn: 0, clock: 0, unsaved: 0, ending: false };
