@@ -397,7 +397,8 @@ var Base = (function () {
     var r = rep.result;
     box.appendChild(el("h3", "", r.cleared ? GameData.floorLabel(r.floor, r.dungeon) + "をクリアして、" + GameState.baseName() + "にもどった" : GameState.baseName() + "にもどった"));
     if (rep.note) box.appendChild(el("p", "", rep.note));
-    if (!r.tryMode) box.appendChild(el("p", "", "持ち帰ったもの：" + r.gold + "G　鉱石 " + r.mat.iron + "　魔石 " + r.mat.stone + (r.mat.gem ? "　宝玉 " + r.mat.gem : "") + "　装備 " + r.items.length + "個" + (r.title ? "　称号「" + r.title + "」" : "")));
+    if (!r.tryMode) box.appendChild(el("p", "", "持ち帰ったもの：" + r.gold + "G　鉱石 " + r.mat.iron + "　魔石 " + r.mat.stone + (r.mat.gem ? "　宝玉 " + r.mat.gem : "") + (r.mat.book ? "　熟練の書 " + r.mat.book : "") +
+      GameState.SEEDS.map(function (sd) { return r.mat["seed_" + sd[0]] ? "　" + sd[1] + " " + r.mat["seed_" + sd[0]] : ""; }).join("") + "　装備 " + r.items.length + "個" + (r.title ? "　称号「" + r.title + "」" : "")));
     if (rep.people.some(function (p) { return p.lines.some(function (t) { return t.indexOf("レベルが") === 0; }); })) Sound.play("levelup");
     rep.people.forEach(function (p) {
       var d = el("div", "rep-person");
