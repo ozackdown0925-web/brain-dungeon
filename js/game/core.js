@@ -217,7 +217,7 @@
       // ボスに挑んだときのようす（残り時間と仲間のHP・MP）を覚えておく。3人ともたおれたら、1回だけここからやり直せる（2026-10-21）
       if (!run.bossSave) run.bossSave = { time: run.timeLeft, party: Party.members().map(function (m) { return { hp: m.hp, mp: m.mp, down: m.down }; }) };
       if (!dg.bossMet) {
-        dg.bossMet = true; Sound.bgm("boss");
+        dg.bossMet = true; Sound.bgm(bossBgm());
         Sound.play("boss");
         showStory(GameData.ENEMIES[dg.bossInfo.enemy].name, dg.bossInfo.before, "たたかう！", function () { say("つるが道をふさいだ！"); });
       }
@@ -1685,7 +1685,7 @@
     // ボスの部屋に入りなおす（ボスは HP 満タンで、もう一度。前の文章は出さない）
     var rk = curKey, rc = dg.cells[rk];   // 魔王の階は、玉座の間でもバルコニーでも、その部屋に入りなおす
     enterRoom(rk, (rc && rc.doors[0]) || "w");
-    Sound.bgm("boss");
+    Sound.bgm(bossBgm());
     say("もう一度、ボスに挑む！ これが最後のチャンス");
     updateButtons(true);
     snapshot();
@@ -1800,6 +1800,13 @@
   // 画面の右に、1秒あたりのダメージ（最近10秒）・合計ダメージ・使った MP・こわした回数とかかった時間を出す。
   var training = null;
   // ダンジョンの曲：魔王城は専用の曲（2026-12-14 保護者が Suno で作った曲）
+  // ボス戦の曲：魔王の階（玉座の間がある階）は魔王戦の曲、それ以外はボスの曲（2026-12-15）
+  // バルコニー（魔獣）は、魔獣があらわれるまで無音。あらわれたら魔獣の曲（bosses.js）
+  function bossBgm() {
+    if (!(dg && dg.bossInfo && dg.bossInfo.room === "throne")) return "boss";
+    var c = dg.cells[curKey];
+    return c && c.balcony ? "" : "maou";
+  }
   function dungeonBgm() { return settings.dungeon === "castle" ? "castle" : "dungeon"; }
   function startTraining(cfg) {
     if (GameState.trainingLeft() <= 0) { Town.openTraining(); return; }   // 今日の10分は使いきった（宿屋の画面でも入れないようにしている）
