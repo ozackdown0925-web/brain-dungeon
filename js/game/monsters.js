@@ -3971,6 +3971,101 @@ var Monsters = (function () {
   SMALL_PAL.stone_guard = { A: "#140c1c", l: "#6e8c8e", m: "#a8c4c0", s: "#c8dcd8", f: "#a8c4c0", n: "#6e8c8e", x: "#466068", z: "#466068", Z: "#6e8c8e",
                             h: "#2a4048", p: "#2a4048", j: "#466068", k: "#7ff0ff", y: "#a8c4c0", o: "#6e8c8e", q: "#466068", r: "#6e8c8e" };
   SMALL.priest = SMALL.shadow_mage;
+  // ---- 魔王城の敵（2026-12-14）。Claude が描いた ----
+  // 闇の騎士：黒むらさきのかぶとと、よろい。かぶとのすきまに赤い目。頭にむらさきの飾り、後ろにマント。大剣は enemies.js で重ねる
+  SMALL.dark_knight = {
+    down: [
+      "................",
+      ".......AA.......",
+      "......AkkA......",
+      ".....AAkkAA.....",
+      "....AgggGGGA....",
+      "...AgGGGGGGhA...",
+      "...AgAAAAAAhA...",
+      "...AGArAArAhA...",
+      "...AGGAAAAhhA...",
+      "....AhhhhhhA....",
+      "..AAAAGhhGAAAA..",
+      ".AggGAgGGhAGhhA.",
+      ".AgGhAGkkhAhhhA.",
+      ".AGhhAkKKkAhhhA.",
+      ".AAAAAhkkhAAAAA.",
+      ".AgGAAGhhhAAhhA.",
+      ".AGhAAAAAAAAhhA.",
+      "..AAAGhhAGhhAA..",
+      "....AGhAAGhA....",
+      "....AGhAAGhA....",
+      "....AghAAghA....",
+      "...AAGhAAGhAA...",
+      "...AAAAAAAAAA...",
+      "................"
+    ],
+    up: [
+      "................",
+      ".......AA.......",
+      "......AkkA......",
+      ".....AAkkAA.....",
+      "....AGGGGggA....",
+      "...AhGGGGGggA...",
+      "...AhGGGGGGgA...",
+      "...AhhGGGGGgA...",
+      "...AhhhGGGGhA...",
+      "....AhhhhhhA....",
+      "..AAAAkkkkAAAA..",
+      ".AhhGAkKKkAGggA.",
+      ".AhhhAkKKkAhGgA.",
+      ".AhhhAkKKkAhhGA.",
+      ".AAAAAkKKkAAAAA.",
+      ".AhhAAkKKkAAGgA.",
+      ".AhhAAAkkAAAAhGA",
+      "..AAAkKKKKkAAA..",
+      "....AhGAAhGA....",
+      "....AhGAAhGA....",
+      "....AhgAAhgA....",
+      "...AAhGAAhGAA...",
+      "...AAAAAAAAAA...",
+      "................"
+    ],
+    side: [
+      "................",
+      "........AA......",
+      ".......AkkA.....",
+      "......AAkkAA....",
+      ".....AgggGGGA...",
+      "....AgGGGGGhhA..",
+      "....AAAAAGGhhA..",
+      "....ArAAAGGhhA..",
+      "....AAAAGGhhhA..",
+      ".....AhhhhhhA...",
+      "....AAGhhhGAA...",
+      "...AgGAhhGhAkA..",
+      "...AGhAGhhAkKA..",
+      "...AhhAkhhAkKA..",
+      "...AAAAkkhAkKA..",
+      "....AGhhhhAkKA..",
+      "....AAAAAAAkKA..",
+      ".....AGhAGhAAA..",
+      ".....AGhAGhA....",
+      ".....AGhAGhA....",
+      ".....AghAghA....",
+      "....AAGhAGhAA...",
+      "....AAAAAAAAA...",
+      "................"
+    ]
+  };
+
+  SMALL_PAL.dark_knight = { A: "#140c1c", g: "#6a5a86", G: "#3e3456", h: "#261e34", r: "#ff3a3a", k: "#8a2ab0", K: "#4e1a6a" };
+  // ガーゴイル：ハーピーの形を、黒っぽい石の体・石の翼・赤く光る目にして、頭に2本の角をつけた
+  SMALL.gargoyle = {};
+  Object.keys(SMALL.harpy).forEach(function (dk) {
+    SMALL.gargoyle[dk] = SMALL.harpy[dk].map(function (row, y) {
+      if (y === 3 && row === "......AAAA......") return "....A.AAAA.A....";
+      if (y === 2 && SMALL.harpy[dk][3] === "......AAAA......") return "....A......A....";
+      return row;
+    });
+  });
+  SMALL_PAL.gargoyle = { A: "#140c1c", h: "#3e3a48", H: "#5e5a6a", s: "#8a8494", S: "#5e5a6a", e: "#ff3a3a", w: "#7a7488", W: "#4e4a5a", v: "#2e2a38",
+                         f: "#9a94a6", y: "#c8c0d0", Y: "#6e6878", k: "#ff3a3a" };
   SMALL_PAL.priest = palWith({ L: "#3a8ab0", M: "#1c4a6a", K: "#bff4ff", Y: "#c8a040" });
   // 神殿ウツボ：床の石のすきまから、くねった体を出している。口を大きくあけて、歯が見える。正面の絵だけ（どの向きも同じ絵）
   SMALL.moray = { down: [
@@ -6639,12 +6734,28 @@ var Monsters = (function () {
     return { dir: face.y < 0 ? "up" : "down", flip: false };
   }
   // ふつうの敵の絵。frame：stand・walkA・walkB（蜂は stand・flap）
-  function small(type, dir, frame, white) {
-    var k = type + "|" + dir + "|" + frame + "|" + (white ? 1 : 0);
+  // 魔王城のふつうの敵（2026-12-14 保護者「色が昔のままに見えた」）：もとの色を残して、むらさきがかった暗い色にする（部屋の duskify より少し明るく。床に沈まないように）
+  var darkPals = {};
+  function darkPal(type) {
+    if (darkPals[type]) return darkPals[type];
+    var src = SMALL_PAL[type] || PAL, out = {}, k;
+    for (k in src) {
+      var c = src[k];
+      if (k === "A" || typeof c !== "string" || c.charAt(0) !== "#" || c.length !== 7) { out[k] = c; continue; }
+      var r = parseInt(c.substr(1, 2), 16), g = parseInt(c.substr(3, 2), 16), b = parseInt(c.substr(5, 2), 16);
+      r = Math.min(255, Math.round(r * 0.66 + 24)); g = Math.min(255, Math.round(g * 0.55 + 6)); b = Math.min(255, Math.round(b * 0.72 + 44));
+      out[k] = "#" + [r, g, b].map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("");
+    }
+    darkPals[type] = out;
+    return out;
+  }
+  function small(type, dir, frame, white, dark) {
+    var k = type + "|" + dir + "|" + frame + "|" + (white ? 1 : 0) + (dark ? "|d" : "");
     if (cache[k]) return cache[k];
+    var pal = dark ? darkPal(type) : SMALL_PAL[type];
     var ph = !SMALL[type] && PLACEHOLDER[type];
     var m = SMALL[type] || (ph && SMALL[ph.base]) || SMALL.goblin_sword;
-    if (frame === "flap") { cache[k] = toCanvas(grid(m[dir + "B"] || m[dir] || m.down), false, white, SMALL_PAL[type]); return cache[k]; }
+    if (frame === "flap") { cache[k] = toCanvas(grid(m[dir + "B"] || m[dir] || m.down), false, white, pal); return cache[k]; }
     var g = grid(m[dir] || m.down);
     var sw = STATUE[type] || (ph && ph.swap);
     if (sw) g = g.map(function (row) { return row.map(function (ch) { return sw[ch] || ch; }); });
@@ -6655,7 +6766,7 @@ var Monsters = (function () {
       if (dir === "side") { if (a) lift(g, 0, 7); else lift(g, 8, 15); }
       else { if (a) lift(g, 2, 7); else lift(g, 8, 13); }
     }
-    cache[k] = toCanvas(g, false, white, SMALL_PAL[type]);
+    cache[k] = toCanvas(g, false, white, pal);
     return cache[k];
   }
   // 足もと（x, y）を基準に描く
@@ -6663,8 +6774,8 @@ var Monsters = (function () {
     var d = dirOf(e.face), ph = Math.sin(e.walk || 0), moving = e.def.speed > 0 && (e.state === "chase" || e.state === "charge");
     var frame = !moving ? "stand" : ph > 0.3 ? "walkA" : ph < -0.3 ? "walkB" : "stand";
     if (e.type === "vine" || e.type === "raff_bud") d = { dir: "down", flip: false };
-    if (e.def.kind === "bee") frame = Math.floor(Date.now() / (e.type === "bat" || e.type === "crystal_bat" || e.type === "flame_bat" || e.type === "harpy" ? 110 : 70)) % 2 ? "flap" : "stand";   // 蜂と大コウモリとハーピーは、いつもはばたく
-    var img = small(e.type, d.dir, frame, e.flash > 0);
+    if (e.def.kind === "bee") frame = Math.floor(Date.now() / (e.type === "bat" || e.type === "crystal_bat" || e.type === "flame_bat" || e.type === "harpy" || e.type === "gargoyle" ? 110 : 70)) % 2 ? "flap" : "stand";   // 蜂と大コウモリとハーピーは、いつもはばたく
+    var img = small(e.type, d.dir, frame, e.flash > 0, e.dark);
     ctx.save();
     if (d.flip) { ctx.translate(Math.round(x), 0); ctx.scale(-1, 1); ctx.drawImage(img, -8, Math.round(y) - img.height); }
     else ctx.drawImage(img, Math.round(x) - 8, Math.round(y) - img.height);

@@ -319,7 +319,7 @@ var Dungeon = (function () {
     dungeon = GameData.dungeonOf(dungeon).id;
     if (GameData.isBossFloor(dungeon, floor)) return tagDungeon(generateBoss(floor, seed, dungeon), dungeon);
     var look = GameData.lookOf(dungeon, floor), dark = look.dungeon !== dungeon, lf = look.floor, ld = look.dungeon;
-    var rnd = rng(seed);
+    var rnd = rng(seed), mixRnd = rng(seed + 7919);   // 魔王城の敵をまぜる乱数は別にする（部屋の形や宝箱の場所は前と同じになる）
     var lay = layout(rnd);
     var cells = {};
     var ROOMS = roomsFor(ld), theme = GameData.dungeonOf(ld).theme;
@@ -347,6 +347,7 @@ var Dungeon = (function () {
       c.name = ROOMS[c.tpl].name;
       c.center = centerSpot(c.room);
       c.enemies = placeEnemies(rnd, c.room, c.doors, lf, c.kind === "start" ? { x: c.center.x / World.TILE, y: c.center.y / World.TILE } : null, ld);
+      if (dark) castleMix(mixRnd, c.enemies, floor);
       c.visited = false;
     });
     var dg = {
@@ -358,6 +359,19 @@ var Dungeon = (function () {
   }
   // 魔王城の部屋（2026-12-03 保護者「魔王城の絵を」）：部屋の形と敵はもとのダンジョンのまま、絵は城の中にする。
   //   床は黒むらさきの石だたみ、かべは城の黒い石かべ（theme castle。tiles.js）。木（T）は城のかべのかたまりにする（通れないのは同じ）
+  // 魔王城の敵をまぜる（2026-12-14 保護者の案）：もとのダンジョンの敵の群れの何体かを、闇の騎士かガーゴイルにする。
+  //   部屋ごとに1体（敵が4体以上なら2体）。上の階（13階から）は、もう1体ふえることがある
+  function castleMix(rnd, list, floor) {
+    var idx = [];
+    list.forEach(function (e, i) { if (!e.boss && e.type !== "nest" && e.type !== "vine") idx.push(i); });
+    if (!idx.length) return;
+    var n = idx.length >= 4 ? 2 : 1;
+    if (floor >= 13 && idx.length >= 3 && rnd() < 0.5) n++;
+    for (var k = 0; k < n && idx.length; k++) {
+      var j = Math.floor(rnd() * idx.length), i = idx.splice(j, 1)[0];
+      list[i].type = rnd() < 0.55 ? "dark_knight" : "gargoyle";
+    }
+  }
   function castleize(room) {
     for (var y = 0; y < room.h; y++) for (var x = 0; x < room.w; x++) if (room.tile(x, y) === "T") room.setTile(x, y, "#");
     room.theme = "castle";
@@ -371,7 +385,7 @@ var Dungeon = (function () {
     var rnd = rng(seed);
     var info = GameData.bossInfo(dungeon, floor);
     var look = GameData.lookOf(dungeon, floor), dark = look.dungeon !== dungeon, lf = look.floor, ld = look.dungeon;
-    var cells = {};
+    var cells = {}, mixRnd = rng(seed + 7919);
     var ROOMS = roomsFor(ld), theme = GameData.dungeonOf(ld).theme;
     var mid = Math.floor(rnd() * ROOMS.length);
     if (mid === 0) mid = 1; // 入口の部屋（ひろば）とちがう型にする
@@ -388,6 +402,7 @@ var Dungeon = (function () {
       if (dark) castleize(c.room);
       c.center = centerSpot(c.room);
       c.enemies = p.kind === "exit" ? [] : placeEnemies(rnd, c.room, c.doors, lf, p.kind === "start" ? { x: c.center.x / World.TILE, y: c.center.y / World.TILE } : null, ld);
+      if (dark) castleMix(mixRnd, c.enemies, floor);
       cells[key(p.x, p.y)] = c;
     });
     var bc = cells[key(3, 1)];

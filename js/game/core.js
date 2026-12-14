@@ -1920,7 +1920,9 @@
     if (!D || e.def.boss) return;
     var G = D.groups ? GameData.lookOf(dg.dungeon, dg.floor).group : null;   // 魔王城は、4階ひと組ごとの上のせ（2026-11-21）
     var t = (G && G.foeType && G.foeType[e.type]) || (D.foeType && D.foeType[e.type]) || {};   // 敵の種類ごとの上のせ（オオカミなど）
-    var hm = (D.foeHp || 1) * (t.hp || 1), am = (D.foeAtk || 1) * (t.atk || 1);
+    var mu = G && G.mul && !e.def.castleFoe ? G.mul : {};   // 魔王城：組ごとの上のせ（2026-12-14 保護者「手応え的に弱かった」）。闇の騎士・ガーゴイルは、はじめから魔王城の強さ
+    var hm = (D.foeHp || 1) * (t.hp || 1) * (mu.hp || 1), am = (D.foeAtk || 1) * (t.atk || 1) * (mu.atk || 1);
+    if (G && !e.def.castleFoe) e.dark = true;   // 魔王城のふつうの敵は、闇の色で描く（闇の騎士・ガーゴイルは、はじめから闇の色）
     if (hm !== 1) { e.maxHp = Math.round(e.maxHp * hm); e.hp = e.maxHp; }
     if (am !== 1) { e.patk = Math.round(e.patk * am * 10) / 10; e.matk = Math.round(e.matk * am * 10) / 10; }
   }
