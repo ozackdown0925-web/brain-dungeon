@@ -8,7 +8,10 @@ var Party = (function () {
   var members = [];
   var active = 0;
   var switchCd = 0;
-  var keyUsed = {};   // 大事なもの（不死鳥の羽・世界蛇のうろこ）を、この階で使ったか（2026-12-01 保護者：道具として使う。1回だけ使えて、なくならない）
+  // 大事なもの（不死鳥の羽・世界蛇のうろこ・大地のめぐみ）の待ち時間（のこり秒）。2026-12-01 は「1つの階で1回」だったが、
+  //   2026-12-14 保護者「回復は必須なので、お宝の回復の制限をなくしたい」：待ち時間 KEY_CD 秒で何度でも使える（なくならない）
+  var KEY_CD = 60;
+  var keyUsed = {};
   var actor = {
     x: 0, y: 0, r: 6, face: { x: 1, y: 0 }, walk: 0,
     wait: 0, swing: 0, swingArc: 1, swingReach: 18, swingColor: "#fff",
@@ -98,6 +101,7 @@ var Party = (function () {
 
   function tick(dt) {
     switchCd = Math.max(0, switchCd - dt);
+    for (var kk in keyUsed) keyUsed[kk] = Math.max(0, keyUsed[kk] - dt);
     members.forEach(function (c, i) {
       for (var id in c.ct) c.ct[id] = Math.max(0, c.ct[id] - dt);
       if (c.down) return;
@@ -189,7 +193,7 @@ var Party = (function () {
     actor: actor, teamMax: teamMax, hpAgo: hpAgo, skillsOf: skillsOf, flipSet: flipSet, makeChar: makeChar, fromHero: fromHero, recalc: recalc, eff: eff, setup: setup, current: current,
     members: function () { return members; }, activeIndex: function () { return active; },
     canSwitch: canSwitch, switchNext: switchNext, switchTo: switchTo, switchCd: function () { return switchCd; },
-    keyUsed: function (k) { return !!keyUsed[k]; }, useKey: function (k) { keyUsed[k] = true; },
+    keyUsed: function (k) { return (keyUsed[k] || 0) > 0; }, keyCd: function (k) { return keyUsed[k] || 0; }, useKey: function (k) { keyUsed[k] = KEY_CD; },
     tick: tick, addStatus: addStatus, cure: cure, hurtActive: hurtActive, allDown: allDown, resetAll: resetAll
   };
 })();
