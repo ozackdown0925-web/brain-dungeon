@@ -332,6 +332,9 @@ var GameState = (function () {
       if (game.storage.length >= STORAGE_MAX && !it.legend) { lost++; return; } // 倉庫がいっぱい（200）なら持ち帰れない（最強武器はいっぱいでも入る）
       it.id = game.nextId++;
       game.storage.push(it);
+      // 最強の装備は、帰りの結果の画面でも知らせる（2026-12-14 保護者「気づいたら持ってた」。ボスをたおしたときの文だけだと見のがしやすい）
+      var LG = it.legend && Loot.LEGENDS[it.legend];
+      if (LG) report.push({ name: "", raw: true, lines: ["最強の" + (LG.slot === "armor" ? "防具" : (GameData.WEAPONS[LG.base] || { name: "武器" }).name) + "「" + LG.name + "」を持ち帰った！（倉庫に入れた。宿屋で装備できる）"], exp: 0 });
       if (game.book.items.indexOf(it.base) < 0) game.book.items.push(it.base);
     });
     Object.keys(r.kills || {}).forEach(function (t) {
@@ -344,6 +347,7 @@ var GameState = (function () {
     });
     if (r.title && game.titles.indexOf(r.title) < 0) game.titles.push(r.title);
     var open0 = GameData.DUNGEON_ORDER.filter(function (id) { return unlocked(id); }), shop0 = shopTier();
+    var cf0 = castleFloor(), topBefore = game.party.map(function (h) { return topList(h); });   // 魔王城のボスで開くもの（幻獣の祠・召喚士）を知らせるため
     if (r.cleared) {
       var pg = progressOf(r.dungeon);
       pg.deepest = Math.max(pg.deepest, r.floor);
@@ -362,6 +366,23 @@ var GameState = (function () {
         }
         report.push({ name: "", raw: true, lines: [GameData.dungeonOf(id).name + "への道が開けた！（ワールドマップで選べる）"], exp: 0 });
       });
+      // 魔王城のよみがえったボスをたおして、幻獣の祠が開いた（2026-12-14 保護者の希望：開いたことをその場で知らせる）
+      var cf1 = castleFloor(), C = GameData.DUNGEONS.castle;
+      if (C && cf1 > cf0) {
+        Object.keys(GameData.DUNGEONS).forEach(function (id) {
+          var S = GameData.DUNGEONS[id];
+          if (!S.genju || !S.castle || S.castle <= cf0 || S.castle > cf1) return;
+          var at = GameData.dungeonOf(S.at);   // 祠は、そのダンジョンのいちばん奥の次の階（worldmap.js と同じ）
+          report.push({ name: "", raw: true, lines: [at.name + "のいちばん奥（" + (at.floors + 1) + "階）に、「" + S.name + "」が開いた！（ワールドマップで" + at.name + "を選ぶと入れる）"], exp: 0 });
+        });
+        // 召喚士になれるようになった（魔王城2階のボスも条件。仲間ごとの行は、ここで足す）
+        game.party.forEach(function (h, i) {
+          topList(h).forEach(function (j) {
+            if (topBefore[i].indexOf(j) >= 0) return;
+            report.push({ name: h.name, lines: ["＠最上級職「" + GameData.JOBS[j].name + "」に転職できるようになった！（転職の神殿で。最上級職はパッシブの枠が4つになる）"], exp: 0 });
+          });
+        });
+      }
       var st = shopTier();
       if (st > shop0) {
         var newTools = TOOL_ORDER.filter(function (k) { return (TOOLS[k].tier || 0) > shop0 && (TOOLS[k].tier || 0) <= st; }).map(function (k) { return TOOLS[k].name; });
