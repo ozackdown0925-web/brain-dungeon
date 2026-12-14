@@ -369,8 +369,8 @@ var GameState = (function () {
         Object.keys(GameData.DUNGEONS).forEach(function (id) {
           var S = GameData.DUNGEONS[id];
           if (!S.genju || !S.castle || S.castle <= cf0 || S.castle > cf1) return;
-          var g = C.groups[S.castle / 2 - 1], at = GameData.dungeonOf(S.at);
-          report.push({ name: "", raw: true, lines: [at.name + "のいちばん奥" + (g && g.bossFloor ? "（" + (g.bossFloor + 1) + "階）" : "") + "に、「" + S.name + "」が開いた！（ワールドマップで" + at.name + "を選ぶと入れる）"], exp: 0 });
+          var at = GameData.dungeonOf(S.at);   // 祠は、そのダンジョンのいちばん奥の次の階（worldmap.js と同じ）
+          report.push({ name: "", raw: true, lines: [at.name + "のいちばん奥（" + (at.floors + 1) + "階）に、「" + S.name + "」が開いた！（ワールドマップで" + at.name + "を選ぶと入れる）"], exp: 0 });
         });
         // 召喚士になれるようになった（魔王城2階のボスも条件。仲間ごとの行は、ここで足す）
         game.party.forEach(function (h, i) {

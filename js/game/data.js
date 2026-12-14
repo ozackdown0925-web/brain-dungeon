@@ -1139,7 +1139,7 @@ var GameData = (function () {
   // ---- 幻獣（召喚士の幻獣の祠。2026-11-22 保護者と決定：祠のボス戦と呼び出しのスキルを1体ずつ作る） ----
   // 祠は魔王城の主をたおすと開く（魔王城ができるまでは、デバッグ用のセーブと全開放の試しからだけ入れる）。たおすと、最強の防具かアクセサリ（loot.js の LEGENDS）と、
   // 召喚士の★が足りていれば、その幻獣を呼ぶスキル。強さは魔王城の4階目（最強武器を持っている前提）より少し上。数字は仮（遊んでみて直す）
-  // ケルベロス（★2。2026-12-03 から、魔王城12階のよみがえったドワーフキングをたおすと、黒鉄の坑道の奥（13階）に祠が開く。2026-11-22 Claude の案）：3つの首を持つ、地獄の番犬。
+  // ケルベロス（★2。2026-12-14 から、魔王城2階のよみがえった大木の魔物をたおすと、黒鉄の坑道の奥に祠が開く。2026-11-22 Claude の案）：3つの首を持つ、地獄の番犬。
   //   決め手は「3つの首の炎は、首と首のすきまでよける」と「地獄の炎は、光っていない床へ」。
   //   三連がみ：近くにいると、3つの首で続けてかみつく（1回ずつは弱い）。
   //   大突進：大オオカミと同じ（赤い線で予告）。
@@ -1158,7 +1158,7 @@ var GameData = (function () {
   //     石柱のすぐ下（風上に柱がある）にいると、風も羽根もとどかない（柱のかげでしのぐ）。終わると下りてきて、少しつかれる（すきあり）。
   //   光が弱点、闇は効かない。
   ENEMIES.garuda_gj = {
-    name: "ガルーダ", kind: "garuda_gj", boss: true, genju: true, fly: true, hp: 29000, patk: 153, matk: 0, pdef: 13, mdef: 13,
+    name: "ガルーダ", kind: "garuda_gj", boss: true, genju: true, fly: true, hp: 21500, patk: 140, matk: 0, pdef: 13, mdef: 13,
     res: { light: 1.3, dark: 0 }, speed: 48, r: 16, color: "#2e1a40",
     clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
     featherFirst: 2, featherEvery: 3.2, featherEveryHalf: 2.6, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
@@ -1175,7 +1175,7 @@ var GameData = (function () {
   //     まんなかに近いほど大きなダメージ（0.6 秒ごと）。渦のあいだも水柱が出る。終わると、つかれて少し動かない（すきあり）。
   //   草が弱点、水は効かない。
   ENEMIES.levia_gj = {
-    name: "リヴァイアサン", kind: "levia_gj", boss: true, genju: true, hp: 36000, patk: 165, matk: 0, pdef: 14, mdef: 13,
+    name: "リヴァイアサン", kind: "levia_gj", boss: true, genju: true, hp: 27000, patk: 150, matk: 0, pdef: 14, mdef: 13,
     res: { grass: 1.3, water: 0 }, speed: 32, speedHalf: 38, r: 18, color: "#132842",
     reach: 24, windup: 0.5, windupHalf: 0.4, cooldown: 1.3, cooldownHalf: 1.0, biteMult: 1.25,
     jetFirst: 3, jetEvery: 9, jetEveryHalf: 7.5, jetWarn: 0.9, jetLen: 260, jetW: 16, jetMult: 1.5, jets: 5, jetsHalf: 7, jetSpread: 0.26, jetGap: 0.13, jetTime: 0.35,
@@ -1193,7 +1193,7 @@ var GameData = (function () {
   //     強さに関係なく、最大 HP の wrathPct（HP 半分から wrathPctHalf）をへらす。ためのあいだに回復しておく。そのあと tired 秒つかれる。
   //   火が弱点、草は効かない。
   ENEMIES.gaia_gj = {
-    name: "ガイア", kind: "gaia_gj", boss: true, genju: true, hp: 21000, patk: 134, matk: 150, pdef: 14, mdef: 18,
+    name: "ガイア", kind: "gaia_gj", boss: true, genju: true, hp: 41000, patk: 168, matk: 188, pdef: 14, mdef: 18,
     res: { fire: 1.3, grass: 0 }, speed: 34, speedHalf: 40, r: 16, color: "#4f9a48", keepAway: 70,
     staffReach: 26, windup: 0.55, windupHalf: 0.45, cooldown: 1.4, cooldownHalf: 1.1, staffMult: 1.2,
     gseedFirst: 2, gseedEvery: 3.6, gseedEveryHalf: 2.8, seedWarn: 0.5, seeds: 3, seedsHalf: 5, seedSpread: 0.25, seedSpeed: 150, seedMult: 0.9,
@@ -1288,7 +1288,7 @@ var GameData = (function () {
   //     こわせないと、HP rebornHp の割合で生き返り、少し速くなる。たまごのあいだ、まわりに火の粉が落ちる。
   //   水が弱点、火は効かない。
   ENEMIES.phoenix_gj = {
-    name: "フェニックス", kind: "phoenix_gj", boss: true, genju: true, fly: true, hp: 33000, patk: 168, matk: 0, pdef: 13, mdef: 14,
+    name: "フェニックス", kind: "phoenix_gj", boss: true, genju: true, fly: true, hp: 24500, patk: 153, matk: 0, pdef: 13, mdef: 14,
     res: { water: 1.3, fire: 0 }, speed: 50, r: 16, color: "#e04a10",
     clawReach: 22, windup: 0.45, cooldown: 1.2, cooldownHalf: 0.95, clawMult: 1.2,
     featherFirst: 2, featherEvery: 3.4, featherEveryHalf: 2.8, feathers: 5, feathersHalf: 7, featherSpread: 0.22, featherSpeed: 170, featherMult: 0.8,
@@ -1307,7 +1307,7 @@ var GameData = (function () {
   //     quakeWarn 秒後に地面がさけて大ダメージ（線のあいだへにげる）。たたきつけは quakeWaves 回（2回目は線を 22.5 度回す。HP 半分から回数が増え、予告が短くなる）。
   //   光が弱点、闇は効かない。
   ENEMIES.jormun_gj = {
-    name: "ヨルムンガンド", kind: "jormun_gj", boss: true, genju: true, hp: 22500, patk: 140, matk: 0, pdef: 15, mdef: 14,
+    name: "ヨルムンガンド", kind: "jormun_gj", boss: true, genju: true, hp: 38000, patk: 165, matk: 0, pdef: 15, mdef: 14,
     res: { light: 1.3, dark: 0 }, speed: 42, speedHalf: 50, r: 16, color: "#1e4024", segs: 22, segGap: 9,
     whipReach: 26, windup: 0.5, windupHalf: 0.4, cooldown: 1.4, cooldownHalf: 1.1, whipMult: 1.3,
     jvenomFirst: 3, jvenomEvery: 8, jvenomEveryHalf: 6.5, venomWarn: 0.7, venomClouds: 4, venomCloudsHalf: 6, venomSpread: 0.4, venomR: 22, venomTime: 3.5, venomMult: 0.5,
@@ -1316,7 +1316,7 @@ var GameData = (function () {
     bigMoves: ["quake", "coil"], quakeWaves: 2, quakeWavesHalf: 3, quakeW: 28, quakeWarn: 1.6, quakeWarnHalf: 1.35, quakeGap: 1.1, quakeErupt: 0.5, quakeMult: 2.0, quakeRest: 1.2
   };
   ENEMIES.cerberus_gj = {
-    name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 27500, patk: 150, matk: 0, pdef: 13, mdef: 12,
+    name: "ケルベロス", kind: "cerberus_gj", boss: true, genju: true, hp: 20100, patk: 134, matk: 0, pdef: 13, mdef: 12,
     res: { water: 1.3, fire: 0 }, speed: 34, speedHalf: 40, r: 18, color: "#3a3250",
     reach: 22, windup: 0.45, cooldown: 1.4, cooldownHalf: 1.1, biteMult: 0.55, bites: 3, biteGap: 0.18,
     chargeWarn: 0.85, chargeSpeed: 300, chargeMult: 1.8, chargeEvery: 9,
@@ -1652,12 +1652,14 @@ var GameData = (function () {
     //   1階だけ（入口 → 祠の守りの魔物の部屋 → 幻獣の広間）。DUNGEON_ORDER には入れない。
     //   2026-12-03 保護者：もとのダンジョン（at）の最奥、ボスのいた階の次の階に出る（ワールドマップでそのダンジョンを選ぶと「〇階の奥：〜の祠」）。
     //   castle：魔王城のこの階（そのダンジョンのよみがえったボス）をたおすと開く。デバッグ用のセーブと全開放の試しでは、いつでも入れる（worldmap.js）。
-    //   開く順（2026-12-03）：ガイア 2階 → ヨルムンガンド 4階 → ケルベロス 12階 → ガルーダ 14階 → リヴァイアサン 22階 → フェニックス 24階。強さもこの順。
+    //   開く順（2026-12-14 保護者「召喚士の熟練度順に出ないとへん」）：召喚士の★の順に、ケルベロス 2階 → ガルーダ 4階 → リヴァイアサン 12階 →
+    //     フェニックス 14階 → ヨルムンガンド 22階 → ガイア 24階。強さもこの順（よみがえったボスのその階の HP に合わせる）。祠の場所（at）は前のまま。
+    //     （2026-12-03〜12-14 は、ガイア 2階 → ヨルムンガンド 4階 → ケルベロス 12階 → ガルーダ 14階 → リヴァイアサン 22階 → フェニックス 24階だった）
     //   深さは魔王城のその階（109＋階）。部屋の型と道中の敵は、今は湖底神殿のもの（theme: temple）。装備の段はプラチナ（ダイヤの段ができたら上げる）。
     //   前後の文は Claude が書いた仮の文（保護者があとで直す）
     gj_cerberus: {
-      id: "gj_cerberus", shrine: true, genju: "cerberus_gj", castle: 12, at: "kodo", tagline: "地獄の番犬がねむる祠。", intro: ["古い石の祠。奥から、低いうなり声がひびいてくる。", "ここには、3つの首を持つ地獄の番犬がいるという。"],
-      region: "frostcrest", name: "ケルベロスの祠", short: "ケルベロス", floors: 1, needs: null, depthBase: 121, theme: "temple", tier: 4,
+      id: "gj_cerberus", shrine: true, genju: "cerberus_gj", castle: 2, at: "kodo", tagline: "地獄の番犬がねむる祠。", intro: ["古い石の祠。奥から、低いうなり声がひびいてくる。", "ここには、3つの首を持つ地獄の番犬がいるという。"],
+      region: "frostcrest", name: "ケルベロスの祠", short: "ケルベロス", floors: 1, needs: null, depthBase: 111, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
         1: { enemy: "cerberus_gj", title: "地獄の番犬をしずめし者", room: "shrine",
@@ -1668,8 +1670,8 @@ var GameData = (function () {
     // リヴァイアサンの祠（3体目。2026-12-01）：魔王城22階のよみがえった水竜をたおすと、湖底神殿の奥（13階）に開く。広間は柱の少ない「幻獣の広間」（大渦から歩いてにげる）
     // ヨルムンガンドの祠（5体目。2026-12-01）：魔王城4階のよみがえった沼の魔女をたおすと、瘴気の森の奥（11階）に開く
     gj_jormun: {
-      id: "gj_jormun", shrine: true, genju: "jormun_gj", castle: 4, at: "shouki", tagline: "世界をとりまく大蛇がねむる祠。", intro: ["床に大きなうろこのあとがのこる、長い長い祠。", "ここには、世界をひとまわりするほど大きな蛇がいるという。"],
-      region: "forestveil", name: "ヨルムンガンドの祠", short: "ヨルムンガンド", floors: 1, needs: null, depthBase: 113, theme: "temple", tier: 4,
+      id: "gj_jormun", shrine: true, genju: "jormun_gj", castle: 22, at: "shouki", tagline: "世界をとりまく大蛇がねむる祠。", intro: ["床に大きなうろこのあとがのこる、長い長い祠。", "ここには、世界をひとまわりするほど大きな蛇がいるという。"],
+      region: "forestveil", name: "ヨルムンガンドの祠", short: "ヨルムンガンド", floors: 1, needs: null, depthBase: 131, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
         1: { enemy: "jormun_gj", title: "世界蛇をしずめし者", room: "shrine",
@@ -1692,8 +1694,8 @@ var GameData = (function () {
     },
     // ガイアの祠（6体目・★7。2026-12-01）：魔王城2階のよみがえった大木の魔物をたおすと、新緑の樹海の奥（15階）に開く。たおすと大事なもの「大地のめぐみ」
     gj_gaia: {
-      id: "gj_gaia", shrine: true, genju: "gaia_gj", castle: 2, at: "forest1", tagline: "大地の女神がねむる祠。", intro: ["石の床のすきまから、草と花が生えている祠。", "ここには、大地そのものの女神がいるという。"],
-      region: "forestveil", name: "ガイアの祠", short: "ガイア", floors: 1, needs: null, depthBase: 111, theme: "temple", tier: 4,
+      id: "gj_gaia", shrine: true, genju: "gaia_gj", castle: 24, at: "forest1", tagline: "大地の女神がねむる祠。", intro: ["石の床のすきまから、草と花が生えている祠。", "ここには、大地そのものの女神がいるという。"],
+      region: "forestveil", name: "ガイアの祠", short: "ガイア", floors: 1, needs: null, depthBase: 133, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
         1: { enemy: "gaia_gj", title: "大地の女神にみとめられし者", room: "shrine",
@@ -1703,8 +1705,8 @@ var GameData = (function () {
     },
     // フェニックスの祠（4体目。2026-12-01）：魔王城24階のよみがえった紅蓮の竜をたおすと、紅蓮の火山の奥（13階）に開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）
     gj_phoenix: {
-      id: "gj_phoenix", shrine: true, genju: "phoenix_gj", castle: 24, at: "kazan", tagline: "炎の鳥がねむる祠。", intro: ["床の石があたたかい、赤い祠。", "ここには、何度でもよみがえる火の鳥がいるという。"],
-      region: "volcamarine", name: "フェニックスの祠", short: "フェニックス", floors: 1, needs: null, depthBase: 133, theme: "temple", tier: 4,
+      id: "gj_phoenix", shrine: true, genju: "phoenix_gj", castle: 14, at: "kazan", tagline: "炎の鳥がねむる祠。", intro: ["床の石があたたかい、赤い祠。", "ここには、何度でもよみがえる火の鳥がいるという。"],
+      region: "volcamarine", name: "フェニックスの祠", short: "フェニックス", floors: 1, needs: null, depthBase: 123, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
         1: { enemy: "phoenix_gj", title: "不死の炎をしずめし者", room: "shrine",
@@ -1713,8 +1715,8 @@ var GameData = (function () {
       }
     },
     gj_levia: {
-      id: "gj_levia", shrine: true, genju: "levia_gj", castle: 22, at: "kotei", tagline: "深い海の竜がねむる祠。", intro: ["床に海の水がしみ出している、古い祠。", "ここには、海をすべる大きな竜がいるという。"],
-      region: "volcamarine", name: "リヴァイアサンの祠", short: "リヴァイアサン", floors: 1, needs: null, depthBase: 131, theme: "temple", tier: 4,
+      id: "gj_levia", shrine: true, genju: "levia_gj", castle: 12, at: "kotei", tagline: "深い海の竜がねむる祠。", intro: ["床に海の水がしみ出している、古い祠。", "ここには、海をすべる大きな竜がいるという。"],
+      region: "volcamarine", name: "リヴァイアサンの祠", short: "リヴァイアサン", floors: 1, needs: null, depthBase: 121, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
         1: { enemy: "levia_gj", title: "深海の竜をしずめし者", room: "shrine",
@@ -1724,8 +1726,8 @@ var GameData = (function () {
     },
     // ガルーダの祠（2体目。2026-11-30）：魔王城14階のよみがえった大怪鳥をたおすと、烈風の峰の奥（13階）に開く。広間は柱の多い「嵐の広間」（暴風を柱のかげでしのぐ）
     gj_garuda: {
-      id: "gj_garuda", shrine: true, genju: "garuda_gj", castle: 14, at: "yama", tagline: "黒い嵐の鳥がねむる祠。", intro: ["風の音がやまない、高い石の祠。", "ここには、黒い羽の大きな鳥がすんでいるという。"],
-      region: "frostcrest", name: "ガルーダの祠", short: "ガルーダ", floors: 1, needs: null, depthBase: 123, theme: "temple", tier: 4,
+      id: "gj_garuda", shrine: true, genju: "garuda_gj", castle: 4, at: "yama", tagline: "黒い嵐の鳥がねむる祠。", intro: ["風の音がやまない、高い石の祠。", "ここには、黒い羽の大きな鳥がすんでいるという。"],
+      region: "frostcrest", name: "ガルーダの祠", short: "ガルーダ", floors: 1, needs: null, depthBase: 113, theme: "temple", tier: 4,
       foeHp: 1.8, foeAtk: 1.1, foeType: { stone_guard: { hp: 0.8 } },
       bosses: {
         1: { enemy: "garuda_gj", title: "黒き嵐をしずめし者", room: "gale",
