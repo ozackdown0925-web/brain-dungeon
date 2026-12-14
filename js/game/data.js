@@ -1210,7 +1210,7 @@ var GameData = (function () {
   //     線の上にいなければ当たらない。そのあと tired 秒つかれる（すきあり）。
   //   HP が0になると、第2形態「鏡の王」に変身する（bosses.js の guardDeath）。第3形態は魔獣（maou_beast）。
   ENEMIES.darklord_boss = {
-    name: "闇の王", kind: "darklord_boss", boss: true, maou: 1, hp: 30000, patk: 190, matk: 184, pdef: 15, mdef: 15,
+    name: "闇の王", kind: "darklord_boss", boss: true, maou: 1, hp: 50000, patk: 219, matk: 212, pdef: 15, mdef: 15,
     res: {}, speed: 42, speedHalf: 50, r: 11, color: "#3e2458",
     reach: 22, windup: 0.5, windupHalf: 0.4, comboHits: 3, comboGap: 0.28, comboMult: 0.75, cooldown: 1.3, cooldownHalf: 1.0,
     orbFirst: 3, orbEvery: 4.5, orbEveryHalf: 3.6, orbWarn: 0.5, orbs: 3, orbsHalf: 5, orbSpread: 0.32, orbSpeed: 130, orbMult: 0.9,
@@ -1223,7 +1223,7 @@ var GameData = (function () {
   //   技は仲間が使うときと同じ見た目・同じ動き（2026-12-03 保護者「技のエフェクトが違う」）。よけられるように、地面に予告を出す。
   //   HP が0になると、第3形態の魔獣に変わる（2026-12-03）。
   function mirrorDef(job, name, weapon, more) {
-    var d = { name: name, defeatName: "鏡の王", kind: "mirror_boss", job: job, weapon: weapon, boss: true, maou: 2, hp: 3800, patk: 190, matk: 184, pdef: 15, mdef: 15,
+    var d = { name: name, defeatName: "鏡の王", kind: "mirror_boss", job: job, weapon: weapon, boss: true, maou: 2, hp: 3800, patk: 219, matk: 212, pdef: 15, mdef: 15,
               res: {}, speed: 48, r: 10, color: "#3e2458", keepAway: 0, reach: 22, windup: 0.45, cooldown: 1.2, hitMult: 0.9,
               skillFirst: 2.2, skillEvery: 3.4, skillsBeforeUlt: 4, tired: 1.8, changeTime: 1.4, ultMult: 2.0 };
     for (var k in more) d[k] = more[k];
@@ -1255,7 +1255,7 @@ var GameData = (function () {
     spearR: 40, spearWarn: 1.0, spearMult: 1.2, divineR: 56, divineCharge: 1.2, divineRingMult: 1.0, divineDist: 300, divineW: 30 });
   ENEMIES.darklord_boss.mirrorJobs = ["knightking", "dragoon", "grandarcher", "timesage", "archmage", "wushen", "archbishop", "swordsaint", "champion", "holylancer"];
   ENEMIES.darklord_boss.mirrorCount = 4;
-  ENEMIES.darklord_boss.mirrorHp = 30000;   // 2026-12-14：9000 → 30000（保護者「ケルベロスが弱い」を受けて、魔王も24階のボス（HP 37000）と見くらべて上げた）
+  ENEMIES.darklord_boss.mirrorHp = 50000;   // 2026-12-14：9000 → 30000 → 50000（よみがえったボスを強くしたので、24階のボス HP 55500 に近づけた）。はじめの直しは 9000 → 30000（保護者「ケルベロスが弱い」を受けて、魔王も24階のボス（HP 37000）と見くらべて上げた）
   // 鏡の王の HP は1本（2026-12-03 保護者）。1/4 へるごと・最強技のあとに次の職へ
   // 魔王・第3形態「魔獣」（2026-12-03。数字は仮）：鏡の王をたおすと、画面が光って白いシルエットが消え、メッセージのあと次元が裂けて出てくる（保護者の案）。
   //   絵は保護者が描いた魔獣（assets/maou/。裂け目・顔・左右の手に分けた）。部屋の上のまんなかの裂け目から顔を出し、裂け目のふちを左右の手がつかむ。
@@ -1264,7 +1264,7 @@ var GameData = (function () {
   //   2段階目：手（beast_hand。HP handHp）をこわす。手は裂け目のふちをつかんでこじ開けているので、攻撃はしない（2026-12-03 保護者）。
   //     魔獣は闇にそまった幻獣の大技を順に（ultEvery 秒ごと）：リヴァイアサンの大渦 → ケルベロスの地獄の炎 → ガルーダの黒い雷。あいだに闇の息。
   //   3段階目：顔が descend ドット下りてきて、顔に攻撃がとどく。大技は 闇の光線（顔からキングスブレードのような帯を beams 回）→ 闇の半分（画面の左か右の半分 → 反対がわ）→ 闇の大地の怒り（よけられない。最大 HP の wrathPct）。あいだに闇の息。
-  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, sky: true, maou: 3, hp: 24000, patk: 196, matk: 196, pdef: 15, mdef: 15,
+  ENEMIES.maou_beast = { name: "魔獣", defeatName: "魔王", kind: "beast_boss", boss: true, sky: true, maou: 3, hp: 36000, patk: 225, matk: 225, pdef: 15, mdef: 15,
     res: {}, speed: 0, r: 30, color: "#3e2458", handHp: 6000, crystalHp: 5000, descend: 14, wakeDy: 90,
     yEnter: -60, y1: 40, y2: 62, y3: 86, railY: 100, railDx: 92, descendSpeed: 40, swayX: 70, swayTime: 9, blockRX: 40, blockRY: 34,   // 夜空の中の高さ（1→2→3段階）・左右のゆれ・顔のまわりの入れないところ（2026-12-03）
     crystalDx: 150, crystalY: 165, crystalOrbFirst: 2.5, crystalOrbEvery: 4, crystalBeamFirst: 4, crystalBeamEvery: 6.5, crystalBeamWarn: 1.0, crystalBeamLen: 420, crystalBeamW: 26, crystalBeamMult: 1.1,
@@ -1278,8 +1278,8 @@ var GameData = (function () {
     beams: 3, beamLen: 520, beamW: 44, beamWarn: 1.0, beamGap: 1.3, beamMult: 1.8,
     halfWarn: 1.6, halfWarn2: 1.4, halfMult: 2.0,
     wrathCharge: 3.0, wrathErupt: 0.8, wrathPct: 0.4 };
-  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", bossPart: true, hp: 9000, patk: 196, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
-  ENEMIES.beast_crystal = { name: "闇の水晶", kind: "beast_crystal", bossPart: true, hp: 7500, patk: 196, matk: 196, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#6a2aa8" };
+  ENEMIES.beast_hand = { name: "魔獣の手", kind: "beast_hand", bossPart: true, hp: 13500, patk: 225, matk: 0, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#3e2458" };
+  ENEMIES.beast_crystal = { name: "闇の水晶", kind: "beast_crystal", bossPart: true, hp: 11250, patk: 225, matk: 225, pdef: 15, mdef: 15, res: {}, speed: 0, r: 14, fixed: true, notInBook: true, color: "#6a2aa8" };
   // フェニックス（召喚士の幻獣・4体目。2026-12-01）：大怪鳥の形を、赤とだいだいの羽・炎のとさか・燃える長い尾羽・水色の目にした火の鳥。いつも少し浮いている。
   //   かぎづめ：近くにいると、ひっかく。
   //   炎の羽（featherEvery 秒ごと・はなれているとき）：羽ばたいて、こちらへ火の羽を扇に飛ばす（HP 半分から7本）。
@@ -1799,19 +1799,20 @@ var GameData = (function () {
   }
   // 2026-12-14 ボスの順を祠の順に変えた（groups）。強さは「階」で決める：HP 2階 19000 → 24階 37000、物攻 136 → 170（前と同じ曲線）。
   //   魔攻のあるボス（沼の魔女・ダークエルフ）は、前の物攻と魔攻のわりあいのまま。もとの大技の倍率の直し（大木・魔女）と、呼ぶ子分の深さ（109＋階）は前と同じ考え
-  revive("dwarf_boss",     { hp: 19000, patk: 136, pdef: 15, mdef: 12, minionDepth: 111 });                    // 2階 → ケルベロスの祠
-  revive("golem_boss",     { hp: 20500, patk: 140, pdef: 15, mdef: 11 });                                      // 4階 → カイザーナックル
-  revive("roc_boss",       { hp: 22000, patk: 142, pdef: 13, mdef: 13 });                                      // 6階 → ガルーダの祠
-  revive("elf_boss",       { hp: 23500, patk: 140, matk: 148, pdef: 13, mdef: 16, minionDepth: 117 });         // 8階 → イージスボウ
-  revive("wdragon_boss",   { hp: 24500, patk: 146, pdef: 14, mdef: 14, waveMult: 1.9 });                       // 10階 → リヴァイアサンの祠
-  revive("bandit_boss",    { hp: 26000, patk: 150, pdef: 14, mdef: 12, minionDepth: 121 });                    // 12階 → デュランダル
-  revive("fdragon_boss",   { hp: 27500, patk: 152, pdef: 15, mdef: 14 });                                      // 14階 → フェニックスの祠
-  revive("icefang_boss",   { hp: 29000, patk: 156, pdef: 14, mdef: 12, minionDepth: 125 });                    // 16階 → トールアックス
-  revive("witch_boss",     { hp: 31000, patk: 139, matk: 170, pdef: 13, mdef: 16, pillarMult: 1.6, minionDepth: 127 });   // 18階 → ヨルムンガンドの祠
+  // 2026-12-14 保護者「魔王城の復活したボスが弱い」：HP ×1.5・攻撃 ×1.15（HP 2階 28500 → 24階 55500）。数字は仮
+  revive("dwarf_boss",     { hp: 28500, patk: 156, pdef: 15, mdef: 12, minionDepth: 111 });                    // 2階 → ケルベロスの祠
+  revive("golem_boss",     { hp: 31000, patk: 161, pdef: 15, mdef: 11 });                                      // 4階 → カイザーナックル
+  revive("roc_boss",       { hp: 33000, patk: 163, pdef: 13, mdef: 13 });                                      // 6階 → ガルーダの祠
+  revive("elf_boss",       { hp: 35000, patk: 161, matk: 170, pdef: 13, mdef: 16, minionDepth: 117 });         // 8階 → イージスボウ
+  revive("wdragon_boss",   { hp: 37000, patk: 168, pdef: 14, mdef: 14, waveMult: 1.9 });                       // 10階 → リヴァイアサンの祠
+  revive("bandit_boss",    { hp: 39000, patk: 172, pdef: 14, mdef: 12, minionDepth: 121 });                    // 12階 → デュランダル
+  revive("fdragon_boss",   { hp: 41000, patk: 175, pdef: 15, mdef: 14 });                                      // 14階 → フェニックスの祠
+  revive("icefang_boss",   { hp: 43500, patk: 179, pdef: 14, mdef: 12, minionDepth: 125 });                    // 16階 → トールアックス
+  revive("witch_boss",     { hp: 46500, patk: 160, matk: 195, pdef: 13, mdef: 16, pillarMult: 1.6, minionDepth: 127 });   // 18階 → ヨルムンガンドの祠
   // 地方3の大グモ・大ダコの呼ぶ子分（子グモ・大ダコの足）は、もとのまま（仕掛けの数字なので）
-  revive("spider_boss",    { hp: 32000, patk: 162, pdef: 14, mdef: 12 });                                      // 20階 → グングニル
-  revive("tree_boss",      { hp: 34500, patk: 165, pdef: 13, mdef: 11, rootMult: 1.7 });                       // 22階 → ガイアの祠
-  revive("octo_boss",      { hp: 37000, patk: 170, pdef: 14, mdef: 12 });                                      // 24階 → エクスカリバー
+  revive("spider_boss",    { hp: 48000, patk: 186, pdef: 14, mdef: 12 });                                      // 20階 → グングニル
+  revive("tree_boss",      { hp: 52000, patk: 190, pdef: 13, mdef: 11, rootMult: 1.7 });                       // 22階 → ガイアの祠
+  revive("octo_boss",      { hp: 55500, patk: 195, pdef: 14, mdef: 12 });                                      // 24階 → エクスカリバー
 
   // 魔王城のボス（2階目ごと）：もとのダンジョンのボス（部屋も同じ）を、よみがえったボス（上の revive）にして出す。title と前後の文は魔王城のもの（仮の文）
   (function castleBosses() {
