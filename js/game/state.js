@@ -98,6 +98,11 @@ var GameState = (function () {
     });
   }
   // 冒険の中で、主をたおしたときに作る（まだ持っていなければ）
+  // その最強の装備を一度でも手に入れたか（くれるボス・幻獣をたおしたことがある）。闇の闘技場で出る物を決めるのに使う（2026-12-14）
+  function everLegend(key) {
+    var L = Loot.LEGENDS[key], b = L && game.book && game.book.monsters && game.book.monsters[L.from];
+    return !!(b && b.kills > 0) || hasLegend(key);
+  }
   function newLegend(key) { return hasLegend(key) ? null : Loot.makeLegend(key, castleFloor()); }
 
   // ---------- ダンジョンごとの進み具合（2026-10-21） ----------
@@ -328,7 +333,8 @@ var GameState = (function () {
     }
     var lost = 0;
     (r.items || []).forEach(function (it) {
-      if (it.legend && hasLegend(it.legend)) return;   // 最強武器は1つだけ
+      if (it.legend && !it.dup && hasLegend(it.legend)) return;   // ボスからの最強武器は1つだけ（闇の闘技場で出た物（dup）は2つ目も入る。2026-12-14）
+      delete it.dup;
       if (game.storage.length >= STORAGE_MAX && !it.legend) { lost++; return; } // 倉庫がいっぱい（200）なら持ち帰れない（最強武器はいっぱいでも入る）
       it.id = game.nextId++;
       game.storage.push(it);
@@ -1226,7 +1232,7 @@ var GameState = (function () {
     canEquip: canEquip, heroStats: heroStats, heroWeaponType: heroWeaponType, equipItem: equipItem, unequip: unequip, fixSkills: fixSkills,
     itemValue: itemValue, sellPrice: sellPrice, matOf: matOf, dismantleCount: dismantleCount, releaseValue: releaseValue, release: release,
     shopEquipList: shopEquipList, buyEquip: buyEquip, buyTool: buyTool, useTool: useTool, gainTool: gainTool,
-    rarityUpCost: rarityUpCost, rarityUp: rarityUp, hasLegend: hasLegend, newLegend: newLegend, castleFloor: castleFloor, castleCleared: castleCleared,
+    rarityUpCost: rarityUpCost, rarityUp: rarityUp, hasLegend: hasLegend, everLegend: everLegend, newLegend: newLegend, castleFloor: castleFloor, castleCleared: castleCleared,
     upgradeCost: upgradeCost, upgradeItem: upgradeItem, transferCost: transferCost, transferTargets: transferTargets, transferPlus: transferPlus, rerollItem: rerollItem, allItems: allItems
   };
 })();
