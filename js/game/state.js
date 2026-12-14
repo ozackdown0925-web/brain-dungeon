@@ -332,6 +332,9 @@ var GameState = (function () {
       if (game.storage.length >= STORAGE_MAX && !it.legend) { lost++; return; } // 倉庫がいっぱい（200）なら持ち帰れない（最強武器はいっぱいでも入る）
       it.id = game.nextId++;
       game.storage.push(it);
+      // 最強の装備は、帰りの結果の画面でも知らせる（2026-12-14 保護者「気づいたら持ってた」。ボスをたおしたときの文だけだと見のがしやすい）
+      var LG = it.legend && Loot.LEGENDS[it.legend];
+      if (LG) report.push({ name: "", raw: true, lines: ["最強の" + (LG.slot === "armor" ? "防具" : (GameData.WEAPONS[LG.base] || { name: "武器" }).name) + "「" + LG.name + "」を持ち帰った！（倉庫に入れた。宿屋で装備できる）"], exp: 0 });
       if (game.book.items.indexOf(it.base) < 0) game.book.items.push(it.base);
     });
     Object.keys(r.kills || {}).forEach(function (t) {

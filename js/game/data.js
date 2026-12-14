@@ -1139,7 +1139,7 @@ var GameData = (function () {
   // ---- 幻獣（召喚士の幻獣の祠。2026-11-22 保護者と決定：祠のボス戦と呼び出しのスキルを1体ずつ作る） ----
   // 祠は魔王城の主をたおすと開く（魔王城ができるまでは、デバッグ用のセーブと全開放の試しからだけ入れる）。たおすと、最強の防具かアクセサリ（loot.js の LEGENDS）と、
   // 召喚士の★が足りていれば、その幻獣を呼ぶスキル。強さは魔王城の4階目（最強武器を持っている前提）より少し上。数字は仮（遊んでみて直す）
-  // ケルベロス（★2。2026-12-14 から、魔王城2階のよみがえった大木の魔物をたおすと、黒鉄の坑道の奥に祠が開く。2026-11-22 Claude の案）：3つの首を持つ、地獄の番犬。
+  // ケルベロス（★2。2026-12-14 から、魔王城2階のよみがえったドワーフキングをたおすと、黒鉄の坑道の奥に祠が開く。2026-11-22 Claude の案）：3つの首を持つ、地獄の番犬。
   //   決め手は「3つの首の炎は、首と首のすきまでよける」と「地獄の炎は、光っていない床へ」。
   //   三連がみ：近くにいると、3つの首で続けてかみつく（1回ずつは弱い）。
   //   大突進：大オオカミと同じ（赤い線で予告）。
@@ -1667,8 +1667,8 @@ var GameData = (function () {
              after: ["ケルベロスは、しずかに頭を下げた。", "3つの首が、こちらを主とみとめたように見つめている……。"] }
       }
     },
-    // リヴァイアサンの祠（3体目。2026-12-01）：魔王城22階のよみがえった水竜をたおすと、湖底神殿の奥（13階）に開く。広間は柱の少ない「幻獣の広間」（大渦から歩いてにげる）
-    // ヨルムンガンドの祠（5体目。2026-12-01）：魔王城4階のよみがえった沼の魔女をたおすと、瘴気の森の奥（11階）に開く
+    // リヴァイアサンの祠（3体目。2026-12-01）：魔王城12階（2026-12-14 から）のよみがえった水竜をたおすと、湖底神殿の奥（13階）に開く。広間は柱の少ない「幻獣の広間」（大渦から歩いてにげる）
+    // ヨルムンガンドの祠（5体目。2026-12-01）：魔王城22階（2026-12-14 から）のよみがえった沼の魔女をたおすと、瘴気の森の奥（11階）に開く
     gj_jormun: {
       id: "gj_jormun", shrine: true, genju: "jormun_gj", castle: 22, at: "shouki", tagline: "世界をとりまく大蛇がねむる祠。", intro: ["床に大きなうろこのあとがのこる、長い長い祠。", "ここには、世界をひとまわりするほど大きな蛇がいるという。"],
       region: "forestveil", name: "ヨルムンガンドの祠", short: "ヨルムンガンド", floors: 1, needs: null, depthBase: 131, theme: "temple", tier: 4,
@@ -1692,7 +1692,7 @@ var GameData = (function () {
              after: ["魔獣は大きくほえると、次元の裂け目の向こうへ消えていった。", "裂け目がとじ、夜のバルコニーに静けさがもどった。"] }
       }
     },
-    // ガイアの祠（6体目・★7。2026-12-01）：魔王城2階のよみがえった大木の魔物をたおすと、新緑の樹海の奥（15階）に開く。たおすと大事なもの「大地のめぐみ」
+    // ガイアの祠（6体目・★7。2026-12-01）：魔王城24階（2026-12-14 から）のよみがえった大木の魔物をたおすと、新緑の樹海の奥（15階）に開く。たおすと大事なもの「大地のめぐみ」
     gj_gaia: {
       id: "gj_gaia", shrine: true, genju: "gaia_gj", castle: 24, at: "forest1", tagline: "大地の女神がねむる祠。", intro: ["石の床のすきまから、草と花が生えている祠。", "ここには、大地そのものの女神がいるという。"],
       region: "forestveil", name: "ガイアの祠", short: "ガイア", floors: 1, needs: null, depthBase: 133, theme: "temple", tier: 4,
@@ -1703,7 +1703,7 @@ var GameData = (function () {
              after: ["ガイアは杖を下ろし、やさしくほほえんだ。", "「よくぞここまで。大地は、あなたたちの味方です」", "あとに、あたたかく光る緑の葉が1まい、のこっている……。"] }
       }
     },
-    // フェニックスの祠（4体目。2026-12-01）：魔王城24階のよみがえった紅蓮の竜をたおすと、紅蓮の火山の奥（13階）に開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）
+    // フェニックスの祠（4体目。2026-12-01）：魔王城14階（2026-12-14 から）のよみがえった紅蓮の竜をたおすと、紅蓮の火山の奥（13階）に開く。たおすと大事なもの「不死鳥の羽」（防具やアクセサリではない）
     gj_phoenix: {
       id: "gj_phoenix", shrine: true, genju: "phoenix_gj", castle: 14, at: "kazan", tagline: "炎の鳥がねむる祠。", intro: ["床の石があたたかい、赤い祠。", "ここには、何度でもよみがえる火の鳥がいるという。"],
       region: "volcamarine", name: "フェニックスの祠", short: "フェニックス", floors: 1, needs: null, depthBase: 123, theme: "temple", tier: 4,
@@ -1724,7 +1724,7 @@ var GameData = (function () {
              after: ["リヴァイアサンは、しずかに水の中へしずんでいった。", "水面に、青くかがやくうろこが1まい、うかんでいる……。"] }
       }
     },
-    // ガルーダの祠（2体目。2026-11-30）：魔王城14階のよみがえった大怪鳥をたおすと、烈風の峰の奥（13階）に開く。広間は柱の多い「嵐の広間」（暴風を柱のかげでしのぐ）
+    // ガルーダの祠（2体目。2026-11-30）：魔王城4階（2026-12-14 から）のよみがえった大怪鳥をたおすと、烈風の峰の奥（13階）に開く。広間は柱の多い「嵐の広間」（暴風を柱のかげでしのぐ）
     gj_garuda: {
       id: "gj_garuda", shrine: true, genju: "garuda_gj", castle: 4, at: "yama", tagline: "黒い嵐の鳥がねむる祠。", intro: ["風の音がやまない、高い石の祠。", "ここには、黒い羽の大きな鳥がすんでいるという。"],
       region: "frostcrest", name: "ガルーダの祠", short: "ガルーダ", floors: 1, needs: null, depthBase: 113, theme: "temple", tier: 4,
@@ -1752,18 +1752,20 @@ var GameData = (function () {
       region: "noctgard", name: "魔王城", short: "魔王城", floors: 25, needs: "kazan", depthBase: 109, theme: "forest", tier: 5,
       foeHp: 1.9, foeAtk: 1.1,
       groups: [
-        { mul: { hp: 1.75, atk: 1.4 }, from: "forest1", boss: 1 },   // 2階 大木の魔物 → ガイアの祠
-        { mul: { hp: 1.65, atk: 1.4 }, from: "shouki", boss: 1 },    // 4階 沼の魔女 → ヨルムンガンドの祠
+        // 2026-12-14 保護者「ボスの順番も合わせて」：幻獣の祠は召喚士の★の順（2・4・12・14・22・24階）に開くので、その階のボスを祠のあるダンジョンのボスにした。
+        //   最強武器の6体は、前と同じ順で残りの階に入れた。mul はその組の敵に合わせて組みなおした（下の mul の説明）
+        { mul: { hp: 1.4, atk: 1.2 }, from: "kodo", boss: 1, foeType: { dwarf_axe: { hp: 0.75, atk: 0.9 }, dwarf_hammer: { hp: 0.75, atk: 0.85 }, rock_worm: { hp: 0.75 } } },   // 2階 ドワーフキング → ケルベロスの祠（★2）
+        { mul: { hp: 1.6, atk: 1.2 }, from: "yama", boss: 1, foeType: { golem_kid: { hp: 0.75 } } },   // 4階 大怪鳥 → ガルーダの祠（★3）
         { mul: { hp: 1.55, atk: 1.3 }, from: "hikyo", boss: 0, foeType: { wolf: { hp: 1.3, atk: 1.1 } } },   // 6階 ゴーレム → カイザーナックル
         { mul: { hp: 1.6, atk: 1.3 }, from: "hikyo", boss: 1, foeType: { wolf: { hp: 1.3, atk: 1.1 } } },   // 8階 ダークエルフ → イージスボウ
         { mul: { hp: 1.95, atk: 1.45 }, from: "kodo", boss: 0, foeType: { dwarf_axe: { hp: 0.75, atk: 0.9 }, dwarf_hammer: { hp: 0.75, atk: 0.85 }, rock_worm: { hp: 0.75 } } },   // 10階 おかしら → デュランダル
-        { mul: { hp: 1.5, atk: 1.2 }, from: "kodo", boss: 1, foeType: { dwarf_axe: { hp: 0.75, atk: 0.9 }, dwarf_hammer: { hp: 0.75, atk: 0.85 }, rock_worm: { hp: 0.75 } } },   // 12階 ドワーフキング → ケルベロスの祠
-        { mul: { hp: 1.75, atk: 1.2 }, from: "yama", boss: 1, foeType: { golem_kid: { hp: 0.75 } } },   // 14階 大怪鳥 → ガルーダの祠
-        { mul: { hp: 1.4, atk: 1.2 }, from: "yuki", boss: 1, foeType: { yeti: { hp: 0.85, atk: 0.85 } } },   // 16階 氷牙獣 → トールアックス
+        { mul: { hp: 1.5, atk: 1.12 }, from: "kotei", boss: 1, foeType: { stone_guard: { hp: 0.8 } } },  // 12階 水竜 → リヴァイアサンの祠（★4）
+        { mul: { hp: 1.5, atk: 1.12 }, from: "kazan", boss: 1, foeType: { magma_golem: { hp: 0.8 } } },   // 14階 紅蓮の竜 → フェニックスの祠（★5）
+        { mul: { hp: 1.45, atk: 1.25 }, from: "yuki", boss: 1, foeType: { yeti: { hp: 0.85, atk: 0.85 } } },   // 16階 氷牙獣 → トールアックス
         { mul: { hp: 1.55, atk: 1.1 }, from: "shonyu", boss: 1, foeType: { cave_crab: { hp: 0.8 } } },   // 18階 水晶の大グモ → グングニル
         { mul: { hp: 1.5, atk: 1.1 }, from: "kotei", boss: 0, foeType: { stone_guard: { hp: 0.8 } } },  // 20階 大ダコ → エクスカリバー
-        { mul: { hp: 1.55, atk: 1.1 }, from: "kotei", boss: 1, foeType: { stone_guard: { hp: 0.8 } } },  // 22階 水竜 → リヴァイアサンの祠
-        { mul: { hp: 1.6, atk: 1.1 }, from: "kazan", boss: 1, foeType: { magma_golem: { hp: 0.8 } } }   // 24階 紅蓮の竜 → フェニックスの祠
+        { mul: { hp: 2.0, atk: 1.6 }, from: "shouki", boss: 1 },    // 22階 沼の魔女 → ヨルムンガンドの祠（★6）
+        { mul: { hp: 2.15, atk: 1.65 }, from: "forest1", boss: 1 }     // 24階 大木の魔物 → ガイアの祠（★7）
       ],
       throne: "kazan",   // いちばん上の階（25階）は魔王の階（throneFloor）。ここは lookOf がもとのダンジョンを返すためだけ
       bosses: {}   // 下の castleBosses() で、もとのダンジョンのボスから作る
@@ -1792,19 +1794,21 @@ var GameData = (function () {
     d.revived = true; d.baseName = base.name; d.name = "よみがえった" + base.name;
     ENEMIES[id + "_r"] = d;
   }
-  revive("tree_boss",      { hp: 19000, patk: 136, pdef: 13, mdef: 11, rootMult: 1.7 });                       // 2階 → ガイアの祠
-  revive("witch_boss",     { hp: 20500, patk: 118, matk: 144, pdef: 13, mdef: 16, pillarMult: 1.6, minionDepth: 113 });   // 4階 → ヨルムンガンドの祠
+  // 2026-12-14 ボスの順を祠の順に変えた（groups）。強さは「階」で決める：HP 2階 19000 → 24階 37000、物攻 136 → 170（前と同じ曲線）。
+  //   魔攻のあるボス（沼の魔女・ダークエルフ）は、前の物攻と魔攻のわりあいのまま。もとの大技の倍率の直し（大木・魔女）と、呼ぶ子分の深さ（109＋階）は前と同じ考え
+  revive("dwarf_boss",     { hp: 19000, patk: 136, pdef: 15, mdef: 12, minionDepth: 111 });                    // 2階 → ケルベロスの祠
+  revive("roc_boss",       { hp: 20500, patk: 140, pdef: 13, mdef: 13 });                                      // 4階 → ガルーダの祠
   revive("golem_boss",     { hp: 22000, patk: 142, pdef: 15, mdef: 11 });                                      // 6階 → カイザーナックル
   revive("elf_boss",       { hp: 23500, patk: 140, matk: 148, pdef: 13, mdef: 16, minionDepth: 117 });         // 8階 → イージスボウ
   revive("bandit_boss",    { hp: 24500, patk: 146, pdef: 14, mdef: 12, minionDepth: 119 });                    // 10階 → デュランダル
-  revive("dwarf_boss",     { hp: 26000, patk: 150, pdef: 15, mdef: 12, minionDepth: 121 });                    // 12階 → ケルベロスの祠
-  revive("roc_boss",       { hp: 27500, patk: 152, pdef: 13, mdef: 13 });                                      // 14階 → ガルーダの祠
+  revive("wdragon_boss",   { hp: 26000, patk: 150, pdef: 14, mdef: 14, waveMult: 1.9 });                       // 12階 → リヴァイアサンの祠
+  revive("fdragon_boss",   { hp: 27500, patk: 152, pdef: 15, mdef: 14 });                                      // 14階 → フェニックスの祠
   revive("icefang_boss",   { hp: 29000, patk: 156, pdef: 14, mdef: 12, minionDepth: 125 });                    // 16階 → トールアックス
-  // 地方3のボス（18〜24階）。呼ぶ子分（大グモの子グモ・大ダコの足）は、もとのまま（仕掛けの数字なので）
+  // 地方3のボス。呼ぶ子分（大グモの子グモ・大ダコの足）は、もとのまま（仕掛けの数字なので）
   revive("spider_boss",    { hp: 31000, patk: 160, pdef: 14, mdef: 12 });                                      // 18階 → グングニル
   revive("octo_boss",      { hp: 32000, patk: 162, pdef: 14, mdef: 12 });                                      // 20階 → エクスカリバー
-  revive("wdragon_boss",   { hp: 34500, patk: 165, pdef: 14, mdef: 14, waveMult: 1.9 });                       // 22階 → リヴァイアサンの祠
-  revive("fdragon_boss",   { hp: 37000, patk: 170, pdef: 15, mdef: 14 });                                      // 24階 → フェニックスの祠
+  revive("witch_boss",     { hp: 34500, patk: 142, matk: 173, pdef: 13, mdef: 16, pillarMult: 1.6, minionDepth: 131 });   // 22階 → ヨルムンガンドの祠
+  revive("tree_boss",      { hp: 37000, patk: 170, pdef: 13, mdef: 11, rootMult: 1.7 });                       // 24階 → ガイアの祠
 
   // 魔王城のボス（2階目ごと）：もとのダンジョンのボス（部屋も同じ）を、よみがえったボス（上の revive）にして出す。title と前後の文は魔王城のもの（仮の文）
   (function castleBosses() {
