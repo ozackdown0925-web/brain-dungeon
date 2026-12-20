@@ -108,3 +108,20 @@ input, textarea, .qcard, .notice { -webkit-user-select: text; user-select: text;
 .chizu-tap-box { text-align: center; background: #cfe6f2; }
 .chizu-tap-box svg { display: inline-block; vertical-align: top; width: 100%; height: auto; max-height: calc(100vh - 260px); min-height: 300px; -webkit-tap-highlight-color: transparent; }
 .chizu-tap-box path { cursor: pointer; }
+/* 書庫の基礎トレ（算数の考え方。js/game/kiso.js。2026-12-21）：1ステップずつ選ぶ */
+.kiso-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin-bottom: 6px; }
+.kiso-tag { font-weight: 700; color: var(--c, #5aa9ff); }
+.kiso-why { font-size: 0.85rem; opacity: 0.75; }
+.kiso-text { font-size: 1.2rem; line-height: 1.85; margin: 4px 0 8px; }
+.kiso-note { font-size: 0.85rem; opacity: 0.75; margin: 0; }
+.kiso-steps { margin: 0; padding-left: 1.6em; }
+.kiso-step { margin: 0 0 14px; }
+.kiso-p { font-weight: 700; margin: 0 0 6px; line-height: 1.6; }
+.kiso-opts { flex-wrap: wrap; gap: 8px; }
+.kiso-opt { font-size: 1.05rem; text-align: left; line-height: 1.4; padding: 6px 12px; }
+.kiso-opt.kiso-right { border-color: var(--ok); background: var(--ok); color: var(--sheet); opacity: 1; }
+.kiso-opt.kiso-wrong { border-color: var(--ng); color: var(--ng); opacity: 1; }
+.kiso-hint { margin: 4px 0 6px; padding: 6px 10px; border-left: 4px solid #d8b56a; background: rgba(216,181,106,0.15); line-height: 1.6; }
+.kiso-result { font-weight: 700; margin: 8px 0; }
+.kiso-result.ok { color: var(--ok); }
+.kiso-result.ng { color: var(--ng); }

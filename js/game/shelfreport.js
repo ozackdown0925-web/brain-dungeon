@@ -18,7 +18,7 @@ var ShelfReport = (function () {
   var WEAK_PAGE = 30;
 
   var state = { days: 14, sub: "", sheetsAll: false, weakN: WEAK_PAGE };
-  var records = null, questions = null, byId = {}, box = null, loading = false;
+  var records = null, questions = null, byId = {}, box = null, loading = false, kisoW = null;
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -166,6 +166,37 @@ var ShelfReport = (function () {
     box.appendChild(weakBox(st));
     box.appendChild(el("h4", "sr-h", "日本地図（都道府県と県庁所在地）"));
     box.appendChild(mapBox(st));
+    if (window.Kiso) {
+      box.appendChild(el("h4", "sr-h", "基礎トレ（算数の考え方）"));
+      box.appendChild(kisoBox());
+    }
+  }
+  // 基礎トレ（2026-12-21）：型ごとの様子と苦手度の点（点の高い順＝先に出る順）。点のもとはテストで×・前回×・わからない・時間・しばらく出ていない
+  function kisoBox() {
+    var wrap = el("div");
+    var rows = Kiso.report(records, ymd(new Date()), kisoW);
+    var cnt = { "まだ": 0, "苦手": 0, "練習中": 0, "卒業": 0 };
+    rows.forEach(function (x) { cnt[x.kind]++; });
+    wrap.appendChild(el("p", "note", "型 " + rows.length + "：卒業 " + cnt["卒業"] + "・練習中 " + cnt["練習中"] + "・苦手（前回×） " + cnt["苦手"] + "・まだ " + cnt["まだ"] +
+      "。点が高い型ほど先に出る（まだ解いていない型がある間は、まだの型が先。そのあいだも点の高い型を1日2問まで）。日をまたいで3回続けて正解すると卒業。" + (kisoW ? "" : "　テストの結果の重みはまだ入っていない。")));
+    var tw = el("div", "dc-table-w"), t = el("table", "dc-table dc-ans"), hr = el("tr");
+    ["型", "回", "分野", "様子", "解いた（正解）", "続けて正解", "最後", "点", "理由"].forEach(function (h) { hr.appendChild(el("th", "", h)); });
+    t.appendChild(hr);
+    rows.forEach(function (x) {
+      var tr = el("tr");
+      tr.appendChild(el("td", "", x.name));
+      tr.appendChild(el("td", "", x.kai));
+      tr.appendChild(el("td", "", x.field));
+      tr.appendChild(el("td", x.kind === "苦手" ? "dc-lo" : x.kind === "卒業" ? "dc-hi" : x.kind === "練習中" ? "dc-mid" : "dc-none", x.kind));
+      tr.appendChild(el("td", "", x.n ? x.n + "（" + x.ok + "）" : "－"));
+      tr.appendChild(el("td", "", x.n ? String(x.streak) : "－"));
+      tr.appendChild(el("td", "", x.last ? dayLabel(x.last) : "－"));
+      tr.appendChild(el("td", "", String(x.score)));
+      tr.appendChild(el("td", "", x.why.join("・") || (x.kind === "まだ" ? "まだ解いていない" : "")));
+      t.appendChild(tr);
+    });
+    tw.appendChild(t); wrap.appendChild(tw);
+    return wrap;
   }
   // 自分でつけた○のたしかめ（2026-11-27）：「○ 思い出せた」にした問題の一部を、数日あとに4択で出し直している（shelf.js）。
   // { n（4択のたしかめの数）, ng（そのうち×）, selfOk（自分で○にした数）, wrong: [{ r（×だった記録）, q }]（新しい順） }
@@ -421,7 +452,9 @@ var ShelfReport = (function () {
     Promise.all([Sync.childShelfHistory(), Sync.shelfQuestions()]).then(function (got) {
       loading = false;
       records = got[0].filter(function (r) { return r && r.qid && normDate(r.date); }).map(function (r) { r.date = normDate(r.date); return r; });
-      questions = got[1].filter(function (q) { return q && q.id && q.enabled !== false; });
+      kisoW = null;
+      got[1].forEach(function (q) { if (q && q.id === "kiso-weights" && q.kisoWeights) kisoW = q.kisoWeights; });
+      questions = got[1].filter(function (q) { return q && q.id && q.enabled !== false && q.id !== "kiso-weights"; });
       if (window.Chizu) questions = questions.concat(Chizu.questions());
       byId = {}; questions.forEach(function (q) { byId[q.id] = q; });
       render();

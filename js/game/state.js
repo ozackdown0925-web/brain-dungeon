@@ -1166,11 +1166,13 @@ var GameState = (function () {
   // 解いた数（正解の数ではない。自分で○×をつける問題で、うその○を押したくならないように）が SHELF_STEP 問ふえるごとに
   // 鉱石・魔石、SHELF_GEM_EVERY 回ごとに宝玉。解いた数は「書庫の記録」の数（shelf.js が渡す）。もらった回数はセーブの shelfPaid。
   var SHELF_STEP = 10, SHELF_MAT = 3, SHELF_GEM_EVERY = 3;
-  function shelfReward(solved) {
+  // mul：ごほうびの倍（冬休みのあいだは2倍。2026-12-21。shelf.js が決める）
+  function shelfReward(solved, mul) {
     if (!game || sandbox) return null;
     var paid = game.shelfPaid || 0, blocks = Math.floor((solved || 0) / SHELF_STEP);
     if (blocks <= paid) return null;
-    var n = blocks - paid, gem = Math.floor(blocks / SHELF_GEM_EVERY) - Math.floor(paid / SHELF_GEM_EVERY);
+    mul = mul > 1 ? Math.floor(mul) : 1;
+    var n = (blocks - paid) * mul, gem = (Math.floor(blocks / SHELF_GEM_EVERY) - Math.floor(paid / SHELF_GEM_EVERY)) * mul;
     game.mat.iron += n * SHELF_MAT; game.mat.stone += n * SHELF_MAT; game.mat.gem = (game.mat.gem || 0) + gem;
     game.shelfPaid = blocks;
     save();
