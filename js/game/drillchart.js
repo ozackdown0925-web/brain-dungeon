@@ -15,7 +15,7 @@ var DrillChart = (function () {
   var SVGNS = "http://www.w3.org/2000/svg";
 
   var state = { unit: "q", days: 14, hide: {}, day: "" };
-  var records = null, box = null, loading = false;
+  var records = null, checks = null, checksOld = false, box = null, loading = false;
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -102,6 +102,9 @@ var DrillChart = (function () {
       ? "問題ごと：小問が1つでもまちがえると、その問題は×。1日に1教科2〜4問なので、日によって大きくゆれる。"
       : "小問ごと：小問の数のうち、正解した数。部分的にできたことも分かる。"));
 
+    // いっしょに見てほしい問い（2026-12-21）：いちばん上に出す
+    box.appendChild(watchList(todayStr));
+
     if (!played.length) { box.appendChild(el("p", "note", "この期間の記録はない")); return; }
 
     // 期間の合計
@@ -130,30 +133,95 @@ var DrillChart = (function () {
     box.appendChild(chart(s));
     box.appendChild(el("p", "note", "日付をタップすると、その日の問題と答えが見られる。"));
     box.appendChild(table(s, played));
-    box.appendChild(dontKnowList(s.days));
     if (state.day) box.appendChild(detail(state.day));
   }
-  // 「わからない」と言った問い（2026-11-16 保護者の案：子どもが試練で「わからない」を押した問いを、保護者がいっしょに直すため）
+  // 「わからない」と言った問いか（試練は note の頭に「わからない」と入れて送る）
   function isDontKnow(r) { return /^わからない/.test(String(r.note || "")); }
-  function dontKnowList(days) {
+  // 考えた時間（秒）。試練は note の「考えた時間 N秒」に入れて送る。分からなければ -1
+  function secsOf(r) { var m = /考えた時間 (\d+)秒/.exec(String(r.note || "")); return m ? Number(m[1]) : -1; }
+
+  // ---------- いっしょに見てほしい問い（2026-12-21 保護者と決めた） ----------
+  // 前は、2回続けてできなかった問いを、次の日に子どもの iPad で暗証番号を入れるまで試練に進めなかった（2026-11-16〜12-21）。
+  // それだと保護者が近くにいないと止まるので、子どもは止めずに、あやしい問いを理由つきでここに出す。
+  // 保護者は都合のいいときに、いっしょに解き直して「なぜその式？」を説明してもらい、「説明できた・できない」をつける（GAS の「親のチェック」シート）。
+  // あやしい問いの決め方（その問いのいちばん新しい記録で見る。直近 WATCH_DAYS 日）：
+  //   ・2回続けて○でない　・「わからない」を押した　・前は○だったのに×（忘れたかも）
+  //   ・2回以上まちがえたあと、FAST_SECS 秒以内で正解（答えを覚えて入れたかも）
+  // その記録の日付より後に保護者がチェックしていれば出さない。
+  var WATCH_DAYS = 30, FAST_SECS = 15, WATCH_MAX = 15;
+  function byTime(a, b) {
+    var da = normDate(a.date), db = normDate(b.date);
+    if (da !== db) return da < db ? -1 : 1;
+    var ta = String(a.answeredAt || ""), tb = String(b.answeredAt || "");
+    return ta < tb ? -1 : ta > tb ? 1 : 0;
+  }
+  function watchItems(todayStr) {
+    var from = ymd(new Date(parseDay(todayStr).getTime() - WATCH_DAYS * 86400000));
+    var byQ = {};
+    records.slice().sort(byTime).forEach(function (r) { if (r && r.qid && r.subject) (byQ[r.qid] || (byQ[r.qid] = [])).push(r); });
+    var out = [];
+    Object.keys(byQ).forEach(function (qid) {
+      var list = byQ[qid], r = list[list.length - 1], d = normDate(r.date);
+      if (!d || d < from) return;
+      var done = (checks || []).some(function (c) { return c.qid === qid && normDate(c.date) >= d; });
+      if (done) return;
+      var before = list.slice(0, -1), prev = before[before.length - 1];
+      var misses = before.filter(function (x) { return !x.correct; }).length;
+      var why = [];
+      if (isDontKnow(r)) why.push("「わからない」を押した");
+      if (!r.correct && prev && !prev.correct) why.push("2回続けてできなかった");
+      if (!r.correct && before.some(function (x) { return x.correct; })) why.push("前は解けたのに、まちがえた（忘れたかも）");
+      var secs = secsOf(r);
+      if (r.correct && misses >= 2 && secs >= 0 && secs <= FAST_SECS) why.push(misses + "回まちがえたあと、" + secs + "秒で正解（答えを覚えたかも）");
+      if (why.length) out.push({ r: r, why: why, tries: list.length });
+    });
+    out.sort(function (a, b) { return b.why.length - a.why.length || byTime(b.r, a.r); });
+    return out;
+  }
+  function watchList(todayStr) {
     var wrap = el("div", "dc-dk");
-    wrap.appendChild(el("b", "", "「わからない」と言った問い"));
-    var from = days[0] || "";
-    var list = records.filter(function (r) { var d = normDate(r.date); return r.qid && d >= from && isDontKnow(r); });
-    if (!list.length) { wrap.appendChild(el("p", "note", "この期間はない")); return wrap; }
-    list.sort(function (a, b) { return String(a.answeredAt || "") < String(b.answeredAt || "") ? 1 : -1; });
-    wrap.appendChild(el("p", "note", "いっしょに解き直してあげてください。次の日の試練の入り口で、子どもの iPad に暗証番号を入れて「直した」にするまで、試練に進めません。日付を押すと、その日の問題と答えが見られる。"));
-    list.forEach(function (r) {
-      var d = normDate(r.date), sub = subjectOf(r.subject), wd = parseDay(d).getDay();
-      var line = el("div", "log-line");
+    wrap.appendChild(el("b", "", "いっしょに見てほしい問い"));
+    var items = watchItems(todayStr);
+    if (!items.length) { wrap.appendChild(el("p", "note", "いまはない（直近" + WATCH_DAYS + "日）")); return wrap; }
+    wrap.appendChild(el("p", "note", "子どもは止まらずに試練を続けています。都合のいいときに、いっしょに解き直して、なぜその式になるかを説明してもらい、どちらかを押してください。日付を押すと、その日の問題と答えが見られる。"));
+    if (checksOld) wrap.appendChild(el("p", "note", "※ GAS がまだ新しくなっていないので、チェックはまだ記録できません。"));
+    items.slice(0, WATCH_MAX).forEach(function (it) {
+      var r = it.r, d = normDate(r.date), sub = subjectOf(r.subject), wd = parseDay(d).getDay();
+      var line = el("div", "log-line dc-watch");
       var db = el("button", "dc-day", dayLabel(d) + "（" + WEEK[wd] + "）"); db.type = "button";
       db.onclick = function () { state.day = d; render(); setTimeout(function () { var x = document.getElementById("dcDetail"); if (x) x.scrollIntoView({ behavior: "smooth", block: "start" }); }, 0); };
       line.appendChild(db);
       var nm = el("b", "", "　" + sub.name + "　"); nm.style.color = sub.color; line.appendChild(nm);
-      line.appendChild(document.createTextNode((r.unit || "") + "（" + r.qid + "）"));
+      line.appendChild(document.createTextNode((r.unit || "") + "（" + r.qid + "・" + it.tries + "回目）"));
+      line.appendChild(el("div", "note", it.why.join("・")));
+      var btns = el("div", "dc-watch-b");
+      [{ v: "ok", name: "説明できた" }, { v: "ng", name: "説明できない" }].forEach(function (o) {
+        var b = el("button", "btn small-btn", o.name); b.type = "button";
+        b.disabled = checksOld;
+        b.onclick = function () { saveCheck(r, o.v, it.why.join("・"), btns); };
+        btns.appendChild(b);
+      });
+      line.appendChild(btns);
       wrap.appendChild(line);
     });
+    if (items.length > WATCH_MAX) wrap.appendChild(el("p", "note", "ほかに " + (items.length - WATCH_MAX) + " 問ある（上から順に見てください）"));
+    var cs = (checks || []), ok = cs.filter(function (c) { return c.result === "ok"; }).length;
+    if (cs.length) wrap.appendChild(el("p", "note", "これまでのチェック：説明できた " + ok + "・説明できない " + (cs.length - ok)));
     return wrap;
+  }
+  function saveCheck(r, result, reasons, btns) {
+    var c = { qid: r.qid, subject: r.subject, date: normDate(r.date), result: result, reasons: reasons };
+    Array.prototype.forEach.call(btns.querySelectorAll("button"), function (b) { b.disabled = true; });
+    Parent.withPin(function (pin) {
+      Sync.saveChildCheck(c, pin).then(function () {
+        if (!checks) checks = [];
+        checks.push(c); render();
+      }, function (err) {
+        Array.prototype.forEach.call(btns.querySelectorAll("button"), function (b) { b.disabled = false; });
+        if (/^pin/.test(String(err.message || ""))) { Parent.forgetPin(); Dialog.alert(err.message === "pin locked" ? "暗証番号をまちがえすぎました。しばらくたってから、もう一度。" : "暗証番号がちがいます。もう一度押してください。"); return; }
+        Dialog.alert("記録できませんでした（" + err.message + "）");
+      });
+    }, function () { Array.prototype.forEach.call(btns.querySelectorAll("button"), function (b) { b.disabled = false; }); });
   }
   function toggleGroup(items, cur, on) {
     var g = el("div", "dc-tg");
@@ -339,8 +407,11 @@ var DrillChart = (function () {
 
   function load() {
     loading = true;
+    var gotChecks = Sync.childChecks().then(function (list) { checks = list; checksOld = false; }, function (err) {
+      checks = []; checksOld = err && err.kind === "old";
+    });
     Sync.childHistory().then(function (list) {
-      loading = false; records = list; render();
+      return gotChecks.then(function () { loading = false; records = list; render(); });
     }, function (err) {
       loading = false;
       if (!box) return;
@@ -356,7 +427,7 @@ var DrillChart = (function () {
   }
 
   // 保護者画面を開くたびに読みこみ直す
-  function show(target) { records = null; questions = null; state.day = ""; render(target); }
+  function show(target) { records = null; checks = null; questions = null; state.day = ""; render(target); }
 
   return { show: show, render: render, _summarize: summarize, _countOf: countOf };
 })();

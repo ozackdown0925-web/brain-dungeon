@@ -251,6 +251,20 @@ var Sync = (function () {
     });
   }
 
+  // 保護者のチェック（保護者画面の「いっしょに見てほしい問い」。2026-12-21）：子どもの問いに保護者がつけた「説明できた・できない」
+  // 書くときは保護者の暗証番号もいっしょに送る（GAS で確かめる）
+  function childChecks() {
+    return BDApi.call("childChecks", {}, key(), { timeout: 60000 }).then(function (r) { return r.checks || []; }, function (err) {
+      if (String(err && err.message || "").indexOf("unknown action") >= 0) {
+        var e = new Error("GAS がまだ新しくなっていません（childChecks がない）"); e.kind = "old"; throw e;
+      }
+      throw err;
+    });
+  }
+  function saveChildCheck(check, pin) {
+    return BDApi.call("saveChildCheck", { check: check, pin: String(pin || "") }, key(), { timeout: 60000 });
+  }
+
   // 子どもの書庫の記録と、書庫の問題（保護者画面の「書庫の結果」用。2026-11-16）
   function childShelfHistory() {
     return BDApi.call("childShelfHistory", {}, key(), { timeout: 60000 }).then(function (r) { return r.records || []; }, function (err) {
@@ -265,7 +279,7 @@ var Sync = (function () {
   return {
     connected: connected, player: player, playerLabel: playerLabel,
     isDebug: isDebug, debugCorrect: debugCorrect, setDebugCorrect: setDebugCorrect, saveSlots: saveSlots, rivalParty: rivalParty, switchSlot: switchSlot, moveToDebug: moveToDebug, copyToDebug: copyToDebug, url: url, markDirty: markDirty,
-    start: start, save: save, log: log, checkpoints: checkpoints, restore: restore, checkPin: checkPin, childHistory: childHistory, childShelfHistory: childShelfHistory, shelfQuestions: shelfQuestions, drillQuestions: drillQuestions, image: image,
+    start: start, save: save, log: log, checkpoints: checkpoints, restore: restore, checkPin: checkPin, childHistory: childHistory, childChecks: childChecks, saveChildCheck: saveChildCheck, childShelfHistory: childShelfHistory, shelfQuestions: shelfQuestions, drillQuestions: drillQuestions, image: image,
     reconnect: reconnect, showOffline: showOffline, onError: onError
   };
 })();
