@@ -757,7 +757,8 @@ function json_(obj) {
 // ---------- 取りこみ専用の鍵（2026-12-07） ----------
 // PC の 取りこみ.bat を使わずに、クラウドの Claude から問題を取りこむための鍵。スクリプトプロパティ IMPORT_KEY。
 // ・できること：import（問題と画像の追加・上書き。upload.py と同じ形）、testMiss（テストでまちがえた印。mark_misses.py のかわり）、
-//   questions（問題の一覧。印をつける問題を探すため）。記録・セーブ・暗証番号・音・問題の削除はできない。
+//   questions（問題の一覧。印をつける問題を探すため）。セーブ・暗証番号・音・問題の削除はできない。
+//   2026-12-21 から（保護者が決めた）：childRecords・childShelfRecords（子どもの試練・書庫の記録を読む）、checks・saveCheck（親のチェックを読む・書く）。
 // ・鍵は setupImportKey を1回実行すると作られ、実行ログに出る。クラウドの環境の設定（環境変数）にだけ置き、
 //   コードにもリポジトリにもチャットにも書かない。作り直すと前の鍵は使えなくなる。
 // ・成績管理フォルダ（2026-12-08）：fileList・fileGet・filePut で、Drive の成績管理フォルダ（4th_grade）の中だけを読み書きする。
@@ -776,6 +777,12 @@ const IMPORT_ACTIONS = {
   fileList: function (p) { return { files: seisekiList_(String(p.path || '')) }; },
   fileGet: function (p) { return seisekiGet_(String(p.path || '')); },
   filePut: function (p) { return seisekiPut_(String(p.path || ''), p); },
+  // 子どもの記録を読む・保護者のチェックを書く（2026-12-21 保護者が決めた）：週の成績レポートと、
+  // 保護者が Claude に「説明できた」と伝えたのを記録するため。子どもの記録だけ（保護者の記録・セーブ・暗証番号はさわれない）
+  childRecords: function () { return { records: readRecords_(DEFAULT_PLAYER) }; },
+  childShelfRecords: function () { return { records: readShelfRecords_(DEFAULT_PLAYER) }; },
+  checks: function () { return { checks: readChecks_() }; },
+  saveCheck: function (p) { saveCheck_(p.check); return {}; },
 };
 
 // 最初に1回だけ実行する（取りこみ専用の鍵を作り直す）
