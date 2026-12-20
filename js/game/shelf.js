@@ -30,6 +30,14 @@ var Shelf = (function () {
   // 2026-12-08 保護者：組分けテスト（12/12週末）の前に、算数の基本（速さ・平均・消去算を1ステップ1問にした129問）を終わらせたい。
   // 日がすぎたら自然にもとにもどる。
   var BOOST = { prefix: "算数の基本", until: "2026-12-13", extra: 25 };
+  // 冬休み・冬期講習のあいだは、1日の数とごほうびをふやす（2026-12-21 保護者「その期間は書庫の問題とご褒美を増やしてもいいかも」）。
+  // from〜until の日だけ。数は遊んでみてから直す。
+  var WINTER = { from: "2026-12-24", until: "2027-01-07", daily: 40, kiso: 15, reward: 2 };
+  function winter(d) { return !!(WINTER && d >= WINTER.from && d <= WINTER.until); }
+  function dailyFor(d) { return winter(d) ? WINTER.daily : DAILY; }
+  function kisoFor(d) { return winter(d) ? WINTER.kiso : (window.Kiso ? Kiso.DAILY : 10); }
+  // 書庫の算数は「基礎トレ」（js/game/kiso.js）にした（2026-12-21 保護者）。知識の棚の算数の問題と記録は消さず、出さないだけ。
+  var KISO_ON = true;
   var PENDING_STORE = "bd-shelf-pending";
 
   function $(id) { return document.getElementById(id); }
@@ -198,7 +206,7 @@ var Shelf = (function () {
     function boosted(q) { return boostOn && String(q.source || "").indexOf(BOOST.prefix) === 0; }
     if (boostOn) (questions || []).forEach(function (q) { if (q && todayIds[q.id] && boosted(q)) boostDone++; });
     var boostRoom = boostOn ? Math.max(0, BOOST.extra - boostDone) : 0;
-    var room = Math.max(0, (daily == null ? DAILY : daily) - (doneToday - Math.min(boostDone, boostOn ? BOOST.extra : 0)));
+    var room = Math.max(0, (daily == null ? dailyFor(today) : daily) - (doneToday - Math.min(boostDone, boostOn ? BOOST.extra : 0)));
     // ①前にまちがえて、まだ2回目を解いていない問題
     var retry = Q.filter(function (q) { var s = st[q.id]; return s && s.kind === "retry"; });
     retry.sort(function (a, b) { return st[a.id].last < st[b.id].last ? -1 : st[a.id].last > st[b.id].last ? 1 : (a.id < b.id ? -1 : 1); });
@@ -254,7 +262,9 @@ var Shelf = (function () {
   // ---------- データ ----------
   var MQ = window.Chizu ? Chizu.questions() : [];   // 日本地図の棚の問題
   function isMap(r) { return !!(r && window.Chizu && Chizu.isMapId(r.qid)); }
-  function notMap(r) { return !isMap(r); }
+  function isKisoRec(r) { return !!(window.Kiso && Kiso.isKiso(r)); }
+  function notMap(r) { return !isMap(r) && !isKisoRec(r); }   // 知識の棚の記録（地図と基礎トレをのぞく）
+  var KW = null;   // 基礎トレの、テストの結果からの重み（「問題」シートの kiso-weights。成績管理側が作る）
   var key = "", today = "", Q = [], byId = {}, R = [], loaded = false, loading = null, debug = false;
   var queue = [], pos = 0, sessionDone = 0, sessionOk = 0, sessionGot = [];
   var writeChain = Promise.resolve();
@@ -279,7 +289,9 @@ var Shelf = (function () {
     var qs = BDApi.call("shelfQuestions", {}, key, { timeout: 60000 });
     var rs = BDApi.call("shelfHistory", {}, key, { timeout: 60000 });
     loading = qs.then(function (q) { return rs.then(function (r) { return { q: q.questions || [], r: r.records || [] }; }); }).then(function (got) {
-      Q = got.q.filter(function (q) { return q && q.id && q.enabled !== false && !hidden(q); });
+      KW = null;
+      got.q.forEach(function (q) { if (q && q.id === "kiso-weights" && q.kisoWeights) KW = q.kisoWeights; });
+      Q = got.q.filter(function (q) { return q && q.id && q.enabled !== false && !hidden(q) && q.id !== "kiso-weights" && !(KISO_ON && window.Kiso && q.subject === "math"); });
       byId = {}; Q.forEach(function (q) { byId[q.id] = q; });
       var mine = readPending().filter(function (x) { return (x._k || key) === key; });
       // 送れていない答えのうち、もう GAS に入っているものは重ねない
@@ -297,7 +309,8 @@ var Shelf = (function () {
   function passArena() {
     if (!window.GameState || !GameState.setArenaPass) return;
     var a = plan(Q, R.filter(notMap), today), b = MQ.length ? plan(MQ, R.filter(isMap), today, MAP_DAILY) : { list: [], doneToday: 0 };
-    GameState.setArenaPass(a.doneToday + b.doneToday, !a.list.length && !b.list.length);
+    var c = kisoPlan() || { list: [], doneToday: 0 };
+    GameState.setArenaPass(a.doneToday + b.doneToday + c.doneToday, !a.list.length && !b.list.length && !c.list.length);
   }
   function saveAnswer(rec) {
     R.push(rec);
@@ -335,7 +348,8 @@ var Shelf = (function () {
 
   // ごほうび（state.js の shelfReward）。解いた数＝書庫の記録の数
   function rewardText(r) { return r ? "ごほうび：鉱石 +" + r.iron + "　魔石 +" + r.stone + (r.gem ? "　宝玉 +" + r.gem : "") : ""; }
-  function payReward() { return window.GameState && GameState.shelfReward ? GameState.shelfReward(R.length) : null; }
+  function payReward() { return window.GameState && GameState.shelfReward ? GameState.shelfReward(R.length, winter(today) ? WINTER.reward : 1) : null; }
+  function kisoPlan() { return KISO_ON && window.Kiso ? Kiso.plan(R, today, kisoFor(today), KW) : null; }
   // 「手に入れた！」の知らせ（宝箱の音つき）。OK で then()
   function rewardPopup(r, head, then) {
     var t = (head || "") + "鉱石を " + r.iron + " こ、魔石を " + r.stone + " こ 手に入れた！" + (r.gem ? "\n宝玉も " + r.gem + " こ 手に入れた！" : "") +
@@ -375,6 +389,8 @@ var Shelf = (function () {
     passArena();
     var got = payReward();
     if (got) { body.appendChild(el("p", "shelf-today", "これまで解いた分の" + rewardText(got))); rewardPopup(got, "これまで解いた分のごほうび！\n"); }
+    if (winter(today)) body.appendChild(el("p", "shelf-today", "冬休みのあいだ（" + WINTER.until.slice(5).replace("-", "/").replace(/^0/, "") + " まで）は、問題がふえて、ごほうびが " + WINTER.reward + " 倍！"));
+    fillKiso(body);
     fillMap(body);
     body.appendChild(el("h4", "shelf-sub", "プリントの棚"));
     if (!Q.length) { body.appendChild(el("p", "sub", "まだ棚に本がない。塾のプリントの問題が入ると、ここで覚えられるようになる。")); return; }
@@ -409,7 +425,25 @@ var Shelf = (function () {
     });
     body.appendChild(shelves);
     body.appendChild(el("p", "sub", "「○ 思い出せた」にした問題は、何日かあとに4つから選ぶ形でたしかめが出ることがある。そこでまちがえたら、覚え直し。"));
-    body.appendChild(el("p", "sub", "1日 " + DAILY + " 問。まちがえた問題は、次の日にもう1回出る。はじめて見て正解できた本は「知っている」（金のふち）、2週間たっても正解できたら「覚えた」（金）。"));
+    body.appendChild(el("p", "sub", "1日 " + dailyFor(today) + " 問。まちがえた問題は、次の日にもう1回出る。はじめて見て正解できた本は「知っている」（金のふち）、2週間たっても正解できたら「覚えた」（金）。"));
+  }
+
+  // 基礎トレ（算数）：今日の分と、型の数（2026-12-21）
+  function fillKiso(body) {
+    var p = kisoPlan();
+    if (!p) return;
+    body.appendChild(el("h4", "shelf-sub", "基礎トレ（算数の考え方）"));
+    var n = p.list.length;
+    body.appendChild(el("p", "shelf-today", n ? "今日の分：" + n + " 問" + (p.doneToday ? "　今日はもう " + p.doneToday + " 問解いた" : "") :
+      (p.doneToday ? "今日の基礎トレはおわり！ また明日。" : "今日の基礎トレはない。")));
+    if (n) {
+      var b = el("button", "btn", "今日の基礎トレを解く（" + n + " 問）"); b.type = "button";
+      b.addEventListener("click", function () { open(p); });
+      body.appendChild(b);
+    }
+    var rep = Kiso.report(R, today, KW), grad = rep.filter(function (x) { return x.kind === "卒業"; }).length, seen = rep.filter(function (x) { return x.kind !== "まだ"; }).length;
+    body.appendChild(el("p", "sub", "型 " + p.total + " こ：一度解いた " + seen + "・卒業 " + grad + (p.left ? "　まだ解いていない型 あと " + p.left : "　全部の型を1回解いた！")));
+    body.appendChild(el("p", "sub", "1問で1つの型を、ステップごとに選んで答える。数は毎回かわる。まちがえた型は、次の日に数を変えてもう1回。日をまたいで " + 3 + " 回続けて正解したら卒業。"));
   }
 
   // 日本地図の棚：今日の分と、都道府県の本棚（47冊。その都道府県の問題が全部「覚えた」なら金）
@@ -487,8 +521,9 @@ var Shelf = (function () {
     screen.dataset.s = q.subject; card.dataset.s = q.subject; ans.dataset.s = q.subject;
     var holder = el("div"); card.textContent = ""; card.appendChild(holder);
     // 日本地図の棚の「タップして答える」問題は chizu.js で出す（自動で○×）
-    var render = (q.tap || q.tapCap) && window.Chizu ? function (h, qq, o) { Chizu.renderTap(h, ans, qq, o); } : DrillCore.renderQuestion;
-    var allRecall = DrillCore.asList(q.parts).length > 0 && DrillCore.asList(q.parts).every(function (x) { return x && x.type === "recall"; });
+    var render = q.kiso ? function (h, qq, o) { Kiso.render(h, ans, qq, o); } :
+      (q.tap || q.tapCap) && window.Chizu ? function (h, qq, o) { Chizu.renderTap(h, ans, qq, o); } : DrillCore.renderQuestion;
+    var allRecall = !q.kiso && DrillCore.asList(q.parts).length > 0 && DrillCore.asList(q.parts).every(function (x) { return x && x.type === "recall"; });
     render(holder, q, {
       answerRoot: ans, keypad: true, imageLoader: loadImage,
       review: it.why === "retry",
