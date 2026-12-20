@@ -7,6 +7,8 @@
 //     鍵からプレイヤー（child／parent）を決め、そのプレイヤーの記録だけを読み書きする。画面からは player を送らせない。
 //     例外：childHistory は、どちらの鍵でも子どもの記録を返す（保護者の iPad で子どもの正解率を見るため。2026-10-29）。
 //     childShelfHistory も同じく、どちらの鍵でも子どもの書庫の記録を返す（保護者画面の「書庫の結果」。2026-11-16）。
+//     childChecks・saveChildCheck（2026-12-21）：保護者画面の「いっしょに見てほしい問い」に、保護者がつけた「説明できた・できない」。
+//       どちらの鍵でも読める。書くときは保護者の暗証番号もいっしょに送り、GAS で確かめる（子どもの iPad の保護者画面からも使うため）。
 //   管理用の鍵（EXPORT_KEY）：上のすべて＋ questions・saveQuestion・deleteQuestion・uploadImage・export・shelfExport
 // ・Claude 用：記録の書き出し（?action=export）、問題の書き出し（?action=questions）、問題の取りこみ（POST action=import）
 //   いずれも管理用の鍵が必要。成績管理フォルダの upload.py・mark_misses.py が使うので形を変えない。
@@ -139,6 +141,13 @@ const PLAYER_ACTIONS = {
   childHistory: function () { return { records: readRecords_(DEFAULT_PLAYER) }; },
   // 子どもの書庫の記録（保護者画面の「書庫の結果」用。2026-11-16）：どちらの鍵でも、子どもの記録だけ
   childShelfHistory: function () { return { records: readShelfRecords_(DEFAULT_PLAYER) }; },
+  // 保護者のチェック（2026-12-21）：子どもの試練の問いに、保護者が「説明できた・できない」をつける
+  childChecks: function () { return { checks: readChecks_() }; },
+  saveChildCheck: function (p) {
+    const r = pinCheck_(String(p.pin || ''));
+    if (!r.match) throw new Error(r.locked ? 'pin locked' : 'pin');
+    saveCheck_(p.check); return {};
+  },
   saveAnswer: function (p, role, player) { saveAnswer_(p.record, player); return {}; },
   // ゲーム（段階G-1）
   // セーブの枠（2026-10-29）：保護者は slot='debug' で「デバッグ用」の枠を使える。ふだん（slot なし）は「対戦用」
@@ -165,6 +174,7 @@ const ADMIN_ACTIONS = {
   uploadImage: function (p) { return { id: adminUploadImage_(p.key, p.dataUrl, p.name) }; },
   export: function (p) { return { records: readRecords_(p.player || DEFAULT_PLAYER) }; },
   shelfExport: function (p) { return { records: readShelfRecords_(p.player || DEFAULT_PLAYER) }; },
+  checkExport: function () { return { checks: readChecks_() }; },
   sounds: function () { return { sounds: listSounds_() }; },
   uploadSound: function (p) { return uploadSound_(String(p.name || ''), p.dataUrl); },
   deleteSound: function (p) { deleteSound_(String(p.name || '')); return {}; },
@@ -252,6 +262,33 @@ function readShelfRecords_(player) {
       return rec;
     });
 }
+// 保護者のチェック（2026-12-21）：「親のチェック」シートに1回1行。
+// check：{ qid, subject, date（いっしょに見た問いの記録の日付）, result（'ok'＝説明できた・'ng'＝説明できない）, reasons（選ばれた理由）, note }
+const CHECK_SHEET = '親のチェック';
+const CHECK_HEADERS = ['問題ID', '教科', '記録の日付', '結果', '理由', 'チェックした日時', 'メモ'];
+function saveCheck_(c) {
+  if (!c || typeof c !== 'object') throw new Error('bad check');
+  const date = String(c.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('bad date');
+  if (['ok', 'ng'].indexOf(c.result) < 0) throw new Error('bad result');
+  if (SUBJECTS.indexOf(c.subject) < 0) throw new Error('bad subject');
+  const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const row = [clip(c.qid, 40), c.subject, date, c.result === 'ok' ? '説明できた' : '説明できない', clip(c.reasons, 200), nowStr_(), clip(c.note, 300)];
+  withLock_(() => {
+    const sheet = getSheet_(CHECK_SHEET, CHECK_HEADERS);
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+  });
+  return true;
+}
+function readChecks_() {
+  const sheet = getSheet_(CHECK_SHEET, CHECK_HEADERS);
+  const n = sheet.getLastRow() - 1;
+  if (n <= 0) return [];
+  return sheet.getRange(2, 1, n, CHECK_HEADERS.length).getDisplayValues()
+    .filter(r => r[0] && r[2])
+    .map(r => ({ qid: r[0], subject: r[1], date: r[2], result: r[3] === '説明できた' ? 'ok' : 'ng', reasons: r[4], checkedAt: r[5], note: r[6] }));
+}
+
 // 書庫の知識の棚の問題か（データの kind が 'shelf'）
 function isShelf_(q) { return !!q && q.kind === 'shelf'; }
 

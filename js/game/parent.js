@@ -35,6 +35,7 @@ var Parent = (function () {
     window.scrollTo(0, 0);
   }
   function close() {
+    lastPin = "";
     screen.hidden = true;
     Base.showBase(null);
   }
@@ -61,6 +62,7 @@ var Parent = (function () {
     Sync.checkPin(a).then(function (r) {
       var m = pinMessage(r);
       if (m) { msg.textContent = m; input1.value = ""; return; }
+      lastPin = a;
       unlocked("");
     }, function (err) {
       msg.textContent = err.kind === "network" ? "インターネットにつながりませんでした。つないでから、もう一度。" : "たしかめられませんでした（" + err.message + "）";
@@ -68,6 +70,13 @@ var Parent = (function () {
   }
   document.getElementById("parentPinGo").addEventListener("click", pinGo);
   input1.addEventListener("keydown", function (e) { if (e.key === "Enter") pinGo(); });
+  // 保護者画面に入ったときの暗証番号（画面を閉じるまで覚えておき、「親のチェック」を GAS に送るときにいっしょに送る。2026-12-21）
+  var lastPin = "";
+  // 暗証番号がいる操作：覚えていればそれを、なければ聞いてから ok(pin) を呼ぶ。やめたら cancel()
+  function withPin(ok, cancel) {
+    if (lastPin) { ok(lastPin); return; }
+    Dialog.prompt("保護者の暗証番号（4けた）", function (a) { lastPin = String(a); ok(lastPin); }, cancel || null, { password: true, numeric: true, maxLength: 4 });
+  }
   // キャラクリの画面のセーブの復元など、ほかの画面から確かめる。合っていたら ok() を呼ぶ
   function askPin(ok) {
     Dialog.prompt("保護者の暗証番号（4けた）", function (a) {
@@ -362,5 +371,5 @@ var Parent = (function () {
     }, tf.dungeon);
   });
 
-  return { open: open, close: close, askPin: askPin };
+  return { open: open, close: close, askPin: askPin, withPin: withPin, forgetPin: function () { lastPin = ""; } };
 })();
