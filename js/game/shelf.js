@@ -32,7 +32,7 @@ var Shelf = (function () {
   var BOOST = { prefix: "算数の基本", until: "2026-12-13", extra: 25 };
   // 冬休み・冬期講習のあいだは、1日の数とごほうびをふやす（2026-12-21 保護者「その期間は書庫の問題とご褒美を増やしてもいいかも」）。
   // from〜until の日だけ。数は遊んでみてから直す。
-  var WINTER = { from: "2026-12-24", until: "2027-01-07", daily: 40, kiso: 15, reward: 2 };
+  var WINTER = { from: "2026-12-24", until: "2027-01-07", daily: 40, kiso: 8, reward: 2 };
   function winter(d) { return !!(WINTER && d >= WINTER.from && d <= WINTER.until); }
   function dailyFor(d) { return winter(d) ? WINTER.daily : DAILY; }
   function kisoFor(d) { return winter(d) ? WINTER.kiso : (window.Kiso ? Kiso.DAILY : 10); }

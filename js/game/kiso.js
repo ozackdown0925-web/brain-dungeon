@@ -13,7 +13,7 @@
 //   （子どもの成績なので、このリポジトリには置かない）。{ kisoWeights: { types: { 型: 点 }, fields: { 分野: 点 }, note } }
 // iPadOS 16 の Safari で動くように、新しい構文（?. や ?? など）は使わない。
 var Kiso = (function () {
-  var DAILY = 10;
+  var DAILY = 5;             // 2026-12-21 保護者「1問に時間がかかり10問は厳しい」で10から5に
   var RETRY_MAX = 3;
   var WEAK_SLOTS = 2;
   var STREAK = 3;            // 日をまたいで何回続けて正解したら卒業か
