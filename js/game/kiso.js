@@ -48,7 +48,9 @@ var Kiso = (function () {
   var MD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   function hm(min) { var h = Math.floor(min / 60), m = min % 60; return (h < 12 ? "午前" : "午後") + (h > 12 ? h - 12 : h) + "時" + (m ? m + "分" : ""); }
   // ステップ：p（問い）、a（正しい答え）、w（まちがいの選択肢）、h（まちがえたときに見せる塾の手順）
-  function S(p, a, w, h) { return { p: p, a: String(a), w: w.map(String), h: h || "" }; }
+  function S(p, a, w, h, f) { return { p: p, a: String(a), w: w.map(String), h: h || "", f: f || null }; }
+  // 線分図（塾の解説と同じ形）：rows = [{ n: 名前, len: 長さ, d: 差の部分の長さ, dl: 差のラベル, add: そろえて足した長さ, cut: そろえて消した長さ, al: そのラベル }], total: 右の和のラベル
+  function SB(rows, total) { return { kind: "senbun", rows: rows, total: total }; }
 
   // ---------- 型 ----------
   // id・回（どの回の型か）・name・field（分野：文章題・規則性・数の性質・割合・計算）・gen(r) → { text, steps, ans }
@@ -60,15 +62,15 @@ var Kiso = (function () {
     var x = r.int(3, 12), b = r.int(3, 9), c = r.int(4, 30), a = x * b + c;
     if (r.next() < 0.5) {
       return { text: a + "－□×" + b + "＝" + c + "　□にあてはまる数を求めなさい。", ans: x, steps: [
-        S("左の式で、最後にする計算は？", "ひき算（" + a + "－○）", ["かけ算（□×" + b + "）", "わり算"], "計算の順序を考えてトーナメントを書く。かけ算が先なので、最後はひき算。"),
-        S("「□×" + b + "」のかたまりを○とすると、○は？", a + "－" + c + "＝" + (a - c), [a + "＋" + c + "＝" + (a + c), c + "－" + a], "○＝" + a + "－" + c + "。ひかれる数－答え＝ひく数。"),
+        S("左の式で、最後にする計算は？", "ひき算", ["かけ算", "わり算"], "計算の順序を考えてトーナメントを書く。かけ算（□×" + b + "）が先なので、最後はひき算（" + a + "から □×" + b + " をひく）。"),
+        S("「□×" + b + "」の答えを○とすると、" + a + "－○＝" + c + "。○は？", a + "－" + c + "＝" + (a - c), [a + "＋" + c + "＝" + (a + c), c + "－" + a], "○＝" + a + "－" + c + "。ひかれる数－答え＝ひく数。"),
         S("□は？", (a - c) + "÷" + b + "＝" + x, [(a - c) + "×" + b + "＝" + ((a - c) * b), (a - c) + "－" + b + "＝" + (a - c - b)], "□×" + b + "＝" + (a - c) + " なので □＝" + (a - c) + "÷" + b + "。")
       ] };
     }
     var p = r.int(2, 9), y = r.int(2, 6), d = (x + p) * y;
     return { text: "(□＋" + p + ")×" + y + "＝" + d + "　□にあてはまる数を求めなさい。", ans: x, steps: [
-      S("最後にする計算は？", "かけ算（( )×" + y + "）", ["たし算（□＋" + p + "）", "わり算"], "( ) の中が先。最後はかけ算。"),
-      S("( ) の中（□＋" + p + "）は？", d + "÷" + y + "＝" + (x + p), [d + "×" + y + "＝" + (d * y), d + "－" + y + "＝" + (d - y)], "○×" + y + "＝" + d + " なので ○＝" + d + "÷" + y + "。"),
+      S("左の式で、最後にする計算は？", "かけ算", ["たし算", "わり算"], "( ) の中（□＋" + p + "）が先。最後はかけ算（( )×" + y + "）。"),
+      S("( ) の中の答えを○とすると、○×" + y + "＝" + d + "。○は？", d + "÷" + y + "＝" + (x + p), [d + "×" + y + "＝" + (d * y), d + "－" + y + "＝" + (d - y)], "○×" + y + "＝" + d + " なので ○＝" + d + "÷" + y + "。"),
       S("□は？", (x + p) + "－" + p + "＝" + x, [(x + p) + "＋" + p + "＝" + (x + 2 * p), (x + p) + "÷" + p], "□＋" + p + "＝" + (x + p) + " なので □＝" + (x + p) + "－" + p + "。")
     ] };
   });
@@ -80,13 +82,16 @@ var Kiso = (function () {
     var text = c[0] === "リボン" ? "長さ " + sum + "cm のリボンを2つに分けたところ、長い方が短い方より " + d + "cm 長くなりました。" + want + "は何cmですか。"
       : c[0] + "が合わせて " + sum + c[3] + " あります。" + c[1] + "は" + c[2] + "より " + d + c[3] + " " + c[4] + "です。" + want + "は何" + c[3] + "ですか。";
     var two = wantBig ? sum + d : sum - d;
+    var fig0 = SB([{ n: c[1], len: big, d: d, dl: d + c[3] }, { n: c[2], len: s }], "合わせて " + sum + c[3]);
+    var fig1 = wantBig ? SB([{ n: c[1], len: big }, { n: c[2], len: s, add: d, al: "＋" + d }], sum + "＋" + d)
+      : SB([{ n: c[1], len: s, cut: d, al: "－" + d }, { n: c[2], len: s }], sum + "－" + d);
     return { text: text, ans: wantBig ? big : s, steps: [
-      S("線分図で、長い線になるのは？", c[1], [c[2]], "①大小関係を確認して線をかく。"),
-      S("求めるのは「" + want + "」。どちらに長さをそろえる？", want, [wantBig ? c[2] : c[1]], "③求めるものに長さを合わせる。"),
-      S("そろえると、和はいくつになる？", (wantBig ? sum + "＋" + d : sum + "－" + d) + "＝" + two, [(wantBig ? sum + "－" + d : sum + "＋" + d) + "＝" + (wantBig ? sum - d : sum + d), sum + "－" + d + "×2＝" + (sum - 2 * d)],
-        wantBig ? "短い方を長い方にそろえると、差の分だけふえる（和＋差）。" : "長い方を短い方にそろえると、差の分だけへる（和－差）。"),
-      S("それは「" + want + "」の何本分？", "2本分", ["1本分", "3本分"], "④線の本数でわる。2本そろったので2本分。"),
-      S("答えの式は？", two + "÷2＝" + (two / 2), [sum + "÷2＝" + (sum / 2), two + "×2＝" + (two * 2)], "そろえた和 ÷ 本数。")
+      S("線分図をかく。長い線になるのは？", c[1], [c[2]], "①大小関係を確認して線をかく。" + c[1] + "の方が " + d + c[3] + " " + c[4] + "。"),
+      S("線分図はこうなる。求めるのは「" + want + "」。どちらの線に長さをそろえる？", want, [wantBig ? c[2] : c[1]], "③求めるものに長さを合わせる。", fig0),
+      S("「" + want + "」にそろえると、2本の線の長さの和はいくつ？", (wantBig ? sum + "＋" + d : sum + "－" + d) + "＝" + two, [(wantBig ? sum + "－" + d : sum + "＋" + d) + "＝" + (wantBig ? sum - d : sum + d), sum + "－" + d + "×2＝" + (sum - 2 * d)],
+        wantBig ? "短い方を長い方にそろえると、差の分だけふえる（和＋差）。" : "長い方を短い方にそろえると、差の分だけへる（和－差）。", fig1),
+      S("線分図で、" + two + " は「" + want + "」の線が何本分？", "2本分", ["1本分", "3本分"], "④線の本数でわる。" + want + "の線が2本になったので2本分。", fig1),
+      S("答えの式は？", two + "÷2＝" + (two / 2), [sum + "÷2＝" + (sum / 2), two + "×2＝" + (two * 2)], "そろえた和 ÷ 線の本数。")
     ] };
   });
 
@@ -96,10 +101,13 @@ var Kiso = (function () {
     if (avg !== Math.floor(avg)) { big += 1; d += 1; avg = (s + big) / 2; }
     var c = r.pick([["兄", "弟", "才", "年上"], ["姉", "妹", "円", "多く持っている"]]), u = c[2];
     var sum = avg * 2;
+    var hf0 = SB([{ n: c[0], len: big, d: d, dl: d + u }, { n: c[1], len: s }], "合わせて " + sum + u);
+    var hf1 = SB([{ n: c[0], len: big }, { n: c[1], len: s, add: d, al: "＋" + d }], sum + "＋" + d);
     return { text: c[0] + "は" + c[1] + "より " + d + u + " " + c[3] + "で、2人の平均は " + avg + u + " です。" + c[0] + "は何" + u + "ですか。", ans: big, steps: [
-      S("まず、2人の合計は？", avg + "×2＝" + sum, [avg + "＋" + d + "＝" + (avg + d), avg + "÷2＝" + (avg / 2)], "合計＝平均×個数。"),
-      S("求めるのは" + c[0] + "。そろえると和は？", sum + "＋" + d + "＝" + (sum + d), [sum + "－" + d + "＝" + (sum - d), sum + "×" + d], c[1] + "を" + c[0] + "にそろえると、差の分ふえる。"),
-      S("答えの式は？", (sum + d) + "÷2＝" + big, [(sum + d) + "÷3", sum + "÷2＝" + avg], c[0] + "の2本分なので÷2。")
+      S("まず、2人の合計は？", avg + "×2＝" + sum, [avg + "＋" + d + "＝" + (avg + d), avg + "÷2＝" + (avg / 2)], "合計＝平均×個数。平均 " + avg + u + " が2人分。"),
+      S("合計と差がわかったので、線分図で和差算。求めるのは" + c[0] + "。どちらの線にそろえる？", c[0], [c[1]], "求めるものに長さをそろえる。", hf0),
+      S(c[0] + "にそろえると、2本の線の長さの和は？", sum + "＋" + d + "＝" + (sum + d), [sum + "－" + d + "＝" + (sum - d), sum + "×" + d], c[1] + "の線を" + c[0] + "にそろえると、差の分ふえる。", hf1),
+      S("答えの式は？", (sum + d) + "÷2＝" + big, [(sum + d) + "÷3", sum + "÷2＝" + avg], c[0] + "の線が2本分なので÷2。", hf1)
     ] };
   });
 
@@ -107,11 +115,13 @@ var Kiso = (function () {
   T("wasa3", "上4", "和差算（3つの数）", "文章題", function (r) {
     var b = r.int(5, 20), d1 = r.int(2, 8), d2 = r.int(2, 6), a = b + d1, c = a + d2, sum = a + b + c;
     var minus = sum - d1 - (d1 + d2);
+    var wf0 = SB([{ n: "一", len: a, d: d1, dl: d1 + "まい" }, { n: "二", len: b }, { n: "三", len: c, d: d1 + d2, dl: "？" }], "合わせて " + sum + "まい");
+    var wf1 = SB([{ n: "一", len: b, cut: d1, al: "－" + d1 }, { n: "二", len: b }, { n: "三", len: b, cut: d1 + d2, al: "－" + (d1 + d2) }], sum + "－" + d1 + "－" + (d1 + d2));
     return { text: "一郎、二郎、三郎の3人がカードを合わせて " + sum + " まい持っています。一郎は二郎より " + d1 + " まい多く、三郎は一郎より " + d2 + " まい多いです。二郎は何まい持っていますか。", ans: b, steps: [
-      S("三郎は二郎より何まい多い？", d1 + "＋" + d2 + "＝" + (d1 + d2), [d2 + "まい", d2 + "－" + d1 + "＝" + Math.abs(d2 - d1)], "線分図に一・二・三と書く。三は一より" + d2 + "多く、一は二より" + d1 + "多い。"),
-      S("二郎にそろえると、和は？", sum + "－" + d1 + "－" + (d1 + d2) + "＝" + minus, [sum + "－" + d1 + "－" + d2 + "＝" + (sum - d1 - d2), sum + "＋" + d1 + "＋" + (d1 + d2) + "＝" + (sum + 2 * d1 + d2)], "二郎にそろえる。三郎は二郎より" + (d1 + d2) + "多いので、－" + d2 + " にしない。"),
-      S("それは二郎の何本分？", "3本分", ["2本分", "4本分"], "3人とも二郎の長さにそろえたので3本分。"),
-      S("答えの式は？", minus + "÷3＝" + b, [minus + "÷2", sum + "÷3"], "そろえた和 ÷ 本数。")
+      S("線分図（一・二・三）で、三郎は二郎より何まい多い？", d1 + "＋" + d2 + "＝" + (d1 + d2), [d2 + "まい", d2 + "－" + d1 + "＝" + Math.abs(d2 - d1)], "三は一より" + d2 + "多く、一は二より" + d1 + "多い。だから三は二より " + d1 + "＋" + d2 + "。", wf0),
+      S("求めるのは二郎。3本の線を二郎の長さにそろえると、和は？", sum + "－" + d1 + "－" + (d1 + d2) + "＝" + minus, [sum + "－" + d1 + "－" + d2 + "＝" + (sum - d1 - d2), sum + "＋" + d1 + "＋" + (d1 + d2) + "＝" + (sum + 2 * d1 + d2)], "二郎にそろえる。三郎は二郎より" + (d1 + d2) + "多いので、－" + d2 + " にしない。", wf1),
+      S("線分図で、" + minus + " は二郎の線が何本分？", "3本分", ["2本分", "4本分"], "3本の線を全部二郎の長さにそろえたので、二郎の線が3本分。", wf1),
+      S("答えの式は？", minus + "÷3＝" + b, [minus + "÷2", sum + "÷3"], "そろえた和 ÷ 線の本数。")
     ] };
   });
 
@@ -263,7 +273,7 @@ var Kiso = (function () {
   T("amari", "上16", "わるとあまりが出る数（約数）", "数の性質", function (r) {
     var B = r.int(2, 6), base = r.pick([18, 24, 30, 36, 40, 48, 60]), A = base + B, ds = divisors(base), ok = ds.filter(function (x) { return x > B; });
     return { text: A + " をわると " + B + " あまる整数は、全部で何個ありますか。", ans: ok.length, steps: [
-      S("まず出す数は？", A + "－" + B + "＝" + base, [A + "＋" + B + "＝" + (A + B), String(A)], A + "÷●＝▲あまり" + B + " → ●×▲＝" + A + "－" + B + "。"),
+      S(A + "÷●＝▲あまり" + B + "。あまりをひくと、●でわり切れる数は？", A + "－" + B + "＝" + base, [A + "＋" + B + "＝" + (A + B), String(A)], A + "÷●＝▲あまり" + B + " → ●×▲＝" + A + "－" + B + "。"),
       S(base + " の約数のうち、どれが答え？", B + "より大きいもの", [B + "より小さいもの", "全部"], "わる数は、あまりより大きい。"),
       S("全部で何個？", ok.length + "個（" + ok.join("，") + "）", [ds.length + "個", (ok.length - 1) + "個"], base + " の約数は " + ds.join("，") + "。そのうち " + B + " より大きいもの。")
     ] };
@@ -275,7 +285,7 @@ var Kiso = (function () {
     var B = bb + m, cds = divisors(g).filter(function (x) { return x > m; });
     return { text: "赤い色紙 " + a + " まいと青い色紙 " + B + " まいを、子ども全員にそれぞれ同じ数ずつ配ったところ、赤はちょうど配れ、青は " + m + " まいあまりました。子どもの人数として考えられるのは何通りですか。", ans: cds.length, steps: [
       S("配った青い色紙は？", B + "－" + m + "＝" + bb, [B + "＋" + m + "＝" + (B + m), String(B)], "配れた数を出してから考える。"),
-      S("人数は何？", a + "と" + bb + "の公約数", [a + "と" + bb + "の公倍数", a + "と" + B + "の公約数"], "どちらもちょうど配れた数を、人数でわり切れる。"),
+      S("赤 " + a + " まいも、配った青 " + bb + " まいも、人数でわり切れる。人数は？", a + "と" + bb + "の公約数", [a + "と" + bb + "の公倍数", a + "と" + B + "の公約数"], "どちらもちょうど配れた数を、人数でわり切れる。"),
       S("最大公約数は？", String(g), [String(g * 2), String(gcd(a, B))].filter(function (v) { return v !== String(g); }), "連除法で、共通の数でわっていく。公約数は最大公約数の約数。"),
       S("考えられる人数は？", cds.length + "通り（" + cds.join("人，") + "人）", [divisors(g).length + "通り", (cds.length + 1) + "通り"], g + " の約数のうち、あまりの " + m + " より大きいもの。")
     ] };
@@ -350,7 +360,7 @@ var Kiso = (function () {
     var steps = g.steps.map(function (s) {
       var seen = {}, opts = [];
       [s.a].concat(s.w).forEach(function (o) { if (o && !seen[o]) { seen[o] = true; opts.push(o); } });
-      return { p: s.p, a: s.a, opts: r.shuffle(opts), h: s.h };
+      return { p: s.p, a: s.a, opts: r.shuffle(opts), h: s.h, f: s.f };
     });
     return { id: PREFIX + typeId, kiso: true, type: typeId, subject: "math", name: t.name, kai: t.kai, field: t.field, text: g.text, ans: g.ans, steps: steps };
   }
@@ -464,6 +474,40 @@ var Kiso = (function () {
   // ---------- 解く画面（1ステップずつ選ぶ） ----------
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   // holder に問題文、ansRoot にステップ。opts.onFinish({ correct, input, parts })
+  // 線分図をかく（SVG）。長さは数に合わせて、いちばん長い線が横いっぱい
+  function figure(f) {
+    var NS = "http://www.w3.org/2000/svg";
+    function mk(tag, at, txt) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; return e; }
+    var W = 340, L = 40, R = 104, rowH = 34, top = 18, H = top + f.rows.length * rowH;
+    var mx = 1;
+    f.rows.forEach(function (r) { mx = Math.max(mx, r.len + (r.add || 0) + (r.cut || 0)); });
+    var sc = (W - L - R) / mx;
+    var svg = mk("svg", { viewBox: "0 0 " + W + " " + H, "class": "kiso-fig", role: "img", "aria-label": "線分図" });
+    f.rows.forEach(function (r, i) {
+      var y = top + i * rowH + 10;
+      svg.appendChild(mk("text", { x: L - 8, y: y + 5, "text-anchor": "end", "class": "kf-name" }, r.n));
+      var base = r.len - (r.d || 0), x = L + base * sc;
+      svg.appendChild(mk("line", { x1: L, x2: x, y1: y, y2: y, "class": "kf-line" }));
+      svg.appendChild(mk("line", { x1: L, x2: L, y1: y - 6, y2: y + 6, "class": "kf-line" }));
+      if (r.d) {
+        svg.appendChild(mk("line", { x1: x, x2: x + r.d * sc, y1: y, y2: y, "class": "kf-line" }));
+        svg.appendChild(mk("line", { x1: x, x2: x, y1: y - 6, y2: y + 6, "class": "kf-tick" }));
+        svg.appendChild(mk("text", { x: x + r.d * sc / 2, y: y - 8, "text-anchor": "middle", "class": "kf-diff" }, r.dl || ""));
+        x += r.d * sc;
+      }
+      svg.appendChild(mk("line", { x1: x, x2: x, y1: y - 6, y2: y + 6, "class": "kf-line" }));
+      var ex = r.add ? ["kf-add", "kf-addt", r.add] : r.cut ? ["kf-cut", "kf-cutt", r.cut] : null;
+      if (ex) {
+        svg.appendChild(mk("line", { x1: x, x2: x + ex[2] * sc, y1: y, y2: y, "class": ex[0] }));
+        svg.appendChild(mk("text", { x: x + ex[2] * sc / 2, y: y - 8, "text-anchor": "middle", "class": ex[1] }, r.al || ""));
+      }
+    });
+    var bx = W - R + 6, y0 = top + 2, y1 = top + (f.rows.length - 1) * rowH + 18, ym = (y0 + y1) / 2;
+    svg.appendChild(mk("path", { d: "M" + bx + " " + y0 + " q6 0 6 6 V" + (ym - 4) + " l4 4 l-4 4 V" + (y1 - 6) + " q0 6 -6 6", "class": "kf-brace" }));
+    svg.appendChild(mk("text", { x: bx + 14, y: ym + 5, "class": "kf-total" }, f.total));
+    return svg;
+  }
+
   function render(holder, ansRoot, q, opts) {
     opts = opts || {};
     holder.textContent = ""; ansRoot.textContent = "";
@@ -479,6 +523,7 @@ var Kiso = (function () {
       if (i >= q.steps.length) return finish();
       var s = q.steps[i], li = el("li", "kiso-step"); list.appendChild(li);
       li.appendChild(el("p", "kiso-p", s.p));
+      if (s.f) li.appendChild(figure(s.f));
       var row = el("div", "dq-row kiso-opts"); li.appendChild(row);
       var start = Date.now(), done = false, btns = [];
       function pick(o, idk) {
