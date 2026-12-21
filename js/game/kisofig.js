@@ -3,7 +3,7 @@
 //   senbun 線分図（和差算・平均）・tree 計算の順序（トーナメント）・tape 分数のテープ図・ueki 植木算・ban 番号の旗・
 //   nori テープとのりしろ・shuki 周期を長方形に・cal 日暦算の長方形・tousa 等差数列・venn ベン図・menseki 面積図・
 //   line 数直線（倍数の個数）・bus 時間の線（公倍数）・pairs かけ算の組（約数）
-//   box 直方体の見取り図（角を取る・角すい）・prism 角柱・cyl 円柱・nprism N角柱・conenet 円すいの展開図・circ 円・ougi おうぎ形・lens レンズ型・en3 3つの円・nito 円と二等辺三角形（角をタップ）・rpoly 多角形・t30 30度の三角形（2026-12-21 下期の図形）
+//   box 直方体の見取り図（角を取る・角すい）・prism 角柱・cyl 円柱・nprism N角柱・conenet 円すいの展開図・circ 円・ougi おうぎ形・lens レンズ型・en3 3つの円・nito 円と二等辺三角形（角をタップ）・rpoly 多角形・t30 30度の三角形（2026-12-21 下期の図形）・table 表・jun 大小くらべ・heimen 平均の面積図
 // iPadOS 16 の Safari で動くように、新しい構文（?. や ?? など）は使わない。
 var KisoFig = (function () {
   var NS = "http://www.w3.org/2000/svg";
@@ -28,6 +28,7 @@ var KisoFig = (function () {
   function senbun(f) {
     var W = 340, L = 40, R = 104, rowH = 34, top = 18, H = top + f.rows.length * rowH;
     var mx = 1;
+    f.rows.forEach(function (r) { L = Math.max(L, 12 + String(r.n).length * 14); });
     f.rows.forEach(function (r) { mx = Math.max(mx, r.len + (r.add || 0) + (r.cut || 0)); });
     var sc = (W - L - R) / mx, svg = svgOf(W, H, "線分図");
     f.rows.forEach(function (r, i) {
@@ -491,7 +492,55 @@ var KisoFig = (function () {
     return svg;
   }
 
-  var KINDS = { senbun: senbun, tree: tree, tape: tape, ueki: ueki, ban: ban, nori: nori, shuki: shuki, cal: cal, tousa: tousa, venn: venn, menseki: menseki, line: numline, bus: bus, pairs: pairs, box: box, prism: prism, cyl: cyl, nprism: nprism, conenet: conenet, circ: circ, ougi: ougi, lens: lens, en3: en3, nito: nito, rpoly: rpoly, t30: t30 };
+  // ---- 表（2026-12-21 下期）：head（見出し）、rows（行）、hi（[行, 列] の強調）、note、cw（列のはば）----
+  function table(f) {
+    var cols = (f.head || f.rows[0]).length, cw = f.cw || Math.min(70, Math.floor(300 / cols)), rh = f.rh || 30, W = 340;
+    var nr = f.rows.length + (f.head ? 1 : 0), H = nr * rh + 20 + (f.note ? 24 : 0), x0 = (W - cw * cols) / 2, y0 = 10, svg = svgOf(W, H, "表");
+    var all = (f.head ? [f.head] : []).concat(f.rows);
+    all.forEach(function (row, i) {
+      row.forEach(function (c, j) {
+        var isHead = f.head && i === 0, ri = f.head ? i - 1 : i;
+        var hi = (f.hi || []).some(function (h) { return h[0] === ri && h[1] === j && !isHead; });
+        rect(svg, x0 + j * cw, y0 + i * rh, cw, rh, isHead ? "kf-tape" : hi ? "kf-hi" : "kf-box");
+        text(svg, x0 + j * cw + cw / 2, y0 + i * rh + rh / 2 + 5, String(c), isHead || hi ? "kf-name" : "");
+      });
+    });
+    if (f.note) text(svg, W / 2, H - 8, f.note, "kf-soft");
+    return svg;
+  }
+  // ---- 大小くらべ（基準をまんなかに）：items [{ n, v（基準との差）, l（ラベル）}] ----
+  function jun(f) {
+    var W = 340, H = 170, x = 90, mid = 85, sc = 60 / Math.max.apply(null, f.items.map(function (it) { return Math.abs(it.v) || 1; })), svg = svgOf(W, H, "大小くらべ");
+    line(svg, x, 15, x, 155, "kf-soft-line");
+    text(svg, x, 12, "重い・多い", "kf-soft"); text(svg, x, 168, "軽い・少ない", "kf-soft");
+    f.items.forEach(function (it) {
+      var y = mid - it.v * sc;
+      line(svg, x - 8, y, x + 8, y, "kf-line");
+      text(svg, x - 14, y + 5, it.n, "kf-name", "end");
+      if (it.l) text(svg, x + 16, y + 5, it.l, "kf-diff", "start");
+    });
+    if (f.brace) { var ya = mid - f.brace[0] * sc, yb = mid - f.brace[1] * sc; brace(svg, x + 120, Math.min(ya, yb), Math.max(ya, yb), f.braceL || "？"); }
+    return svg;
+  }
+  // ---- 平均の面積図：a（今までの平均）、b（全体の平均）、c（次の点）----
+  function heimen(f) {
+    var W = 340, H = 160, L = 50, bot = 135, top = 20, svg = svgOf(W, H, "平均の面積図"), sc = (bot - top) / f.c;
+    var xs = L + 170, xe = xs + 50;
+    var ya = bot - f.a * sc, yb = bot - f.b * sc, yc = bot - f.c * sc;
+    rect(svg, L, ya, xs - L, bot - ya, "kf-box");
+    rect(svg, xs, yc, xe - xs, bot - yc, "kf-box");
+    rect(svg, L, yb, xs - L, ya - yb, "kf-hi");
+    rect(svg, xs, yc, xe - xs, yb - yc, "kf-hi");
+    line(svg, L, yb, xe, yb, "kf-gapline");
+    text(svg, (L + xs) / 2, (ya + yb) / 2 + 5, "ア", "kf-name"); text(svg, (xs + xe) / 2, (yc + yb) / 2 + 5, "イ", "kf-name");
+    var near = ya - yb < 16;
+    text(svg, L - 6, near ? ya + 14 : ya + 5, f.a + "点", "kf-name", "end"); text(svg, L - 6, near ? yb - 3 : yb + 2, f.b + "点", "kf-diff", "end"); text(svg, xe + 6, yc + 10, f.c + "点", "kf-name", "start");
+    text(svg, (L + xs) / 2, bot + 16, "今までの回数 ？回", "kf-soft"); text(svg, (xs + xe) / 2, bot + 16, "1回", "kf-soft");
+    text(svg, xe + 10, 70, "アとイは", "kf-diff", "start"); text(svg, xe + 10, 88, "同じ面積", "kf-diff", "start");
+    return svg;
+  }
+
+  var KINDS = { senbun: senbun, tree: tree, tape: tape, ueki: ueki, ban: ban, nori: nori, shuki: shuki, cal: cal, tousa: tousa, venn: venn, menseki: menseki, line: numline, bus: bus, pairs: pairs, box: box, prism: prism, cyl: cyl, nprism: nprism, conenet: conenet, circ: circ, ougi: ougi, lens: lens, en3: en3, nito: nito, rpoly: rpoly, t30: t30, table: table, jun: jun, heimen: heimen };
   function draw(f) { var fn = KINDS[f && f.kind]; return fn ? fn(f) : null; }
   return { draw: draw };
 })();
