@@ -135,5 +135,21 @@ input, textarea, .qcard, .notice { -webkit-user-select: text; user-select: text;
 .kiso-fig .kf-cutt { fill: #888; font-weight: 700; }
 .kiso-fig .kf-brace { stroke: #444; fill: none; stroke-width: 1.5; }
 .kiso-fig .kf-total { font-size: 13px; font-weight: 700; }
+.kiso-fig .kf-box { fill: #fff; stroke: #222; stroke-width: 1.5; }
+.kiso-fig .kf-hi { fill: #ffe39a; stroke: #222; stroke-width: 1.5; }
+.kiso-fig .kf-tape { fill: #e8f1ff; }
+.kiso-fig .kf-gap { fill: none; stroke: #1f6fd1; stroke-width: 2; stroke-dasharray: 5 4; }
+.kiso-fig .kf-gapline { fill: none; stroke: #b03a2e; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.kiso-fig .kf-soft { fill: #666; font-size: 12px; }
+.kiso-fig .kf-soft-line { stroke: #bbb; stroke-width: 1.5; }
+.kiso-fig .kf-node { fill: #fff; stroke: #222; stroke-width: 1.5; }
+.kiso-fig .kf-tree { fill: #3a9a4a; }
+.kiso-fig .kf-tree-hi { fill: #b03a2e; }
+.kiso-fig .kf-stop { fill: #555; }
+.kiso-fig .kf-flag { fill: #b03a2e; }
+.kiso-fig .kf-ring { fill: #d9ecff; stroke: #3a9a4a; stroke-width: 2; }
+.kiso-fig .kf-ringA { fill: rgba(31,111,209,0.12); stroke: #1f6fd1; stroke-width: 2; }
+.kiso-fig .kf-ringB { fill: rgba(176,58,46,0.12); stroke: #b03a2e; stroke-width: 2; }
+.kiso-fig .kf-arc { fill: none; stroke: #1f6fd1; stroke-width: 1.5; }
 .kiso-result.ok { color: var(--ok); }
 .kiso-result.ng { color: var(--ng); }
