@@ -146,19 +146,20 @@ var Kiso = (function () {
     var trees = pat === 0 ? gaps + 1 : pat === 1 ? gaps - 1 : gaps;
     var place = pat === 2 ? "池のまわり（1周 " + L + "m）" : pat === 0 ? "まっすぐな道（はしからはしまで " + L + "m、両はしにも植える）" : "2つのバス停のあいだ " + L + "m（バス停には植えない）";
     var mode = r.int(0, 2), steps = [S("どのパターン？", PAT[pat], PAT.filter(function (p, i) { return i !== pat; }), "まっすぐ・両はしに植える／植えない、まるく植える、のどれかを見分ける。")];
+    var GQ = pat === 1 ? "バス停と木・木と木のあいだ（すきま）は、全部で何か所？" : "木と木のあいだ（すきま）は何か所？";
     var rel = pat === 0 ? "木の数＝間の数＋1" : pat === 1 ? "木の数＝間の数－1" : "木の数＝間の数";
     if (mode === 0) {   // 木の数を求める
-      steps.push(S("間の数は？", L + "÷" + x + "＝" + gaps + "（か所）", [L + "×" + x, L + "÷" + x + "＋1＝" + (gaps + 1) + "（か所）"], "道のり÷間かく＝間の数。"));
+      steps.push(S(GQ, L + "÷" + x + "＝" + gaps + "（か所）", [L + "×" + x, L + "÷" + x + "＋1＝" + (gaps + 1) + "（か所）"], "木と木のあいだ（間かく）1つが " + x + "m。長さ÷間かく＝あいだの数（間の数）。"));
       steps.push(S("木の数は？", trees + "本", [gaps - 1, gaps, gaps + 1].filter(function (v) { return v !== trees; }).map(function (v) { return v + "本"; }), rel + "。"));
       return { fig: { kind: "ueki", pat: pat, x: x }, figAt: 1, text: place + "に、" + x + "m おきに木を植えます。木は何本いりますか。", ans: trees, steps: steps };
     }
     if (mode === 1) {   // 長さを求める
       var pl = pat === 2 ? "池のまわり" : pat === 0 ? "まっすぐな道（両はしにも植える）" : "2つのバス停のあいだ（バス停には植えない）";
-      steps.push(S("間の数は？", gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "。木が" + trees + "本なら間は" + gaps + "か所。"));
+      steps.push(S(GQ, gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "（間の数＝すきまの数）。木が" + trees + "本なら、あいだは" + gaps + "か所。"));
       steps.push(S("長さの式は？", x + "×" + gaps + "＝" + L + "m", [x + "×" + trees + "＝" + (x * trees) + "m", trees + "÷" + x], "間かく×間の数。"));
       return { fig: { kind: "ueki", pat: pat, x: x }, figAt: 1, text: pl + "に、" + trees + " 本の木を " + x + "m おきに植えました。" + (pat === 2 ? "池のまわりの長さ" : "はしからはしまで") + "は何mですか。", ans: L, steps: steps };
     }
-    steps.push(S("間の数は？", gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "。木が" + trees + "本なら間は" + gaps + "か所。"));
+    steps.push(S(GQ, gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "（間の数＝すきまの数）。木が" + trees + "本なら、あいだは" + gaps + "か所。"));
     steps.push(S("間かくの式は？", L + "÷" + gaps + "＝" + x + "m", [L + "÷" + trees, L + "×" + gaps], "長さ÷間の数。"));
     return { fig: { kind: "ueki", pat: pat, x: "？" }, figAt: 1, text: place + "に、" + trees + " 本の木を同じ間かくで植えました。間かくは何mですか。", ans: x, steps: steps };
   }
@@ -168,7 +169,7 @@ var Kiso = (function () {
   T("uekiban", "上12", "植木算（番号の旗のきょり）", "規則性", function (r) {
     var x = r.pick([3, 4, 5, 6, 8, 9, 10]), a = r.int(2, 15), b = a + r.int(5, 25), g = b - a;
     return { fig: { kind: "ban", a: a, b: b, x: x }, figAt: 0, text: "まっすぐな道に、1番から順に番号のついた旗が " + x + "m おきに立っています。" + a + "番の旗と " + b + "番の旗は何mはなれていますか。", ans: g * x, steps: [
-      S(a + "番から" + b + "番まで、間の数は？", b + "－" + a + "＝" + g + "（か所）", [b + "－" + a + "＋1＝" + (g + 1) + "（か所）", b + "－" + a + "－1＝" + (g - 1) + "（か所）"], "間の数だけ番号も増える。" + a + "番→" + b + "番で " + g + " 増えたので、間は " + g + " か所。"),
+      S(a + "番の旗から" + b + "番の旗まで、旗と旗のあいだ（すきま）は何か所？", b + "－" + a + "＝" + g + "（か所）", [b + "－" + a + "＋1＝" + (g + 1) + "（か所）", b + "－" + a + "－1＝" + (g - 1) + "（か所）"], "間の数だけ番号も増える。" + a + "番→" + b + "番で " + g + " 増えたので、間は " + g + " か所。"),
       S("きょりの式は？", x + "×" + g + "＝" + (x * g) + "m", [x + "×" + (g + 1) + "＝" + (x * (g + 1)) + "m", x + "×" + b + "＝" + (x * b) + "m"], "間かく×間の数。")
     ] };
   });
