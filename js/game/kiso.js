@@ -505,6 +505,132 @@ var Kiso = (function () {
       S("側面積の式は？", L + "×" + R + "×3.14＝" + m + "×3.14＝" + d2(m * 3.14) + "cm²", [L + "×" + L + "×3.14＝" + d2(L * L * 3.14) + "cm²", R + "×" + R + "×3.14＝" + d2(R * R * 3.14) + "cm²"], "母線×半径×3.14。")] };
   });
 
+
+  // ---------- 下期の円とおうぎ形（2026-12-21。留意点 下9・下3） ----------
+  function fr(n, d) { var g = gcd(n, d); return (n / g) + "/" + (d / g); }
+  // 下9 円周＝直径×3.14
+  T("enshu", "下9", "円周の長さ", "図形", function (r) {
+    var useR = r.next() < 0.6, rr = r.int(2, 12), d = useR ? rr * 2 : r.int(3, 20);
+    var steps = [S("円周の求め方は？", "直径×3.14", ["半径×3.14", "半径×半径×3.14"], "円周＝直径×円周率（3.14）。")];
+    if (useR) steps.push(S("直径は？", rr + "×2＝" + d + "cm", [rr + "÷2＝" + d2(rr / 2) + "cm", rr + "cm"], "直径＝半径×2。"));
+    steps.push(S("円周の式は？", d + "×3.14＝" + d2(d * 3.14) + "cm", [(useR ? rr : d) + "×" + (useR ? rr : d) + "×3.14＝" + d2((useR ? rr * rr : d * d) * 3.14) + "cm²", (useR ? rr + "×3.14＝" + d2(rr * 3.14) : d + "÷2×3.14＝" + d2(d / 2 * 3.14)) + "cm"], "直径×3.14。"));
+    return { fig: { kind: "circ", show: useR ? "r" : "d", lab: (useR ? rr : d) + "cm" }, text: (useR ? "半径" : "直径") + "が " + (useR ? rr : d) + "cm の円の円周の長さは何cmですか。円周率は3.14とします。", ans: d2(d * 3.14), steps: steps };
+  });
+  // 下9 円の面積＝半径×半径×3.14
+  T("enmen", "下9", "円の面積", "図形", function (r) {
+    var useD = r.next() < 0.5, rr = r.int(2, 10), d = rr * 2;
+    var steps = [S("円の面積の求め方は？", "半径×半径×3.14", ["直径×3.14", "直径×直径×3.14"], "円の面積＝半径×半径×3.14。")];
+    if (useD) steps.push(S("半径は？", d + "÷2＝" + rr + "cm", [d + "×2＝" + (d * 2) + "cm", d + "cm"], "半径＝直径÷2。"));
+    steps.push(S("面積の式は？", rr + "×" + rr + "×3.14＝" + d2(rr * rr * 3.14) + "cm²", [d + "×3.14＝" + d2(d * 3.14) + "cm", (useD ? d + "×" + d + "×3.14＝" + d2(d * d * 3.14) : rr + "×2×3.14＝" + d2(d * 3.14)) + "cm²"], "半径×半径×3.14。"));
+    return { fig: { kind: "circ", show: useD ? "d" : "r", lab: (useD ? d : rr) + "cm", area: true }, text: (useD ? "直径" : "半径") + "が " + (useD ? d : rr) + "cm の円の面積は何cm²ですか。円周率は3.14とします。", ans: d2(rr * rr * 3.14), steps: steps };
+  });
+  // 下9 おうぎ形：中心角／360 を約分して、円周や円の面積にかける。●×3.14 にまとめる
+  T("ougi", "下9", "おうぎ形の弧の長さと面積", "図形", function (r) {
+    var arc = r.next() < 0.5, cand = [];
+    [45, 60, 72, 90, 120, 135, 144, 150, 180, 240, 270].forEach(function (deg) { [2, 3, 4, 5, 6, 8, 9, 10, 12].forEach(function (rr) {
+      var g = gcd(deg, 360), n = deg / g, dd = 360 / g;
+      if (arc ? (rr * 2 * n) % dd === 0 : (rr * rr * n) % dd === 0) cand.push([deg, rr]);
+    }); });
+    var pr = r.pick(cand), deg = pr[0], rr = pr[1], F = fr(deg, 360), g2 = gcd(deg, 360), n = deg / g2, dd = 360 / g2;
+    var wrongF = [fr(Math.min(359, deg + 45), 360), fr(360 - deg === deg ? 90 : 360 - deg, 360)];
+    var first = S("中心角／360 を約分すると？", deg + "/360＝" + F, wrongF.map(function (w) { return deg + "/360＝" + w; }), "360度に対する中心角の割合。" + deg + "/360 はすぐ約分できるようにしておく。");
+    if (arc) {
+      var m = rr * 2 * n / dd;
+      return { fig: { kind: "ougi", r: rr + "cm", deg: deg, arc: true }, text: "半径 " + rr + "cm、中心角 " + deg + "° のおうぎ形の弧の長さは何cmですか。円周率は3.14とします。", ans: d2(m * 3.14), steps: [first,
+        S("弧の長さの求め方は？", "半径×2×3.14×" + F, ["半径×半径×3.14×" + F, "半径×2×3.14"], "弧＝円周×中心角／360。円周＝半径×2×3.14。"),
+        S("弧の長さの式は？", rr + "×2×3.14×" + F + "＝" + m + "×3.14＝" + d2(m * 3.14) + "cm", [rr + "×" + rr + "×3.14×" + F + "＝" + d2(rr * rr * n / dd * 3.14) + "cm", rr + "×2×3.14＝" + d2(rr * 2 * 3.14) + "cm"], "●×3.14 の形にまとめてから、最後に計算する。")] };
+    }
+    var m2 = rr * rr * n / dd;
+    return { fig: { kind: "ougi", r: rr + "cm", deg: deg }, text: "半径 " + rr + "cm、中心角 " + deg + "° のおうぎ形の面積は何cm²ですか。円周率は3.14とします。", ans: d2(m2 * 3.14), steps: [first,
+      S("おうぎ形の面積の求め方は？", "半径×半径×3.14×" + F, ["半径×2×3.14×" + F, "半径×半径×3.14"], "おうぎ形の面積＝円の面積×中心角／360。"),
+      S("面積の式は？", rr + "×" + rr + "×3.14×" + F + "＝" + m2 + "×3.14＝" + d2(m2 * 3.14) + "cm²", [rr + "×2×3.14×" + F + "＝" + d2(rr * 2 * n / dd * 3.14) + "cm²", rr + "×" + rr + "×3.14＝" + d2(rr * rr * 3.14) + "cm²"], "●×3.14 の形にまとめてから、最後に計算する。")] };
+  });
+  // 下9 正方形の中の四分円2つの重なり（レンズ型）：四分円×2－正方形
+  T("lens", "下9", "四分円2つの重なり（レンズ型）", "図形", function (r) {
+    var a = r.pick([4, 6, 8, 10, 12, 20]), q = a * a / 4, sq = a * a, ans = d2(q * 2 * 3.14 - sq);
+    return { fig: { kind: "lens", a: a + "cm" }, text: "1辺 " + a + "cm の正方形の中に、四分円を2つかきました。黄色の部分の面積は何cm²ですか。円周率は3.14とします。", ans: ans, steps: [
+      S("どうやって求める？", "四分円2つ分－正方形", ["正方形－四分円1つ", "四分円2つ分＋正方形"], "四分円を2つたすと、黄色の部分が2回数えられる。そこから正方形をひくと、黄色の部分が1つ残る。"),
+      S("四分円1つの面積は？", a + "×" + a + "×3.14×1/4＝" + q + "×3.14", [a + "×2×3.14×1/4＝" + (a / 2) + "×3.14", a + "×" + a + "×3.14＝" + sq + "×3.14"], "半径は正方形の1辺。円の面積×1/4。"),
+      S("答えの式は？", q + "×3.14×2－" + a + "×" + a + "＝" + ans + "cm²", [q + "×3.14－" + a + "×" + a + "＝" + d2(q * 3.14 - sq) + "cm²", q + "×3.14×2＋" + a + "×" + a + "＝" + d2(q * 2 * 3.14 + sq) + "cm²"], "四分円×2－正方形。")
+    ] };
+  });
+  // 下3 円の中の長さ：わかることを図に書きこむ。大円の直径＝中円の直径＋小円の直径
+  T("en3", "下3", "円の中の長さ（3つの円）", "図形", function (r) {
+    var R = r.int(5, 12), m = r.int(2, R - 2), s2 = R - m;
+    return { fig: { kind: "en3", ratio: m / R, big: "半径 " + R + "cm", mid: "半径 " + m + "cm" }, text: "大中小3つの円があります。AC は大円の直径、AB は中円の直径、BC は小円の直径です。大円の半径は " + R + "cm、中円の半径は " + m + "cm です。小円の半径は何cmですか。", ans: s2, steps: [
+      S("大円の直径 AC は？", R + "×2＝" + (R * 2) + "cm", [R + "cm", R + "÷2＝" + d2(R / 2) + "cm"], "わかることを図に書きこむ。直径＝半径×2。"),
+      S("中円の直径 AB は？", m + "×2＝" + (m * 2) + "cm", [m + "cm", (R * 2 - m) + "cm"], "直径＝半径×2。"),
+      S("小円の直径 BC は？", (R * 2) + "－" + (m * 2) + "＝" + (s2 * 2) + "cm", [(R * 2) + "＋" + (m * 2) + "＝" + (R * 2 + m * 2) + "cm", R + "－" + m + "＝" + s2 + "cm"], "大円の直径＝中円の直径＋小円の直径。"),
+      S("小円の半径は？", (s2 * 2) + "÷2＝" + s2 + "cm", [(s2 * 2) + "cm", (s2 * 2) + "×2＝" + (s2 * 4) + "cm"], "半径＝直径÷2。")
+    ] };
+  });
+  // 下3 半径2本の三角形は二等辺三角形：180－a×2 か (180－a)÷2
+  T("nitohen", "下3", "円の中の二等辺三角形の角", "図形", function (r) {
+    var mode = r.next() < 0.5, top = 2 * r.int(25, 65), base = (180 - top) / 2;
+    var tapStep = S("角 " + (mode ? "OAB" : "OBA") + " と同じ大きさの角はどこ？図の角をタップ", mode ? "角OBA" : "角OAB", ["角AOB", mode ? "角OAB" : "角OBA"], "OA と OB が半径で等しいので、二等辺三角形。等しい辺の向かい（下の2つ）の角が等しい。");
+    tapStep.tap = true;
+    var figT = { kind: "nito", deg: top, top: "", base: "", tap: true };
+    var first = S("三角形 OAB は何三角形？", "二等辺三角形（OA と OB は半径）", ["正三角形", "直角三角形"], "円の中心と円の上の2点を結ぶと、2つの辺が半径。半径を2つの辺とする三角形は二等辺三角形。");
+    tapStep.f = figT;
+    var given = mode ? { kind: "nito", deg: top, top: "ア", base: base + "°" } : { kind: "nito", deg: top, top: top + "°", base: "ア" };
+    first.f = given;
+    if (mode) {
+      return { fig: given, figAt: 2, text: "O は円の中心です。角 OAB が " + base + "° のとき、角ア（角 AOB）は何度ですか。", ans: top, steps: [first, tapStep,
+        S("角アの式は？", "180－" + base + "×2＝" + top + "°", ["(180－" + base + ")÷2＝" + d2((180 - base) / 2) + "°", "180－" + base + "＝" + (180 - base) + "°"], "三角形の角の和は180°。等しい2つの角をひく。")] };
+    }
+    return { fig: given, figAt: 2, text: "O は円の中心です。角 AOB が " + top + "° のとき、角ア（角 OAB）は何度ですか。", ans: base, steps: [first, tapStep,
+      S("角アの式は？", "(180－" + top + ")÷2＝" + base + "°", ["180－" + top + "×2", "180－" + top + "＝" + (180 - top) + "°"], "180°から角 AOB をひいて、のこりを等しい2つの角で分ける。")] };
+  });
+
+
+  // ---------- 下期の角（2026-12-21。留意点 下3・下8） ----------
+  var KAKU = { 3: "三角形", 4: "四角形", 5: "五角形", 6: "六角形", 7: "七角形", 8: "八角形", 9: "九角形", 10: "十角形", 12: "十二角形", 15: "十五角形", 18: "十八角形", 20: "二十角形" };
+  // 下3 正五角形・正六角形の角：中心角 360÷N → 二等辺三角形の底角 → 内角
+  T("seigo", "下3", "円と正五角形・正六角形の角", "図形", function (r) {
+    var n = r.pick([5, 5, 6]), c = 360 / n, b = (180 - c) / 2, inner = b * 2, nm = "正" + KAKU[n];
+    return { fig: { kind: "rpoly", n: n, mode: "center", notes: ["中心と頂点を結ぶと", "合同な二等辺三角形", "が " + n + " こ"] }, text: "円の中に" + nm + "をかき、中心と頂点を結びました。" + nm + "の1つの内角（角イ×2）は何度ですか。", ans: inner, steps: [
+      S(nm + "は、合同な二等辺三角形がいくつ集まった形？", n + "こ", [(n - 2) + "こ", (n * 2) + "こ"], nm + "は、中心と頂点を結ぶと、合同な二等辺三角形 " + n + " こでできている（中心と頂点を結ぶ線は半径）。"),
+      S("中心の角アの式は？", "360÷" + n + "＝" + c + "°", ["180÷" + n + "＝" + d2(180 / n) + "°", "360÷" + (n - 2) + "＝" + d2(360 / (n - 2)) + "°"], "中心のまわりは360°。" + n + " こで同じに分ける。"),
+      S("角イ（二等辺三角形の下の角）の式は？", "(180－" + c + ")÷2＝" + b + "°", ["180－" + c + "×2＝" + (180 - c * 2) + "°", "180－" + c + "＝" + (180 - c) + "°"], "二等辺三角形の下の2つの角は等しい。180°から角アをひいて2で分ける。"),
+      S("1つの内角の式は？", b + "×2＝" + inner + "°", [b + "°", b + "×" + n + "＝" + (b * n) + "°"], "内角は、となりの二等辺三角形の角イ2つ分。" + (n === 5 ? "正五角形の1つの内角＝108° は覚えておく。" : "正六角形の1つの内角＝120°。"))
+    ] };
+  });
+  // 下8 対角線の本数：1つの頂点から N－3 本 → ×N → 2本ずつ重なるので ÷2
+  T("taikaku", "下8", "多角形の対角線の本数", "図形", function (r) {
+    var n = r.pick([5, 6, 7, 8, 9, 10, 12]), one = n - 3, ans = one * n / 2, nm = KAKU[n];
+    return { fig: { kind: "rpoly", n: n <= 10 ? n : 6, mode: "diag", notes: n <= 10 ? ["赤い点から引く", "自分と両どなりには", "引けない"] : ["例：六角形", "自分と両どなりには", "引けない"] }, text: nm + "の対角線は全部で何本ですか。", ans: ans, steps: [
+      S("1つの頂点から引ける対角線は？", n + "－3＝" + one + "本", [n + "－2＝" + (n - 2) + "本", n + "－1＝" + (n - 1) + "本"], "自分と両どなりの3つの頂点には引けないので、N－3 本。"),
+      S("どの頂点からも引くと、のべで？", one + "×" + n + "＝" + (one * n) + "本", [one + "×" + (n - 3) + "＝" + (one * (n - 3)) + "本", one + "＋" + n + "＝" + (one + n) + "本"], "頂点は " + n + " こ。どの頂点からも " + one + " 本ずつ。"),
+      S("答えの式は？", (one * n) + "÷2＝" + ans + "本", [(one * n) + "本", (one * n) + "÷3"], "ほかの頂点から引いた線と、2本ずつ重なっている。公式は (N－3)×N÷2。")
+    ] };
+  });
+  // 下8 内角の和＝180×(N－2)、正多角形の1つの内角は外角（360÷N）から
+  T("naikaku", "下8", "多角形の内角の和・正多角形の1つの角", "図形", function (r) {
+    if (r.next() < 0.5) {
+      var n = r.pick([5, 6, 7, 8, 9, 10, 12]), nm = KAKU[n];
+      return { fig: { kind: "rpoly", n: n <= 10 ? n : 6, mode: "tri", notes: [n <= 10 ? "1つの頂点から" : "例：六角形", "対角線を引くと", "三角形に分かれる"] }, text: nm + "の内角の和は何度ですか。", ans: 180 * (n - 2), steps: [
+        S("1つの頂点から対角線を引くと、三角形はいくつ？", n + "－2＝" + (n - 2) + "こ", [n + "－3＝" + (n - 3) + "こ", n + "こ"], "N角形は N－2 この三角形に分けられる（対角線の本数 N－3 より1つ多い）。"),
+        S("内角の和の式は？", "180×" + (n - 2) + "＝" + (180 * (n - 2)) + "°", ["180×" + n + "＝" + (180 * n) + "°", "360×" + (n - 2) + "＝" + (360 * (n - 2)) + "°"], "三角形の内角の和は180°。三角形の数だけかける。")
+      ] };
+    }
+    var m = r.pick([5, 6, 8, 9, 10, 12, 15, 18, 20]), ex = 360 / m, nm2 = "正" + KAKU[m];
+    return { fig: { kind: "rpoly", n: m <= 10 ? m : 6, mode: "ext", notes: (m <= 10 ? [] : ["例：六角形"]).concat(["内角＋外角＝180°", "外角の和は", "いつも360°"]) }, text: nm2 + "の1つの内角は何度ですか。", ans: 180 - ex, steps: [
+      S("多角形の外角の和は？", "いつも360°", ["180×(N－2)", "180°"], "どんな多角形でも、外角の和は360°。正多角形の1つの角は、外角から考える方を先にする。"),
+      S("1つの外角の式は？", "360÷" + m + "＝" + ex + "°", ["180÷" + m + "＝" + d2(180 / m) + "°", "180×" + (m - 2) + "÷" + m], "正多角形は、外角がみんな同じ大きさ。"),
+      S("1つの内角の式は？", "180－" + ex + "＝" + (180 - ex) + "°", ["360－" + ex + "＝" + (360 - ex) + "°", ex + "×2＝" + (ex * 2) + "°"], "内角＋外角＝180°。")
+    ] };
+  });
+  // 下8 30度の三角形の面積：頂点から直角に線を引く → 正三角形の半分 → 高さ＝斜めの辺÷2
+  T("sanju", "下8", "30度の角がある三角形の面積", "図形", function (r) {
+    var p = r.int(4, 14), q = 2 * r.int(2, 8), h = q / 2;
+    return { fig: { kind: "t30", p: p + "cm", q: q + "cm" }, text: "角 B が 30° の三角形 ABC で、AB＝" + q + "cm、BC＝" + p + "cm です。面積は何cm²ですか。", ans: d2(p * h / 2), steps: [
+      S("高さを作るには？", "A から BC に直角に線を引く", ["A と BC のまん中を結ぶ", "B から AC に線を引く"], "底辺を BC にして、頂点 A から直角に線を引く（高さ）。", { kind: "t30", p: p + "cm", q: q + "cm", h: true }),
+      S("できた三角形 ABD は？", "正三角形を半分にした形", ["二等辺三角形", "正方形を半分にした形"], "30°・60°・90° の三角形は、正三角形を半分にした形。だから AD は AB の半分。", { kind: "t30", p: p + "cm", q: q + "cm", h: true }),
+      S("高さ AD は？", q + "÷2＝" + h + "cm", [q + "cm", q + "×2＝" + (q * 2) + "cm"], "高さ＝AB の半分。"),
+      S("面積の式は？", p + "×" + h + "÷2＝" + d2(p * h / 2) + "cm²", [p + "×" + q + "÷2＝" + d2(p * q / 2) + "cm²", p + "×" + h + "＝" + (p * h) + "cm²"], "底辺×高さ÷2。")
+    ] };
+  });
+
   var byType = {};
   TYPES.forEach(function (t) { byType[t.id] = t; });
   var KAI_ORDER = function (k) { var m = /(上|下)(\d+)/.exec(k); return m ? (m[1] === "下" ? 100 : 0) + Number(m[2]) : 999; };
@@ -518,7 +644,7 @@ var Kiso = (function () {
     var steps = g.steps.map(function (s) {
       var seen = {}, opts = [];
       [s.a].concat(s.w).forEach(function (o) { if (o && !seen[o]) { seen[o] = true; opts.push(o); } });
-      return { p: s.p, a: s.a, opts: r.shuffle(opts), h: s.h, f: s.f };
+      return { p: s.p, a: s.a, opts: r.shuffle(opts), h: s.h, f: s.f, tap: !!s.tap };
     });
     return { id: PREFIX + typeId, kiso: true, type: typeId, subject: "math", name: t.name, kai: t.kai, field: t.field, text: g.text, ans: g.ans, steps: steps };
   }
@@ -650,7 +776,8 @@ var Kiso = (function () {
       if (i >= q.steps.length) return finish();
       var s = q.steps[i], li = el("li", "kiso-step"); list.appendChild(li);
       li.appendChild(el("p", "kiso-p", s.p));
-      if (s.f) { var fg = figure(s.f); if (fg) li.appendChild(fg); }
+      var fg = null;
+      if (s.f) { fg = figure(s.f); if (fg) li.appendChild(fg); }
       var row = el("div", "dq-row kiso-opts"); li.appendChild(row);
       var start = Date.now(), done = false, btns = [];
       function pick(o, idk) {
@@ -675,11 +802,20 @@ var Kiso = (function () {
           i++; setTimeout(step, 250);
         }
       }
-      s.opts.forEach(function (o) {
-        var b = el("button", "dq-opt kiso-opt", o); b.type = "button"; b.dataset.v = o;
-        b.addEventListener("click", function () { pick(o, false); });
-        row.appendChild(b); btns.push(b);
-      });
+      if (s.tap && fg) {   // 図の上をタップして答える（角など。2026-12-21）
+        var taps = fg.querySelectorAll("[data-v]");
+        for (var ti = 0; ti < taps.length; ti++) (function (g) {
+          var v = g.getAttribute("data-v");
+          g.addEventListener("click", function () { pick(v, false); });
+          btns.push({ dataset: { v: v }, classList: g.classList, set disabled(x) { /* 図は押せないようにしない（done で止まる） */ } });
+        })(taps[ti]);
+      } else {
+        s.opts.forEach(function (o) {
+          var b = el("button", "dq-opt kiso-opt", o); b.type = "button"; b.dataset.v = o;
+          b.addEventListener("click", function () { pick(o, false); });
+          row.appendChild(b); btns.push(b);
+        });
+      }
       var idk = el("button", "dq-btn ghost small kiso-idk", "わからない"); idk.type = "button";
       idk.addEventListener("click", function () { pick("", true); });
       row.appendChild(idk); btns.push(idk);

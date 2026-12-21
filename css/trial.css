@@ -155,6 +155,13 @@ input, textarea, .qcard, .notice { -webkit-user-select: text; user-select: text;
 .kiso-fig .kf-hidden-red { stroke: #b03a2e; stroke-width: 1.5; stroke-dasharray: 5 4; }
 .kiso-fig .kf-hi-face { fill: #ffe39a; stroke: #222; stroke-width: 1.5; }
 .kiso-fig .kf-arcline { fill: none; stroke: #222; stroke-width: 2.5; }
+.kiso-fig .kf-ringline { fill: none; stroke: #222; stroke-width: 2; }
+.kiso-fig .kf-box-open { fill: none; stroke: #222; stroke-width: 2; }
+.kiso-fig .kf-arc-hi { fill: none; stroke: #b03a2e; stroke-width: 4; }
+.kiso-fig .kf-tap { cursor: pointer; }
+.kiso-fig .kf-tapc { fill: #fff; stroke: #1f6fd1; stroke-width: 2; }
+.kiso-fig .kf-tap.kiso-right .kf-tapc { fill: #bfe8c4; stroke: #2e7d32; }
+.kiso-fig .kf-tap.kiso-wrong .kf-tapc { fill: #f6c4bf; stroke: #b03a2e; }
 .kiso-fig .kf-arc { fill: none; stroke: #1f6fd1; stroke-width: 1.5; }
 .kiso-result.ok { color: var(--ok); }
 .kiso-result.ng { color: var(--ng); }
