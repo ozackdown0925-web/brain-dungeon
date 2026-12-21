@@ -61,14 +61,14 @@ var Kiso = (function () {
   T("gyakusan", "上2", "□を求める計算（逆算）", "計算", function (r) {
     var x = r.int(3, 12), b = r.int(3, 9), c = r.int(4, 30), a = x * b + c;
     if (r.next() < 0.5) {
-      return { text: a + "－□×" + b + "＝" + c + "　□にあてはまる数を求めなさい。", ans: x, steps: [
+      return { fig: { kind: "tree", leaves: [String(a), "□", String(b)], first: 1, op1: "×", op2: "－", n1: "○", eq: String(c) }, figAt: 1, text: a + "－□×" + b + "＝" + c + "　□にあてはまる数を求めなさい。", ans: x, steps: [
         S("左の式で、最後にする計算は？", "ひき算", ["かけ算", "わり算"], "計算の順序を考えてトーナメントを書く。かけ算（□×" + b + "）が先なので、最後はひき算（" + a + "から □×" + b + " をひく）。"),
         S("「□×" + b + "」の答えを○とすると、" + a + "－○＝" + c + "。○は？", a + "－" + c + "＝" + (a - c), [a + "＋" + c + "＝" + (a + c), c + "－" + a], "○＝" + a + "－" + c + "。ひかれる数－答え＝ひく数。"),
         S("□は？", (a - c) + "÷" + b + "＝" + x, [(a - c) + "×" + b + "＝" + ((a - c) * b), (a - c) + "－" + b + "＝" + (a - c - b)], "□×" + b + "＝" + (a - c) + " なので □＝" + (a - c) + "÷" + b + "。")
       ] };
     }
     var p = r.int(2, 9), y = r.int(2, 6), d = (x + p) * y;
-    return { text: "(□＋" + p + ")×" + y + "＝" + d + "　□にあてはまる数を求めなさい。", ans: x, steps: [
+    return { fig: { kind: "tree", leaves: ["□", String(p), String(y)], first: 0, op1: "＋", op2: "×", n1: "○", eq: String(d) }, figAt: 1, text: "(□＋" + p + ")×" + y + "＝" + d + "　□にあてはまる数を求めなさい。", ans: x, steps: [
       S("左の式で、最後にする計算は？", "かけ算", ["たし算", "わり算"], "( ) の中（□＋" + p + "）が先。最後はかけ算（( )×" + y + "）。"),
       S("( ) の中の答えを○とすると、○×" + y + "＝" + d + "。○は？", d + "÷" + y + "＝" + (x + p), [d + "×" + y + "＝" + (d * y), d + "－" + y + "＝" + (d - y)], "○×" + y + "＝" + d + " なので ○＝" + d + "÷" + y + "。"),
       S("□は？", (x + p) + "－" + p + "＝" + x, [(x + p) + "＋" + p + "＝" + (x + 2 * p), (x + p) + "÷" + p], "□＋" + p + "＝" + (x + p) + " なので □＝" + (x + p) + "－" + p + "。")
@@ -136,7 +136,7 @@ var Kiso = (function () {
     var steps = [S(bigText + c[0] + " は何" + c[1] + "？", base + c[1], [(base / 10) + c[1], (base * 10) + c[1]], "求める単位にそろえてから計算する（1" + c[0] + "＝" + c[2] + c[1] + "）。")];
     if (rest) steps.push(S("残りは全体の何分のいくつ？", (dn - nm) + "/" + dn, [nm + "/" + dn, "1/" + dn], "全体を1とすると、残りは 1－" + nm + "/" + dn + "＝" + (dn - nm) + "/" + dn + "。"));
     steps.push(S("答えの式は？", base + "÷" + dn + "×" + k + "＝" + ans, [base + "×" + dn + "÷" + k, base + "÷" + k + "×" + dn], "□の" + k + "/" + dn + " は、□÷" + dn + "×" + k + "（" + dn + "つに分けた" + k + "つ分）。"));
-    return { text: text, ans: ans, steps: steps };
+    return { fig: { kind: "tape", dn: dn, k: k, total: bigText + c[0] + "（" + base + c[1] + "）", kl: rest ? "残り " + k + "/" + dn : k + "/" + dn }, figAt: steps.length - 1, text: text, ans: ans, steps: steps };
   });
 
   // 上12 植木算：植木算の認識 → どのパターンか見分ける → 間の数と木の数に気をつける
@@ -146,35 +146,36 @@ var Kiso = (function () {
     var trees = pat === 0 ? gaps + 1 : pat === 1 ? gaps - 1 : gaps;
     var place = pat === 2 ? "池のまわり（1周 " + L + "m）" : pat === 0 ? "まっすぐな道（はしからはしまで " + L + "m、両はしにも植える）" : "2つのバス停のあいだ " + L + "m（バス停には植えない）";
     var mode = r.int(0, 2), steps = [S("どのパターン？", PAT[pat], PAT.filter(function (p, i) { return i !== pat; }), "まっすぐ・両はしに植える／植えない、まるく植える、のどれかを見分ける。")];
+    var GQ = pat === 1 ? "バス停と木・木と木のあいだ（すきま）は、全部で何か所？" : "木と木のあいだ（すきま）は何か所？";
     var rel = pat === 0 ? "木の数＝間の数＋1" : pat === 1 ? "木の数＝間の数－1" : "木の数＝間の数";
     if (mode === 0) {   // 木の数を求める
-      steps.push(S("間の数は？", L + "÷" + x + "＝" + gaps + "（か所）", [L + "×" + x, L + "÷" + x + "＋1＝" + (gaps + 1) + "（か所）"], "道のり÷間かく＝間の数。"));
+      steps.push(S(GQ, L + "÷" + x + "＝" + gaps + "（か所）", [L + "×" + x, L + "÷" + x + "＋1＝" + (gaps + 1) + "（か所）"], "木と木のあいだ（間かく）1つが " + x + "m。長さ÷間かく＝あいだの数（間の数）。"));
       steps.push(S("木の数は？", trees + "本", [gaps - 1, gaps, gaps + 1].filter(function (v) { return v !== trees; }).map(function (v) { return v + "本"; }), rel + "。"));
-      return { text: place + "に、" + x + "m おきに木を植えます。木は何本いりますか。", ans: trees, steps: steps };
+      return { fig: { kind: "ueki", pat: pat, x: x }, figAt: 0, text: place + "に、" + x + "m おきに木を植えます。木は何本いりますか。", ans: trees, steps: steps };
     }
     if (mode === 1) {   // 長さを求める
       var pl = pat === 2 ? "池のまわり" : pat === 0 ? "まっすぐな道（両はしにも植える）" : "2つのバス停のあいだ（バス停には植えない）";
-      steps.push(S("間の数は？", gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "。木が" + trees + "本なら間は" + gaps + "か所。"));
+      steps.push(S(GQ, gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "（間の数＝すきまの数）。木が" + trees + "本なら、あいだは" + gaps + "か所。"));
       steps.push(S("長さの式は？", x + "×" + gaps + "＝" + L + "m", [x + "×" + trees + "＝" + (x * trees) + "m", trees + "÷" + x], "間かく×間の数。"));
-      return { text: pl + "に、" + trees + " 本の木を " + x + "m おきに植えました。" + (pat === 2 ? "池のまわりの長さ" : "はしからはしまで") + "は何mですか。", ans: L, steps: steps };
+      return { fig: { kind: "ueki", pat: pat, x: x }, figAt: 0, text: pl + "に、" + trees + " 本の木を " + x + "m おきに植えました。" + (pat === 2 ? "池のまわりの長さ" : "はしからはしまで") + "は何mですか。", ans: L, steps: steps };
     }
-    steps.push(S("間の数は？", gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "。木が" + trees + "本なら間は" + gaps + "か所。"));
+    steps.push(S(GQ, gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "（間の数＝すきまの数）。木が" + trees + "本なら、あいだは" + gaps + "か所。"));
     steps.push(S("間かくの式は？", L + "÷" + gaps + "＝" + x + "m", [L + "÷" + trees, L + "×" + gaps], "長さ÷間の数。"));
-    return { text: place + "に、" + trees + " 本の木を同じ間かくで植えました。間かくは何mですか。", ans: x, steps: steps };
+    return { fig: { kind: "ueki", pat: pat, x: "？" }, figAt: 0, text: place + "に、" + trees + " 本の木を同じ間かくで植えました。間かくは何mですか。", ans: x, steps: steps };
   }
   T("ueki1", "上12", "植木算（両はしに植える）", "規則性", function (r) { return ueki(r, 0); });
   T("ueki2", "上12", "植木算（両はしに植えない）", "規則性", function (r) { return ueki(r, 1); });
   T("ueki3", "上12", "植木算（まるく植える）", "規則性", function (r) { return ueki(r, 2); });
   T("uekiban", "上12", "植木算（番号の旗のきょり）", "規則性", function (r) {
     var x = r.pick([3, 4, 5, 6, 8, 9, 10]), a = r.int(2, 15), b = a + r.int(5, 25), g = b - a;
-    return { text: "まっすぐな道に、1番から順に番号のついた旗が " + x + "m おきに立っています。" + a + "番の旗と " + b + "番の旗は何mはなれていますか。", ans: g * x, steps: [
-      S(a + "番から" + b + "番まで、間の数は？", b + "－" + a + "＝" + g + "（か所）", [b + "－" + a + "＋1＝" + (g + 1) + "（か所）", b + "－" + a + "－1＝" + (g - 1) + "（か所）"], "間の数だけ番号も増える。" + a + "番→" + b + "番で " + g + " 増えたので、間は " + g + " か所。"),
+    return { fig: { kind: "ban", a: a, b: b, x: x }, figAt: 0, text: "まっすぐな道に、1番から順に番号のついた旗が " + x + "m おきに立っています。" + a + "番の旗と " + b + "番の旗は何mはなれていますか。", ans: g * x, steps: [
+      S(a + "番の旗から" + b + "番の旗まで、旗と旗のあいだ（すきま）は何か所？", b + "－" + a + "＝" + g + "（か所）", [b + "－" + a + "＋1＝" + (g + 1) + "（か所）", b + "－" + a + "－1＝" + (g - 1) + "（か所）"], "間の数だけ番号も増える。" + a + "番→" + b + "番で " + g + " 増えたので、間は " + g + " か所。"),
       S("きょりの式は？", x + "×" + g + "＝" + (x * g) + "m", [x + "×" + (g + 1) + "＝" + (x * (g + 1)) + "m", x + "×" + b + "＝" + (x * b) + "m"], "間かく×間の数。")
     ] };
   });
   T("norishiro", "上12", "植木算（テープとのりしろ）", "規則性", function (r) {
     var t = r.int(6, 15), n = r.int(5, 14), o = r.int(1, Math.min(4, t - 2)), tot = t * n - o * (n - 1);
-    return { text: "長さ " + t + "cm のテープを、のりしろを " + o + "cm にして " + n + " 本まっすぐにつなぎます。全体の長さは何cmですか。", ans: tot, steps: [
+    return { fig: { kind: "nori", o: o, n: n }, figAt: 0, text: "長さ " + t + "cm のテープを、のりしろを " + o + "cm にして " + n + " 本まっすぐにつなぎます。全体の長さは何cmですか。", ans: tot, steps: [
       S("のりしろの数は？", (n - 1) + "か所", [n + "か所", (n + 1) + "か所"], "テープ" + n + "本のあいだ＝間の数。両はしにはない（木＝間＋1）ので、のりしろは " + n + "－1。"),
       S("全体の長さの式は？", t + "×" + n + "－" + o + "×" + (n - 1) + "＝" + tot, [t + "×" + n + "－" + o + "×" + n + "＝" + (t * n - o * n), t + "×" + n + "＋" + o + "×" + (n - 1)], n + "本分の長さから、重なり（のりしろ）をひく。式に単位と「何の数か」を書く。")
     ] };
@@ -188,7 +189,7 @@ var Kiso = (function () {
   T("shukiban", "上13", "周期算（○番目の数）", "規則性", function (r) {
     var p = pattern(r), k = p.length, N = r.int(20, 90), q = Math.floor(N / k), m = N % k, v = m ? p[m - 1] : p[k - 1];
     var seq = p.concat(p).concat(p.slice(0, 2)).join("，");
-    return { text: "あるきまりで数をならべます。" + seq + "，……　左から " + N + " 番目の数はいくつですか。", ans: v, steps: [
+    return { fig: { kind: "shuki", p: p, N: N }, figAt: 2, text: "あるきまりで数をならべます。" + seq + "，……　左から " + N + " 番目の数はいくつですか。", ans: v, steps: [
       S("1周期は何個？", k + "個", [(k + 1) + "個", (k - 1) + "個"], "くり返すまとまりを見つける。「" + p.join("，") + "」の " + k + " 個。"),
       S(N + "÷" + k + " は？", q + "周期あまり" + m, [(q + 1) + "周期あまり" + m, q + "周期あまり" + ((m + 1) % k)], "全体の個数÷1周期の個数＝□周期あまり△。"),
       S(N + "番目の数は？", String(v), p.filter(function (x) { return x !== v; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 2).map(String),
@@ -199,7 +200,7 @@ var Kiso = (function () {
     var pats = ["●●○●", "○●○●○○", "●○○", "●●○○○", "○●●○"], p = r.pick(pats), k = p.length, N = r.int(30, 100);
     var q = Math.floor(N / k), m = N % k, per = p.split("").filter(function (c) { return c === "●"; }).length, rest = p.slice(0, m).split("").filter(function (c) { return c === "●"; }).length;
     var ans = per * q + rest;
-    return { text: "あるきまりで ○ と ● を " + N + " 個ならべました。" + p + p + p + "……　● は全部で何個ありますか。", ans: ans, steps: [
+    return { fig: { kind: "shuki", p: p.split(""), N: N, hi: "●" }, figAt: 2, text: "あるきまりで ○ と ● を " + N + " 個ならべました。" + p + p + p + "……　● は全部で何個ありますか。", ans: ans, steps: [
       S("1周期は何個？", k + "個", [(k + 1) + "個", per + "個"], "くり返すまとまり「" + p + "」は " + k + " 個。"),
       S(N + "÷" + k + " は？", q + "周期あまり" + m, [(q + 1) + "周期あまり" + m, q + "周期"], "全体の個数÷1周期の個数。"),
       S("1周期の中の●と、あまりの中の●は？", "1周期に" + per + "個、あまりに" + rest + "個", ["1周期に" + per + "個、あまりに" + (rest + 1) + "個", "1周期に" + (k - per) + "個、あまりに" + rest + "個", "1周期に" + per + "個、あまりに" + m + "個"].filter(function (v) { return v !== "1周期に" + per + "個、あまりに" + rest + "個"; }),
@@ -210,7 +211,7 @@ var Kiso = (function () {
   T("shukiwa", "上13", "周期算（○番目までの和）", "規則性", function (r) {
     var p = pattern(r), k = p.length, N = r.int(20, 60), q = Math.floor(N / k), m = N % k;
     var s = p.reduce(function (a, b) { return a + b; }, 0), rs = p.slice(0, m).reduce(function (a, b) { return a + b; }, 0), ans = s * q + rs;
-    return { text: "あるきまりで数をならべます。" + p.concat(p).join("，") + "，……　左から " + N + " 番目までの数をすべて加えると、いくつですか。", ans: ans, steps: [
+    return { fig: { kind: "shuki", p: p, N: N }, figAt: 2, text: "あるきまりで数をならべます。" + p.concat(p).join("，") + "，……　左から " + N + " 番目までの数をすべて加えると、いくつですか。", ans: ans, steps: [
       S("1周期の和は？", p.join("＋") + "＝" + s, [String(s + 1), String(s * 2)], "1周期「" + p.join("，") + "」をたす。"),
       S(N + "÷" + k + " は？", q + "周期あまり" + m, [(q + 1) + "周期あまり" + m, q + "周期あまり" + ((m + 1) % k)], "全体の個数÷1周期の個数。"),
       S("答えの式は？", s + "×" + q + "＋" + (m ? p.slice(0, m).join("＋") : "0") + "＝" + ans, [s + "×" + (q + 1) + "＝" + (s * (q + 1)), s + "×" + q + "＝" + (s * q)].filter(function (v) { return v !== s + "×" + q + "＋0＝" + ans; }), "1周期の和×周期の数＋あまりの分の和。")
@@ -223,7 +224,7 @@ var Kiso = (function () {
     for (var mm = m1 + 1; mm < m2; mm++) days += MD[mm - 1];
     days += d2;
     var q = Math.floor(days / 7), m = days % 7, w2 = (w1 + days - 1) % 7;
-    return { text: "ある年の " + m1 + "月" + d1 + "日は " + WD[w1] + "曜日です。この年の " + m2 + "月" + d2 + "日は何曜日ですか。", ans: WD[w2], steps: [
+    return { fig: { kind: "cal", w1: w1, q: q, m: m }, figAt: 2, text: "ある年の " + m1 + "月" + d1 + "日は " + WD[w1] + "曜日です。この年の " + m2 + "月" + d2 + "日は何曜日ですか。", ans: WD[w2], steps: [
       S(m1 + "月" + d1 + "日を1日目とすると、" + m2 + "月" + d2 + "日は何日目？", days + "日目", [(days - 1) + "日目", (days + 1) + "日目"],
         "当日から数える（〜日目・〜日間は当日をふくむ）。" + m1 + "月は " + MD[m1 - 1] + "－" + (d1 - 1) + "＝" + (MD[m1 - 1] - d1 + 1) + " 日間（" + MD[m1 - 1] + "日間から" + (d1 - 1) + "日間をひく）。"),
       S(days + "÷7 は？", q + "週あまり" + m, [(q + 1) + "週あまり" + m, q + "週あまり" + ((m + 1) % 7)], "曜日は7日の周期。7でわる。"),
@@ -234,7 +235,7 @@ var Kiso = (function () {
   // 上14 等差数列：公式暗記より考えさせる（植木算を使う）
   T("tousan", "上14", "等差数列（○番目の数）", "規則性", function (r) {
     var a = r.int(1, 12), d = r.int(2, 9), N = r.int(10, 40), v = a + d * (N - 1);
-    return { text: "あるきまりで数をならべます。" + [a, a + d, a + 2 * d, a + 3 * d, a + 4 * d].join("，") + "，……　左から " + N + " 番目の数はいくつですか。", ans: v, steps: [
+    return { fig: { kind: "tousa", vals: [a, a + d, a + 2 * d], d: d, N: N, last: "？" }, figAt: 1, text: "あるきまりで数をならべます。" + [a, a + d, a + 2 * d, a + 3 * d, a + 4 * d].join("，") + "，……　左から " + N + " 番目の数はいくつですか。", ans: v, steps: [
       S("いくつずつ増えている？", d + "ずつ", [(d + 1) + "ずつ", a + "ずつ"], "となりどうしの差を見る。"),
       S("はじめの" + a + "に、＋" + d + "を何回する？", (N - 1) + "回", [N + "回", (N + 1) + "回"], N + "番目まで、間の数は " + N + "－1（植木算と同じ）。"),
       S("答えの式は？", a + "＋" + d + "×" + (N - 1) + "＝" + v, [a + "＋" + d + "×" + N + "＝" + (a + d * N), d + "×" + N + "＝" + (d * N)], "はじめの数＋増える数×（N－1）。")
@@ -242,7 +243,7 @@ var Kiso = (function () {
   });
   T("tousaban", "上14", "等差数列（何番目か）", "規則性", function (r) {
     var a = r.int(1, 12), d = r.int(2, 9), k = r.int(10, 35), v = a + d * k;
-    return { text: "あるきまりで数をならべます。" + [a, a + d, a + 2 * d, a + 3 * d].join("，") + "，……　" + v + " は左から何番目ですか。", ans: k + 1, steps: [
+    return { fig: { kind: "tousa", vals: [a, a + d, a + 2 * d], d: d, N: "？", last: String(v) }, figAt: 1, text: "あるきまりで数をならべます。" + [a, a + d, a + 2 * d, a + 3 * d].join("，") + "，……　" + v + " は左から何番目ですか。", ans: k + 1, steps: [
       S("最初の数から、いくつ増えた？", v + "－" + a + "＝" + (v - a), [v + "＋" + a + "＝" + (v + a), String(v)], "①最初の数から最後の数まで、いくつ増えたかを見つける。"),
       S("何回増えた？", (v - a) + "÷" + d + "＝" + k + "（回）", [(v - a) + "÷" + a, (v - a) + "×" + d], "②1回に" + d + "ずつ増えるので、" + (v - a) + "÷" + d + "。"),
       S("何番目？", k + "＋1＝" + (k + 1) + "番目", [k + "番目", k + "－1＝" + (k - 1) + "番目"], "③増えた回数は間の数なので、＋1する。")
@@ -250,7 +251,7 @@ var Kiso = (function () {
   });
   T("tousawa", "上14", "等差数列の和", "規則性", function (r) {
     var a = r.int(1, 10), d = r.int(2, 6), N = r.int(8, 30), last = a + d * (N - 1), sum = (a + last) * N / 2;
-    return { text: "あるきまりで数を " + N + " 個ならべます。" + [a, a + d, a + 2 * d, a + 3 * d].join("，") + "，……　ならべた数をすべて加えると、いくつですか。", ans: sum, steps: [
+    return { fig: { kind: "tousa", vals: [a, a + d, a + 2 * d], d: d, N: N, last: "？" }, figAt: 0, text: "あるきまりで数を " + N + " 個ならべます。" + [a, a + d, a + 2 * d, a + 3 * d].join("，") + "，……　ならべた数をすべて加えると、いくつですか。", ans: sum, steps: [
       S("さいご（" + N + "番目）の数は？", a + "＋" + d + "×" + (N - 1) + "＝" + last, [a + "＋" + d + "×" + N + "＝" + (a + d * N), d + "×" + N + "＝" + (d * N)], "はじめの数＋増える数×（N－1）。"),
       S("和の式は？", "(" + a + "＋" + last + ")×" + N + "÷2＝" + sum, ["(" + a + "＋" + last + ")×" + N + "＝" + ((a + last) * N), "(" + a + "＋" + last + ")÷2＝" + ((a + last) / 2)],
         "同じ数列を逆にならべてたすと、どのたての組も (はじめ＋さいご) になる。それが" + N + "組で、2回たしたので÷2。")
@@ -262,7 +263,7 @@ var Kiso = (function () {
     var n = r.pick([12, 18, 20, 24, 28, 30, 32, 36, 40, 42, 45, 48, 50, 54, 60, 64, 72, 80, 81, 90, 96, 100]);
     var ds = divisors(n), pairs = Math.ceil(ds.length / 2), sq = Math.round(Math.sqrt(n)) * Math.round(Math.sqrt(n)) === n;
     var list = []; for (var i = 0; i < pairs; i++) list.push(ds[i] + "×" + ds[ds.length - 1 - i]);
-    return { text: n + " の約数は何個ありますか。", ans: ds.length, steps: [
+    return { fig: { kind: "pairs", pairs: list }, figAt: 1, text: n + " の約数は何個ありますか。", ans: ds.length, steps: [
       S("かけて" + n + "になる組を小さい順に書き出すと？", list.join("，"), [list.slice(0, -1).join("，"), list.concat([(ds[pairs] || n) + "×1"]).slice(0, list.length).join("，").replace(/1×/, "0×")].filter(function (v) { return v !== list.join("，"); }),
         "A＝B×C のとき、BとCはAの約数。1×" + n + " から順に、小さい方の数が大きい方の数をこえるまで書く。"),
       S("同じ数どうしの組（○×○）はある？", sq ? "ある" : "ない", [sq ? "ない" : "ある"], "同じ数をかけた数（平方数）は、約数が奇数個になる。"),
@@ -294,7 +295,7 @@ var Kiso = (function () {
   // 上17 倍数：1〜N の□の倍数の個数＝N÷□の商。○〜△は「1〜△から1〜(○－1)を引く」
   T("baisu", "上17", "はんいの中の倍数の個数", "数の性質", function (r) {
     var k = r.int(3, 9), L = r.int(20, 120), H = L + r.int(40, 150), cH = Math.floor(H / k), cL = Math.floor((L - 1) / k), ans = cH - cL;
-    return { text: L + " から " + H + " までの整数の中に、" + k + " の倍数は何個ありますか。", ans: ans, steps: [
+    return { fig: { kind: "line", L: L, H: H }, figAt: 2, text: L + " から " + H + " までの整数の中に、" + k + " の倍数は何個ありますか。", ans: ans, steps: [
       S("1から" + H + "までに何個？", H + "÷" + k + "＝" + amari(H, k) + " → " + cH + "個", [(cH + 1) + "個", Math.round(H / k * 10) / 10 + "個"], "1〜N の中の倍数の個数＝N÷□ の商。"),
       S("ひくのは、1からいくつまでの個数？", "1から" + (L - 1) + "まで", ["1から" + L + "まで", "1から" + (L + 1) + "まで"], L + " はふくむので、ひくのは " + L + " の1つ前（" + (L - 1) + "）まで。"),
       S("答えの式は？", cH + "－" + cL + "＝" + ans, [cH + "－" + Math.floor(L / k) + "＝" + (cH - Math.floor(L / k)), cH + "＋" + cL], (L - 1) + "÷" + k + "＝" + amari(L - 1, k) + " → " + cL + "個。")
@@ -304,7 +305,7 @@ var Kiso = (function () {
   T("bus", "上17", "公倍数の文章題（バスが同時に出る）", "数の性質", function (r) {
     var pairs = [[6, 8], [8, 10], [6, 10], [12, 16], [9, 12], [10, 15], [12, 18], [8, 12]], p = r.pick(pairs), a = p[0], b = p[1], l = lcm(a, b), N = r.int(3, 5), start = r.pick([7, 8]) * 60;
     var after = l * (N - 1);
-    return { text: "駅からAとBの2つのバスが出ています。どちらも始発は " + hm(start) + " で、Aは " + a + " 分ごと、Bは " + b + " 分ごとに出ます。始発を1回目として、" + N + " 回目に同時に出るのは何時何分ですか。", ans: hm(start + after), steps: [
+    return { fig: { kind: "bus", a: a, b: b, l: l }, figAt: 1, text: "駅からAとBの2つのバスが出ています。どちらも始発は " + hm(start) + " で、Aは " + a + " 分ごと、Bは " + b + " 分ごとに出ます。始発を1回目として、" + N + " 回目に同時に出るのは何時何分ですか。", ans: hm(start + after), steps: [
       S("同時に出るのは何分ごと？", l + "分ごと（" + a + "と" + b + "の最小公倍数）", [(a * b) + "分ごと（" + a + "×" + b + "）", (a + b) + "分ごと（" + a + "＋" + b + "）"].filter(function (v) { return v.indexOf(l + "分ごと") !== 0; }), "公倍数は最小公倍数の倍数。連除法で最小公倍数。"),
       S(N + "回目は始発の何分後？", l + "×" + (N - 1) + "＝" + after + "分後", [l + "×" + N + "＝" + (l * N) + "分後", l + "×" + (N + 1) + "＝" + (l * (N + 1)) + "分後"], "始発が1回目なので、" + N + "回目まで間は " + N + "－1。"),
       S("何時何分？", hm(start + after), [hm(start + l * N), hm(start + after - 10)], after + "分＝" + Math.floor(after / 60) + "時間" + (after % 60) + "分。")
@@ -314,7 +315,7 @@ var Kiso = (function () {
   T("venn", "上17", "倍数とベン図（どちらでもわり切れない）", "数の性質", function (r) {
     var p = r.pick([[4, 6], [6, 9], [6, 15], [4, 10], [6, 8], [9, 12]]), a = p[0], b = p[1], N = r.pick([50, 60, 80, 100, 120]), l = lcm(a, b);
     var ca = Math.floor(N / a), cb = Math.floor(N / b), cab = Math.floor(N / l), any = ca + cb - cab, ans = N - any;
-    return { text: "1 から " + N + " までの整数のうち、" + a + " でも " + b + " でもわり切れない数は何個ありますか。", ans: ans, steps: [
+    return { fig: { kind: "venn", a: a, b: b, N: N, ca: ca, cb: cb }, figAt: 1, text: "1 から " + N + " までの整数のうち、" + a + " でも " + b + " でもわり切れない数は何個ありますか。", ans: ans, steps: [
       S(a + "の倍数と" + b + "の倍数は何個ずつ？", a + "の倍数" + ca + "個、" + b + "の倍数" + cb + "個", [a + "の倍数" + (ca + 1) + "個、" + b + "の倍数" + cb + "個", a + "の倍数" + ca + "個、" + b + "の倍数" + (cb + 1) + "個"], N + "÷" + a + "、" + N + "÷" + b + " の商。"),
       S("両方（ベン図の重なり）は何個？", l + "の倍数で" + cab + "個", [(a * b) + "の倍数で" + Math.floor(N / (a * b)) + "個", "0個"].filter(function (v) { return v !== l + "の倍数で" + cab + "個"; }), "両方でわり切れる＝公倍数＝最小公倍数 " + l + " の倍数。"),
       S("どちらかでわり切れる数は？", ca + "＋" + cb + "－" + cab + "＝" + any, [ca + "＋" + cb + "＝" + (ca + cb), ca + "＋" + cb + "＋" + cab + "＝" + (ca + cb + cab)], "重なりを2回数えているので、1回ひく。"),
@@ -330,7 +331,7 @@ var Kiso = (function () {
     var text = c[2] === 2 ? "つるとかめがいます。頭の数は合わせて " + n + "、足の数は合わせて " + tot + " 本です。" + want + "は何" + (askSmall ? "羽" : "匹") + "いますか。"
       : c[2] === 50 ? "50円切手と80円切手を合わせて " + n + " まい買ったところ、代金は " + tot + " 円でした。" + want + "は何まい買いましたか。"
         : "赤玉（1点）と青玉（3点）が合わせて " + n + " 個あり、点数の合計は " + tot + " 点です。" + want.replace(/（.*）/, "") + "は何個ありますか。";
-    return { text: text, ans: ans, steps: [
+    return { fig: { kind: "menseki", hi: c[3], lo: c[2], n: n, hiName: c[1].replace(/（.*）/, ""), loName: c[0].replace(/（.*）/, ""), allHi: askSmall, tot: tot + c[8] }, figAt: 2, text: text, ans: ans, steps: [
       S("これは何算？", "つるかめ算（2種類の個数がわからず、合計が2つわかっている）", ["和差算（和と差がわかっている）", "平均算"], "2種類のものがあり、それぞれの個数はわからないが、量の合計が2種類わかっている → つるかめ算。"),
       S(want + "を求める。すべて何にそろえる？", "すべて" + other, ["すべて" + want], "求めるのでない方にそろえる（つるを求めるなら、すべてかめ）。"),
       S("すべて" + other + "だとすると" + c[7] + "は？", ov + "×" + n + "＝" + all, [ov + "＋" + n + "＝" + (ov + n), (askSmall ? c[2] : c[3]) + "×" + n + "＝" + ((askSmall ? c[2] : c[3]) * n)], "面積図：たて " + ov + "、横 " + n + " の長方形。"),
@@ -357,6 +358,7 @@ var Kiso = (function () {
     var t = byType[typeId];
     if (!t) return null;
     var r = rng(seed), g = t.gen(r);
+    if (g.fig) { var at = g.figAt || 0; if (g.steps[at] && !g.steps[at].f) g.steps[at].f = g.fig; }
     var steps = g.steps.map(function (s) {
       var seen = {}, opts = [];
       [s.a].concat(s.w).forEach(function (o) { if (o && !seen[o]) { seen[o] = true; opts.push(o); } });
@@ -474,39 +476,8 @@ var Kiso = (function () {
   // ---------- 解く画面（1ステップずつ選ぶ） ----------
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   // holder に問題文、ansRoot にステップ。opts.onFinish({ correct, input, parts })
-  // 線分図をかく（SVG）。長さは数に合わせて、いちばん長い線が横いっぱい
-  function figure(f) {
-    var NS = "http://www.w3.org/2000/svg";
-    function mk(tag, at, txt) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; return e; }
-    var W = 340, L = 40, R = 104, rowH = 34, top = 18, H = top + f.rows.length * rowH;
-    var mx = 1;
-    f.rows.forEach(function (r) { mx = Math.max(mx, r.len + (r.add || 0) + (r.cut || 0)); });
-    var sc = (W - L - R) / mx;
-    var svg = mk("svg", { viewBox: "0 0 " + W + " " + H, "class": "kiso-fig", role: "img", "aria-label": "線分図" });
-    f.rows.forEach(function (r, i) {
-      var y = top + i * rowH + 10;
-      svg.appendChild(mk("text", { x: L - 8, y: y + 5, "text-anchor": "end", "class": "kf-name" }, r.n));
-      var base = r.len - (r.d || 0), x = L + base * sc;
-      svg.appendChild(mk("line", { x1: L, x2: x, y1: y, y2: y, "class": "kf-line" }));
-      svg.appendChild(mk("line", { x1: L, x2: L, y1: y - 6, y2: y + 6, "class": "kf-line" }));
-      if (r.d) {
-        svg.appendChild(mk("line", { x1: x, x2: x + r.d * sc, y1: y, y2: y, "class": "kf-line" }));
-        svg.appendChild(mk("line", { x1: x, x2: x, y1: y - 6, y2: y + 6, "class": "kf-tick" }));
-        svg.appendChild(mk("text", { x: x + r.d * sc / 2, y: y - 8, "text-anchor": "middle", "class": "kf-diff" }, r.dl || ""));
-        x += r.d * sc;
-      }
-      svg.appendChild(mk("line", { x1: x, x2: x, y1: y - 6, y2: y + 6, "class": "kf-line" }));
-      var ex = r.add ? ["kf-add", "kf-addt", r.add] : r.cut ? ["kf-cut", "kf-cutt", r.cut] : null;
-      if (ex) {
-        svg.appendChild(mk("line", { x1: x, x2: x + ex[2] * sc, y1: y, y2: y, "class": ex[0] }));
-        svg.appendChild(mk("text", { x: x + ex[2] * sc / 2, y: y - 8, "text-anchor": "middle", "class": ex[1] }, r.al || ""));
-      }
-    });
-    var bx = W - R + 6, y0 = top + 2, y1 = top + (f.rows.length - 1) * rowH + 18, ym = (y0 + y1) / 2;
-    svg.appendChild(mk("path", { d: "M" + bx + " " + y0 + " q6 0 6 6 V" + (ym - 4) + " l4 4 l-4 4 V" + (y1 - 6) + " q0 6 -6 6", "class": "kf-brace" }));
-    svg.appendChild(mk("text", { x: bx + 14, y: ym + 5, "class": "kf-total" }, f.total));
-    return svg;
-  }
+  // 図は js/game/kisofig.js（塾の留意点と同じ形の図）
+  function figure(f) { return window.KisoFig ? KisoFig.draw(f) : null; }
 
   function render(holder, ansRoot, q, opts) {
     opts = opts || {};
@@ -523,7 +494,7 @@ var Kiso = (function () {
       if (i >= q.steps.length) return finish();
       var s = q.steps[i], li = el("li", "kiso-step"); list.appendChild(li);
       li.appendChild(el("p", "kiso-p", s.p));
-      if (s.f) li.appendChild(figure(s.f));
+      if (s.f) { var fg = figure(s.f); if (fg) li.appendChild(fg); }
       var row = el("div", "dq-row kiso-opts"); li.appendChild(row);
       var start = Date.now(), done = false, btns = [];
       function pick(o, idk) {
