@@ -3,6 +3,7 @@
 //   senbun 線分図（和差算・平均）・tree 計算の順序（トーナメント）・tape 分数のテープ図・ueki 植木算・ban 番号の旗・
 //   nori テープとのりしろ・shuki 周期を長方形に・cal 日暦算の長方形・tousa 等差数列・venn ベン図・menseki 面積図・
 //   line 数直線（倍数の個数）・bus 時間の線（公倍数）・pairs かけ算の組（約数）
+//   box 直方体の見取り図（角を取る・角すい）・prism 角柱・cyl 円柱・nprism N角柱・conenet 円すいの展開図（2026-12-21 下期の図形）
 // iPadOS 16 の Safari で動くように、新しい構文（?. や ?? など）は使わない。
 var KisoFig = (function () {
   var NS = "http://www.w3.org/2000/svg";
@@ -253,7 +254,115 @@ var KisoFig = (function () {
     return svg;
   }
 
-  var KINDS = { senbun: senbun, tree: tree, tape: tape, ueki: ueki, ban: ban, nori: nori, shuki: shuki, cal: cal, tousa: tousa, venn: venn, menseki: menseki, line: numline, bus: bus, pairs: pairs };
+
+  // ---- 立体（2026-12-21 下期の図形）：斜めから見た見取り図。x＝横、y＝おく（たて）、z＝高さ ----
+  function proj(o, sc) { return function (x, y, z) { return [o[0] + (x + y * 0.55) * sc, o[1] - (z + y * 0.45) * sc]; }; }
+  function seg(svg, P, a, b, cls) { var p = P(a[0], a[1], a[2]), q = P(b[0], b[1], b[2]); line(svg, p[0], p[1], q[0], q[1], cls || "kf-line"); }
+  function lab(svg, P, a, b, t, dx, dy, cls) { var p = P(a[0], a[1], a[2]), q = P(b[0], b[1], b[2]); text(svg, (p[0] + q[0]) / 2 + (dx || 0), (p[1] + q[1]) / 2 + (dy || 0), t, cls || "kf-diff"); }
+  function poly(svg, P, pts, cls) { svg.appendChild(mk("polygon", { points: pts.map(function (v) { var p = P(v[0], v[1], v[2]); return p[0] + "," + p[1]; }).join(" "), "class": cls })); }
+  // f: { b 横, a おく, c 高さ, lb, la, lc（ラベル）, cut（角から取る立方体の1辺）, pyr: "sq" | "tri" }
+  function box(f) {
+    var W = 340, H = 170, b = f.b, a = f.a, c = f.c;
+    var sc = Math.min(200 / (b + a * 0.55), 130 / (c + a * 0.45)), P = proj([40, H - 22], sc), svg = svgOf(W, H, "立体の見取り図");
+    var hid = "kf-hidden";
+    if (f.pyr) {
+      poly(svg, P, f.pyr === "sq" ? [[0, 0, 0], [b, 0, 0], [b, a, 0], [0, a, 0]] : [[0, 0, 0], [b, 0, 0], [0, a, 0]], "kf-hi-face");
+    }
+    var soft = f.pyr ? "kf-soft-line" : "kf-line";
+    if (!f.cut) {
+      [[[0, 0, 0], [b, 0, 0]], [[b, 0, 0], [b, a, 0]], [[b, a, 0], [b, a, c]], [[0, a, c], [b, a, c]], [[0, 0, 0], [0, 0, c]], [[0, 0, c], [0, a, c]], [[0, 0, c], [b, 0, c]], [[b, 0, c], [b, 0, 0]], [[b, 0, c], [b, a, c]]].forEach(function (e) { seg(svg, P, e[0], e[1], soft); });
+    } else {
+      var s = f.cut;
+      [[[0, 0, 0], [b, 0, 0]], [[b, 0, 0], [b, a, 0]], [[b, a, 0], [b, a, c]], [[0, a, c], [b, a, c]], [[0, 0, 0], [0, 0, c]], [[0, 0, c], [0, a, c]],
+       [[0, 0, c], [b - s, 0, c]], [[b - s, 0, c], [b - s, 0, c - s]], [[b - s, 0, c - s], [b, 0, c - s]], [[b, 0, c - s], [b, 0, 0]],
+       [[b, 0, c - s], [b, s, c - s]], [[b, s, c - s], [b, s, c]], [[b, s, c], [b, a, c]], [[b - s, 0, c], [b - s, s, c]], [[b - s, s, c], [b, s, c]],
+       [[b - s, s, c - s], [b - s, s, c]], [[b - s, s, c - s], [b - s, 0, c - s]], [[b - s, s, c - s], [b, s, c - s]]].forEach(function (e) { seg(svg, P, e[0], e[1]); });
+      lab(svg, P, [b - s, 0, c - s], [b, 0, c - s], f.ls || s + "cm", 0, 16);
+    }
+    [[[0, a, 0], [b, a, 0]], [[0, a, 0], [0, 0, 0]], [[0, a, 0], [0, a, c]]].forEach(function (e) { seg(svg, P, e[0], e[1], hid); });
+    if (f.pyr) {
+      var top = [0, 0, c], base = f.pyr === "sq" ? [[b, 0, 0], [b, a, 0], [0, a, 0], [0, 0, 0]] : [[b, 0, 0], [0, a, 0], [0, 0, 0]];
+      base.forEach(function (v) { seg(svg, P, top, v, v[1] === a && v[0] === 0 ? "kf-hidden-red" : "kf-red"); });
+      for (var i = 0; i < base.length; i++) { var u = base[i], v = base[(i + 1) % base.length]; seg(svg, P, u, v, (u[1] === a && u[0] === 0) || (v[1] === a && v[0] === 0) ? "kf-hidden-red" : "kf-red"); }
+      var pt = P(0, 0, c / 2); text(svg, pt[0] - 6, pt[1] + 4, "高さ", "kf-addt", "end");
+    }
+    lab(svg, P, [0, 0, 0], [b, 0, 0], f.lb, 0, 18);
+    lab(svg, P, [b, 0, 0], [b, a, 0], f.la, 22, 10);
+    lab(svg, P, [b, a, 0], [b, a, c], f.lc, 26, 0);
+    return svg;
+  }
+  // ---- 角柱：底面（front）を正面に、高さはおくへ。pts＝底面の頂点（cm）、labs＝辺のラベル（pts[i]→pts[i+1]）、h＝高さ ----
+  function prism(f) {
+    var W = 340, H = 170, mxx = 0, mxy = 0;
+    f.pts.forEach(function (p) { mxx = Math.max(mxx, p[0]); mxy = Math.max(mxy, p[1]); });
+    var d = f.h, sc = Math.min(190 / (mxx + d * 0.55), 120 / (mxy + d * 0.45)), P = proj([40, H - 24], sc), svg = svgOf(W, H, "角柱の見取り図");
+    var front = f.pts.map(function (p) { return [p[0], 0, p[1]]; }), back = f.pts.map(function (p) { return [p[0], d, p[1]]; });
+    poly(svg, P, front, "kf-hi-face");
+    var n = front.length;
+    for (var i = 0; i < n; i++) {
+      seg(svg, P, front[i], front[(i + 1) % n]);
+      var hb = !!f.hide && f.hide.indexOf(i) >= 0, hb2 = !!f.hide && f.hide.indexOf((i + 1) % n) >= 0;
+      seg(svg, P, back[i], back[(i + 1) % n], hb || hb2 ? "kf-hidden" : "kf-line");
+      seg(svg, P, front[i], back[i], hb ? "kf-hidden" : "kf-line");
+      if (f.labs && f.labs[i]) { var p = P(front[i][0], 0, front[i][1]), q = P(front[(i + 1) % n][0], 0, front[(i + 1) % n][1]); var mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; var ox = f.lo ? f.lo[i][0] : 0, oy = f.lo ? f.lo[i][1] : 0; text(svg, mx + ox, my + oy, f.labs[i], "kf-diff"); }
+    }
+    var e = f.he || 0; lab(svg, P, front[e], back[e], "高さ " + f.lh, 34, 4, "kf-addt");
+    if (!f.noBase) { var ctr = P(mxx * 0.4, 0, mxy * 0.35); text(svg, ctr[0], ctr[1], "底面", "kf-soft"); }
+    return svg;
+  }
+  // ---- 円柱：r（半径ラベル）、h（高さラベル）----
+  function cyl(f) {
+    var W = 340, H = 170, cx = 130, rx = 70, ry = 20, top = 30, bot = 140, svg = svgOf(W, H, "円柱の見取り図");
+    svg.appendChild(mk("ellipse", { cx: cx, cy: top, rx: rx, ry: ry, "class": "kf-hi-face" }));
+    svg.appendChild(mk("path", { d: "M" + (cx - rx) + " " + bot + " A" + rx + " " + ry + " 0 0 0 " + (cx + rx) + " " + bot, "class": "kf-arcline" }));
+    svg.appendChild(mk("path", { d: "M" + (cx - rx) + " " + bot + " A" + rx + " " + ry + " 0 0 1 " + (cx + rx) + " " + bot, "class": "kf-hidden" }));
+    line(svg, cx - rx, top, cx - rx, bot); line(svg, cx + rx, top, cx + rx, bot);
+    line(svg, cx, top, cx + rx, top, "kf-tick"); svg.appendChild(mk("circle", { cx: cx, cy: top, r: 3, "class": "kf-stop" }));
+    text(svg, cx + rx / 2, top - 6, f.r, "kf-diff");
+    text(svg, cx + rx + 10, (top + bot) / 2 + 5, f.h, "kf-addt", "start");
+    if (f.note) text(svg, 250, 160, f.note, "kf-soft");
+    return svg;
+  }
+  // ---- N角柱の形（面・辺・頂点の数）：n ----
+  function nprism(f) {
+    var W = 340, H = 160, n = f.n, cx = 120, rx = 70, ry = 24, top = 36, bot = 124, svg = svgOf(W, H, n + "角柱");
+    var pts = [];
+    for (var i = 0; i < n; i++) { var t = i / n * Math.PI * 2 + Math.PI / 2 + Math.PI / n; pts.push([cx + rx * Math.cos(t), ry * Math.sin(t)]); }
+    var minX = 1e9, maxX = -1e9;
+    pts.forEach(function (p) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); });
+    for (var j = 0; j < n; j++) {
+      var p = pts[j], q = pts[(j + 1) % n], back = p[1] < 0.5 && q[1] < 0.5 && !((p[0] <= minX + 0.5 || p[0] >= maxX - 0.5) && (q[0] <= minX + 0.5 || q[0] >= maxX - 0.5)) && (p[1] < -0.5 || q[1] < -0.5);
+      line(svg, p[0], top + p[1], q[0], top + q[1]);
+      line(svg, p[0], bot + p[1], q[0], bot + q[1], p[1] < -0.5 || q[1] < -0.5 ? (back ? "kf-hidden" : "kf-line") : "kf-line");
+      var edge = p[0] <= minX + 0.5 || p[0] >= maxX - 0.5;
+      line(svg, p[0], top + p[1], p[0], bot + p[1], p[1] < -0.5 && !edge ? "kf-hidden" : "kf-line");
+    }
+    svg.appendChild(mk("polygon", { points: pts.map(function (p) { return p[0] + "," + (top + p[1]); }).join(" "), "class": "kf-hi-face" }));
+    text(svg, 218, 34, "上と下：底面", "kf-soft", "start");
+    text(svg, 218, 52, f.nm || n + "角形", "kf-name", "start");
+    text(svg, 218, 90, "まわり（側面）：", "kf-soft", "start");
+    text(svg, 218, 108, "長方形", "kf-name", "start");
+    return svg;
+  }
+  // ---- 円すいの展開図：bo（母線ラベル）、r（半径ラベル）、deg（中心角、なければ ？）----
+  function conenet(f) {
+    var W = 340, R = 66, ox = 100, oy = 76, r = 22, cy = oy + R + r + 8, H = cy + r + 8, svg = svgOf(W, H, "円すいの展開図");
+    var deg = f.deg || 120, a0 = Math.PI / 2 - deg / 2 * Math.PI / 180, a1 = Math.PI / 2 + deg / 2 * Math.PI / 180;
+    var p0 = [ox + R * Math.cos(a0), oy + R * Math.sin(a0)], p1 = [ox + R * Math.cos(a1), oy + R * Math.sin(a1)];
+    svg.appendChild(mk("path", { d: "M" + ox + " " + oy + " L" + p0[0] + " " + p0[1] + " A" + R + " " + R + " 0 " + (deg > 180 ? 1 : 0) + " 1 " + p1[0] + " " + p1[1] + " Z", "class": "kf-hi-face" }));
+    svg.appendChild(mk("circle", { cx: ox, cy: oy, r: 3, "class": "kf-stop" }));
+    text(svg, ox, oy - 8, f.degl === "" ? "" : (f.degl || "？°"), "kf-addt");
+    var r = 22;
+    svg.appendChild(mk("circle", { cx: ox, cy: cy, r: r, "class": "kf-box" }));
+    line(svg, ox, cy, ox + r, cy, "kf-tick"); text(svg, ox + r + 6, cy + 5, f.r, "kf-diff", "start");
+    text(svg, 196, 40, f.bo, "kf-diff", "start");
+    text(svg, 196, 58, "（おうぎ形の半径）", "kf-soft", "start");
+    text(svg, 196, 96, "側面：おうぎ形", "kf-soft", "start"); text(svg, 196, 114, "底面：円", "kf-soft", "start");
+    text(svg, 196, 150, "弧の長さ＝", "kf-name", "start"); text(svg, 196, 168, "底面の円周", "kf-name", "start");
+    return svg;
+  }
+
+  var KINDS = { senbun: senbun, tree: tree, tape: tape, ueki: ueki, ban: ban, nori: nori, shuki: shuki, cal: cal, tousa: tousa, venn: venn, menseki: menseki, line: numline, bus: bus, pairs: pairs, box: box, prism: prism, cyl: cyl, nprism: nprism, conenet: conenet };
   function draw(f) { var fn = KINDS[f && f.kind]; return fn ? fn(f) : null; }
   return { draw: draw };
 })();

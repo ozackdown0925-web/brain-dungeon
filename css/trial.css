@@ -150,6 +150,11 @@ input, textarea, .qcard, .notice { -webkit-user-select: text; user-select: text;
 .kiso-fig .kf-ring { fill: #d9ecff; stroke: #3a9a4a; stroke-width: 2; }
 .kiso-fig .kf-ringA { fill: rgba(31,111,209,0.12); stroke: #1f6fd1; stroke-width: 2; }
 .kiso-fig .kf-ringB { fill: rgba(176,58,46,0.12); stroke: #b03a2e; stroke-width: 2; }
+.kiso-fig .kf-hidden { stroke: #666; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.kiso-fig .kf-red { stroke: #b03a2e; stroke-width: 2.5; }
+.kiso-fig .kf-hidden-red { stroke: #b03a2e; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.kiso-fig .kf-hi-face { fill: #ffe39a; stroke: #222; stroke-width: 1.5; }
+.kiso-fig .kf-arcline { fill: none; stroke: #222; stroke-width: 2.5; }
 .kiso-fig .kf-arc { fill: none; stroke: #1f6fd1; stroke-width: 1.5; }
 .kiso-result.ok { color: var(--ok); }
 .kiso-result.ng { color: var(--ng); }
