@@ -151,17 +151,17 @@ var Kiso = (function () {
     if (mode === 0) {   // 木の数を求める
       steps.push(S(GQ, L + "÷" + x + "＝" + gaps + "（か所）", [L + "×" + x, L + "÷" + x + "＋1＝" + (gaps + 1) + "（か所）"], "木と木のあいだ（間かく）1つが " + x + "m。長さ÷間かく＝あいだの数（間の数）。"));
       steps.push(S("木の数は？", trees + "本", [gaps - 1, gaps, gaps + 1].filter(function (v) { return v !== trees; }).map(function (v) { return v + "本"; }), rel + "。"));
-      return { fig: { kind: "ueki", pat: pat, x: x }, figAt: 1, text: place + "に、" + x + "m おきに木を植えます。木は何本いりますか。", ans: trees, steps: steps };
+      return { fig: { kind: "ueki", pat: pat, x: x }, figAt: 0, text: place + "に、" + x + "m おきに木を植えます。木は何本いりますか。", ans: trees, steps: steps };
     }
     if (mode === 1) {   // 長さを求める
       var pl = pat === 2 ? "池のまわり" : pat === 0 ? "まっすぐな道（両はしにも植える）" : "2つのバス停のあいだ（バス停には植えない）";
       steps.push(S(GQ, gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "（間の数＝すきまの数）。木が" + trees + "本なら、あいだは" + gaps + "か所。"));
       steps.push(S("長さの式は？", x + "×" + gaps + "＝" + L + "m", [x + "×" + trees + "＝" + (x * trees) + "m", trees + "÷" + x], "間かく×間の数。"));
-      return { fig: { kind: "ueki", pat: pat, x: x }, figAt: 1, text: pl + "に、" + trees + " 本の木を " + x + "m おきに植えました。" + (pat === 2 ? "池のまわりの長さ" : "はしからはしまで") + "は何mですか。", ans: L, steps: steps };
+      return { fig: { kind: "ueki", pat: pat, x: x }, figAt: 0, text: pl + "に、" + trees + " 本の木を " + x + "m おきに植えました。" + (pat === 2 ? "池のまわりの長さ" : "はしからはしまで") + "は何mですか。", ans: L, steps: steps };
     }
     steps.push(S(GQ, gaps + "か所", [(gaps + 1) + "か所", (gaps - 1) + "か所"], rel + "（間の数＝すきまの数）。木が" + trees + "本なら、あいだは" + gaps + "か所。"));
     steps.push(S("間かくの式は？", L + "÷" + gaps + "＝" + x + "m", [L + "÷" + trees, L + "×" + gaps], "長さ÷間の数。"));
-    return { fig: { kind: "ueki", pat: pat, x: "？" }, figAt: 1, text: place + "に、" + trees + " 本の木を同じ間かくで植えました。間かくは何mですか。", ans: x, steps: steps };
+    return { fig: { kind: "ueki", pat: pat, x: "？" }, figAt: 0, text: place + "に、" + trees + " 本の木を同じ間かくで植えました。間かくは何mですか。", ans: x, steps: steps };
   }
   T("ueki1", "上12", "植木算（両はしに植える）", "規則性", function (r) { return ueki(r, 0); });
   T("ueki2", "上12", "植木算（両はしに植えない）", "規則性", function (r) { return ueki(r, 1); });

@@ -81,28 +81,34 @@ var KisoFig = (function () {
 
   // ---- 植木算：pat 0 両はし / 1 両はしに植えない / 2 まるく ----
   function ueki(f) {
-    var W = 340, H = f.pat === 2 ? 150 : 110, svg = svgOf(W, H, "植木算の図");
+    var W = 340, H = f.pat === 2 ? 170 : 150, svg = svgOf(W, H, "植木算の図");
     if (f.pat === 2) {
-      var cx = 110, cy = 76, r = 52, n = 8;
+      var cx = 100, cy = 80, r = 52, n = 8;
       svg.appendChild(mk("circle", { cx: cx, cy: cy, r: r, "class": "kf-ring" }));
-      for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2 - Math.PI / 2; svg.appendChild(mk("circle", { cx: cx + r * Math.cos(a), cy: cy + r * Math.sin(a), r: 6, "class": "kf-tree" })); }
+      for (var i = 0; i < n; i++) {
+        var a = i / n * Math.PI * 2 - Math.PI / 2, b = (i + 0.5) / n * Math.PI * 2 - Math.PI / 2;
+        svg.appendChild(mk("circle", { cx: cx + r * Math.cos(a), cy: cy + r * Math.sin(a), r: 6, "class": "kf-tree" }));
+        text(svg, cx + (r + 14) * Math.cos(b), cy + (r + 14) * Math.sin(b) + 4, String(i + 1), "kf-soft");
+      }
       text(svg, cx, cy + 5, f.where || "池", "kf-soft");
-      text(svg, 190, 60, "木 8本", "kf-name", "start");
-      text(svg, 190, 84, "あいだも 8か所", "kf-name", "start");
-      text(svg, 190, 112, "木の数＝間の数", "kf-diff", "start");
+      text(svg, 180, 40, "● ＝ 木（8本）", "kf-name", "start");
+      text(svg, 180, 64, "数字 ＝ 間（木と木の", "kf-name", "start");
+      text(svg, 180, 84, "　　すきま）8か所", "kf-name", "start");
+      text(svg, 180, 116, "まるいと、はしがない", "kf-soft", "start");
+      text(svg, 180, 140, "木の数＝間の数", "kf-diff", "start");
       return svg;
     }
-    var L = 34, R = 34, y = 40, gaps = 4, w = (W - L - R) / gaps;
+    var L = 34, R = 34, y = 44, gaps = 4, w = (W - L - R) / gaps, tn = 0;
     line(svg, L, y, W - R, y);
     for (var j = 0; j <= gaps; j++) {
       var x = L + j * w, end = j === 0 || j === gaps;
       if (end && f.pat === 1) { rect(svg, x - 7, y - 20, 14, 14, "kf-stop"); text(svg, x, y - 26, f.endName || "バス停", "kf-soft"); }
-      else svg.appendChild(mk("circle", { cx: x, cy: y, r: 6, "class": "kf-tree" }));
-      if (j < gaps) { text(svg, x + w / 2, y - 8, f.x + "m", "kf-diff"); text(svg, x + w / 2, y + 16, "あいだ", "kf-soft"); }
+      else { svg.appendChild(mk("circle", { cx: x, cy: y, r: 6, "class": "kf-tree" })); tn++; text(svg, x, y - 14, "木" + tn, "kf-name"); }
+      if (j < gaps) { text(svg, x + w / 2, y - 6, f.x + "m", "kf-diff"); text(svg, x + w / 2, y + 20, "間" + (j + 1), "kf-soft"); }
     }
-    var trees = f.pat === 0 ? gaps + 1 : gaps - 1;
-    text(svg, W / 2, y + 44, "たとえば あいだ " + gaps + "か所 → 木 " + trees + "本", "kf-name");
-    text(svg, W / 2, y + 66, f.pat === 0 ? "木の数＝間の数＋1" : "木の数＝間の数－1", "kf-diff");
+    text(svg, W / 2, y + 48, "● ＝ 木（" + tn + "本）　間 ＝ すきま（" + gaps + "か所）", "kf-name");
+    text(svg, W / 2, y + 72, f.pat === 0 ? "両はしに木があるので、木が1本多い" : "両はしはバス停なので、木が1本少ない", "kf-soft");
+    text(svg, W / 2, y + 96, f.pat === 0 ? "木の数＝間の数＋1" : "木の数＝間の数－1", "kf-diff");
     return svg;
   }
 
