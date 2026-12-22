@@ -18,7 +18,7 @@
 // iPadOS 16 の Safari で動くように、新しい構文（?. や ?? など）は使わない。
 var Shelf = (function () {
   var DAILY = 30;            // 1日に解く問題の数（数字は遊んでみてから直す）
-  var MAP_DAILY = 15;        // 日本地図の棚の1日の数（名前・県庁所在地・場所のタップなど、全部で159問。1周目は約11日）
+  var MAP_DAILY = 5;         // 日本地図の棚の1日の数（名前・県庁所在地・場所のタップなど、全部で159問）。2026-12-22 保護者：知識30・算数5・地図5の1日40問に（前は15）
   var KNOWN_CHECK = 14;      // 「知っている」問題を、たしかめるまでの日数
   var LADDER = [3, 7, 14];   // 「苦手」問題：正解が続いた回数ごとの、次に出すまでの日数。全部続けたら「覚えた」
   var THINK_MS = 5000;       // 「答えを見る」を押せるまでの時間
@@ -32,7 +32,9 @@ var Shelf = (function () {
   var BOOST = { prefix: "算数の基本", until: "2026-12-13", extra: 25 };
   // 冬休み・冬期講習のあいだは、1日の数とごほうびをふやす（2026-12-21 保護者「その期間は書庫の問題とご褒美を増やしてもいいかも」）。
   // from〜until の日だけ。数は遊んでみてから直す。
-  var WINTER = { from: "2026-12-24", until: "2027-01-07", daily: 40, kiso: 8, reward: 2 };
+  // 2026-12-22 保護者：1日は知識30・基礎トレ5・地図5の40問、ごほうびは10問ごとに1回（1日4回）にそろえたので、冬休みもふやさない。
+  // また冬休みにふやすときは、ここを { from: "…", until: "…", daily: 40, kiso: 8, reward: 2 } のようにもどす。
+  var WINTER = null;
   function winter(d) { return !!(WINTER && d >= WINTER.from && d <= WINTER.until); }
   function dailyFor(d) { return winter(d) ? WINTER.daily : DAILY; }
   function kisoFor(d) { return winter(d) ? WINTER.kiso : (window.Kiso ? Kiso.DAILY : 10); }
