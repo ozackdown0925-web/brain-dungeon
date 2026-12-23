@@ -1153,7 +1153,15 @@ var GameState = (function () {
   }
   // 今日出発できる回数：土日（土曜・日曜）は perWeekend、ほかの日は perDay（2026-10-25）
   function isWeekend() { var d = new Date().getDay(); return d === 0 || d === 6; }
-  function perDayToday() { var p = parent(); return isWeekend() ? (p.perWeekend || 4) : p.perDay; }
+  function perDayToday() { var p = parent(); return (isWeekend() ? (p.perWeekend || 4) : p.perDay) + (shelfBonusToday() ? 1 : 0); }
+  // 書庫のごほうびの出発＋1（2026-12-23 保護者「今は対戦より本編を進めるのが楽しそう」）。shelf.js が書庫を開くたび・解くたびに知らせる。
+  // game.shelfBonus：{ date }（その日に1回ふえた）。一度ふえたら、その日は消えない
+  function shelfBonusToday() { var b = game && game.shelfBonus; return !!(b && b.date === todayStr()); }
+  function setShelfBonus(ok) {
+    if (!game || sandbox || !ok || shelfBonusToday()) return;
+    game.shelfBonus = { date: todayStr() };
+    save();
+  }
   function adventuredToday() { return adventuresToday() >= perDayToday(); }
   // 保護者のデバッグ用の枠（2026-10-29）は、いつも回数・休みの日の決まりなし
   function unlimited() {
@@ -1261,7 +1269,7 @@ var GameState = (function () {
     arena: arena, arenaToday: arenaToday, arenaLeft: arenaLeft, arenaPass: arenaPass, arenaPassCount: arenaPassCount, setArenaPass: setArenaPass, ARENA_PASS_STEPS: ARENA_PASS_STEPS, ARENA_PER_DAY: ARENA_PER_DAY, recordArena: recordArena,
     get: function () { return game; }, activeSlots: activeSlots, upperOpen: upperOpen, progressOf: progressOf, unlocked: unlocked, dungeonTier: dungeonTier, regionOpen: regionOpen, region: region, setRegion: setRegion, baseName: baseName, introSeen: introSeen, seenIntro: seenIntro, maouCheck: maouCheck, setMaouCheck: setMaouCheck, newGame: newGame, load: load, save: save, wipe: wipe, adopt: adopt, wipeLocal: wipeLocal, summary: summary,
     inSandbox: inSandbox, beginSandbox: beginSandbox, endSandbox: endSandbox,
-    todayStr: todayStr, adventuredToday: adventuredToday, adventuresToday: adventuresToday, perDayToday: perDayToday, isWeekend: isWeekend, parent: parent, setParent: setParent, restToday: restToday, log: log, logRest: logRest, logRefused: logRefused, dkTaught: dkTaught, markTaught: markTaught, beginTry: beginTry, unlimited: unlimited, setUnlimited: setUnlimited, setAdventure: setAdventure, adventure: adventure, adventureDate: adventureDate,
+    todayStr: todayStr, shelfBonusToday: shelfBonusToday, setShelfBonus: setShelfBonus, adventuredToday: adventuredToday, adventuresToday: adventuresToday, perDayToday: perDayToday, isWeekend: isWeekend, parent: parent, setParent: setParent, restToday: restToday, log: log, logRest: logRest, logRefused: logRefused, dkTaught: dkTaught, markTaught: markTaught, beginTry: beginTry, unlimited: unlimited, setUnlimited: setUnlimited, setAdventure: setAdventure, adventure: adventure, adventureDate: adventureDate,
     history: history, restore: restore, shelfReward: shelfReward, shelfToNext: shelfToNext, SHELF_STEP: SHELF_STEP,
     expNeed: expNeed, stars: stars, starterWeapon: starterWeapon, applyAdventure: applyAdventure, setLevelForTest: setLevelForTest,
     STORAGE_MAX: STORAGE_MAX, TOOLS: TOOLS, TOOL_ORDER: TOOL_ORDER, shopTools: shopTools, TOOL_MAX: TOOL_MAX, REROLL: REROLL,
