@@ -312,7 +312,19 @@ var Shelf = (function () {
     if (!window.GameState || !GameState.setArenaPass) return;
     var a = plan(Q, R.filter(notMap), today), b = MQ.length ? plan(MQ, R.filter(isMap), today, MAP_DAILY) : { list: [], doneToday: 0 };
     var c = kisoPlan() || { list: [], doneToday: 0 };
-    GameState.setArenaPass(a.doneToday + b.doneToday + c.doneToday, !a.list.length && !b.list.length && !c.list.length);
+    var allDone = !a.list.length && !b.list.length && !c.list.length, done = a.doneToday + b.doneToday + c.doneToday;
+    GameState.setArenaPass(done, allDone);
+    // 出発＋1（2026-12-23 保護者）：今日の書庫（知識・基礎トレ・地図）を全部、答えを入れて終えたら、冒険の出発が1回ふえる。
+    // 空欄のまま答え合わせした問題が今日1つでもあれば、ふえない（急いで空欄で終わらせても得にならないように）。
+    if (GameState.setShelfBonus) GameState.setShelfBonus(allDone && done > 0 && !blanksToday());
+  }
+  // 今日、空欄のまま答え合わせした問題の数（基礎トレの「わからない」は答えとして数える）
+  function blanksToday() {
+    return R.filter(function (r) {
+      if (!r || r.date !== today || r.correct || r.self || isKisoRec(r)) return false;
+      var ps = Array.isArray(r.parts) ? r.parts : [];
+      return ps.length > 0 && ps.every(function (x) { var v = x && x.value; return x && !x.self && (v == null || v === "" || (Array.isArray(v) && !v.length)); });
+    }).length;
   }
   function saveAnswer(rec) {
     R.push(rec);
@@ -391,6 +403,9 @@ var Shelf = (function () {
     passArena();
     var got = payReward();
     if (got) { body.appendChild(el("p", "shelf-today", "これまで解いた分の" + rewardText(got))); rewardPopup(got, "これまで解いた分のごほうび！\n"); }
+    if (window.GameState && GameState.shelfBonusToday) body.appendChild(el("p", "shelf-today", GameState.shelfBonusToday() ?
+      "今日の書庫は全部おわり！ 冒険の出発が1回ふえた。" :
+      "知識の棚・基礎トレ・日本地図の今日の分を、答えを入れて全部おわらせると、冒険の出発が1回ふえる！（空欄のまま答え合わせした問題があると、ふえない）"));
     if (winter(today)) body.appendChild(el("p", "shelf-today", "冬休みのあいだ（" + WINTER.until.slice(5).replace("-", "/").replace(/^0/, "") + " まで）は、問題がふえて、ごほうびが " + WINTER.reward + " 倍！"));
     fillKiso(body);
     fillMap(body);
@@ -511,7 +526,7 @@ var Shelf = (function () {
       $("shelfProgress").textContent = "";
       $("shelfDoneText").textContent = sessionDone ? sessionDone + " 問解いて、" + sessionOk + " 問正解。" + (sessionOk < sessionDone ? "まちがえた問題は、次の日にもう1回出てくる。" : "") +
         (sessionGot.length ? "　" + rewardText(sessionGot.reduce(function (a, b) { return { iron: a.iron + b.iron, stone: a.stone + b.stone, gem: a.gem + b.gem }; }, { iron: 0, stone: 0, gem: 0 })) + "。" : "") +
-        "　次のごほうびまで、あと " + toNext() + " 問。" : "";
+        "　次のごほうびまで、あと " + toNext() + " 問。" + (window.GameState && GameState.shelfBonusToday && GameState.shelfBonusToday() ? "　今日の書庫は全部おわり。冒険の出発が1回ふえた！" : "") : "";
       Sound.play("trialDone");
       return;
     }
