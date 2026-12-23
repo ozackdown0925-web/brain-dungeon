@@ -350,7 +350,19 @@ var Shelf = (function () {
 
   // ごほうび（state.js の shelfReward）。解いた数＝書庫の記録の数
   function rewardText(r) { return r ? "ごほうび：鉱石 +" + r.iron + "　魔石 +" + r.stone + (r.gem ? "　宝玉 +" + r.gem : "") : ""; }
-  function payReward() { return window.GameState && GameState.shelfReward ? GameState.shelfReward(R.length, winter(today) ? WINTER.reward : 1) : null; }
+  // ごほうびは答えを入れた問題だけで数える（2026-12-23 保護者）。空欄の記録は BLANK_FROM より後のものだけ数から外す
+  // （前の空欄の分のごほうびはもう渡してあるので、さかのぼって外すと、しばらくごほうびが出なくなるため）。
+  var BLANK_FROM = "2026-12-23T04:30:00Z";
+  function isBlank(r) {
+    if (!r || r.correct || r.self || isKisoRec(r) || String(r.answeredAt || "") < BLANK_FROM) return false;
+    var ps = Array.isArray(r.parts) ? r.parts : [];
+    return ps.length > 0 && ps.every(function (x) {
+      var v = x && x.value;
+      return x && !x.self && (v == null || v === "" || (Array.isArray(v) && !v.length));
+    });
+  }
+  function solvedCount() { return R.filter(function (r) { return !isBlank(r); }).length; }
+  function payReward() { return window.GameState && GameState.shelfReward ? GameState.shelfReward(solvedCount(), winter(today) ? WINTER.reward : 1) : null; }
   function kisoPlan() { return KISO_ON && window.Kiso ? Kiso.plan(R, today, kisoFor(today), KW) : null; }
   // 「手に入れた！」の知らせ（宝箱の音つき）。OK で then()
   function rewardPopup(r, head, then) {
@@ -359,7 +371,7 @@ var Shelf = (function () {
     try { Sound.play("chest"); } catch (e) { /* そのまま */ }
     if (window.Dialog) Dialog.alert(t, then); else if (then) then();
   }
-  function toNext() { return window.GameState && GameState.shelfToNext ? GameState.shelfToNext(R.length) : 0; }
+  function toNext() { return window.GameState && GameState.shelfToNext ? GameState.shelfToNext(solvedCount()) : 0; }
 
   var imgCache = {};
   function loadImage(id) {
@@ -529,6 +541,7 @@ var Shelf = (function () {
     render(holder, q, {
       answerRoot: ans, keypad: true, imageLoader: loadImage,
       review: it.why === "retry",
+      requireAll: true,   // 空欄のままでは答え合わせできない（2026-12-23 保護者：書庫を空欄のまま1問1〜2秒で進めていたため。試練と同じ）
       extraMeta: it.why === "spot" ? ["前に「○ 思い出せた」にした問題。4つの中から正しい答えを選ぼう"] : [],
       minThink: allRecall ? THINK_MS : 0,
       onFinish: function (res) {
@@ -545,7 +558,7 @@ var Shelf = (function () {
         var next = el("button", "dq-btn", pos + 1 < queue.length ? "次の問題へ" : "おわり");
         next.type = "button";
         next.addEventListener("click", function () {
-          if (got) rewardPopup(got, "知識の棚で解いた数が " + R.length + " 問になった！\n", function () { pos++; show(); });
+          if (got) rewardPopup(got, "知識の棚で解いた数が " + solvedCount() + " 問になった！\n", function () { pos++; show(); });
           else { pos++; show(); }
         });
         ans.appendChild(next);
