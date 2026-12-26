@@ -1231,6 +1231,7 @@ var GameState = (function () {
   // ---------- iPad の中の控え ----------
   function save() {
     if (sandbox) return;   // 全開放の試しのあいだは、本当のセーブを書きかえない
+    if (window.Sync && Sync.isStale && Sync.isStale()) { Sync.markDirty(); return; }   // ほかの画面が先に進めていた：古いセーブで iPad の中を上書きしない（読みこみ直しの知らせを出す。2026-12-27）
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch (e) { /* 保存できない端末では、そのまま遊ぶ */ }
     if (window.Sync) Sync.markDirty(); // まだ GAS に送っていない変更がある（区切りで送る）
   }
