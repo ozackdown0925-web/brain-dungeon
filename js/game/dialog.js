@@ -46,6 +46,8 @@ var Dialog = (function () {
       panel.appendChild(row);
     });
   }
+  // 待っているあいだ（2026-12-27）：ボタンなしで画面をおおう。終わったら close か alert で消す
+  function busy(text) { open(function (panel) { lines(panel, text); }); }
   // 文字を入れる：OK なら ok(入れた文字)、やめたら cancel()。opts：{ password, numeric, maxLength }
   function prompt(text, ok, cancel, opts) {
     opts = opts || {};
@@ -67,5 +69,5 @@ var Dialog = (function () {
     });
   }
 
-  return { confirm: confirm, alert: alert, prompt: prompt, close: close };
+  return { confirm: confirm, alert: alert, busy: busy, prompt: prompt, close: close };
 })();

@@ -250,7 +250,10 @@ var Sync = (function () {
       var g = GameState.get();
       g.today = { date: GameState.todayStr(), adventure: null };
       GameState.save();
-      return save("セーブを復元（" + label + "）", GameState.summary());
+      // 復元は保護者がえらんだことなので、ほかの画面の版とくらべずに送る（2026-12-27：古い画面で復元すると、版のちがいで読みこみ直しになり、復元が消えていた）。
+      //   しっぱいしたら「もう一度」ではなく、そのまま知らせる（保護者画面の待ちの表示に出す）
+      return BDApi.call("saveGame", slotParams({ data: JSON.stringify(g), force: true, checkpoint: "セーブを復元（" + label + "）", summary: GameState.summary() }), key(), { timeout: 90000 })
+        .then(function (r2) { setMeta({ player: meta().player, rev: r2.rev, dirty: false }); pageRev = Number(r2.rev) || 0; staleShown = false; });
     });
   }
 
