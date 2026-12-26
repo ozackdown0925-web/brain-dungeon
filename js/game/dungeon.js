@@ -389,7 +389,7 @@ var Dungeon = (function () {
     var ROOMS = roomsFor(ld), theme = GameData.dungeonOf(ld).theme;
     var mid = Math.floor(rnd() * ROOMS.length);
     if (mid === 0) mid = 1; // 入口の部屋（ひろば）とちがう型にする
-    if (info.room === "throne") return throneFloor(info, theme);
+    if (info.room === "throne") return throneFloor(info, theme, floor);
     var plan = [
       { x: 1, y: 1, kind: "start", tpl: ROOMS[0], doors: ["e"] },
       { x: 2, y: 1, kind: "room", tpl: ROOMS[mid], doors: ["w", "e"] },
@@ -420,7 +420,7 @@ var Dungeon = (function () {
 
   // 魔王の階（2026-12-02 保護者の希望）：下の大広間（敵なし・回復の泉）から、上（北）へ進む。大広間の北には豪華な扉（近づくと開く。鍵はいらない）。
   //   扉の向こうが玉座の間で、魔王は奥の玉座の前にいる
-  function throneFloor(info, theme) {
+  function throneFloor(info, theme, floor) {
     theme = "castle";   // 魔王城の絵（2026-12-03）
     var cells = {};
     var hall = { x: 1, y: 2, kind: "start", doors: ["n"], name: ThroneHallRoom.name, visited: false, chests: [], key: null, traps: [], enemies: [] };
@@ -442,7 +442,7 @@ var Dungeon = (function () {
     doorTiles(hall.room.w, hall.room.h, "n").forEach(function (p) { hall.room.setTile(p.x, p.y, "L"); hall.room.setTile(p.x, p.y + 1, "L"); });   // 扉は城かべ（2マスの厚さ）にはまる（2026-12-03）
     bc.locked = true;
     return {
-      floor: 1, seed: 0, cells: cells, start: key(1, 2), exit: key(1, 0), boss: true, bossInfo: info,
+      floor: floor, seed: 0, cells: cells, start: key(1, 2), exit: key(1, 0), boss: true, bossInfo: info,   // 2026-12-27 まで 1 のままで、魔王をたおしても「魔王城 1階をクリア」になっていた
       bossDown: false, bossMet: false, lock: { cell: key(1, 1), parent: key(1, 2), dir: "n", open: false, grand: true }, hasKey: false, hasCKey: false
     };
   }
