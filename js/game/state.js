@@ -61,8 +61,16 @@ var GameState = (function () {
     if (!g.parent) g.parent = defaultParent();
     if (!g.parent.perWeekend) g.parent.perWeekend = 4;   // 土日の回数（2026-10-25 に足した）
     if (!g.log) g.log = [];
-    fixLegends(g);
     if (!g.progress.dungeons) g.progress.dungeons = {};   // ダンジョンごとの進み具合（瘴気の森の段階1、2026-10-21）
+    // 魔王の階が「1階」になっていたため、魔王をたおしても魔王城25階がクリアにならなかった（2026-12-27 に直した）。
+    //   魔王（魔獣）をたおした記録があるセーブは、ここで25階をクリアにする（試しモードの結果はセーブに残らないので、本当にたおしたときだけ）
+    var CA = GameData.DUNGEONS.castle, mb = g.book && g.book.monsters && g.book.monsters.maou_beast;
+    if (CA && mb && mb.kills > 0) {
+      var cp = progressOf("castle", g);
+      if (cp.deepest < CA.floors) cp.deepest = CA.floors;
+      if (cp.bosses.indexOf(CA.floors) < 0) cp.bosses.push(CA.floors);
+    }
+    fixLegends(g);
     // 上級職の★1つに必要な熟練度を 60 → 75 にした（2026-10-22）。前のセーブは、★と次の★までの進み具合がそのままになるよう、上級職の熟練度を 75/60 倍にする（1回だけ）
     if (!g.masteryV2) {
       g.party.forEach(function (h) {
