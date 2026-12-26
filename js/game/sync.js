@@ -39,6 +39,7 @@ var Sync = (function () {
     var m = meta();
     var first = m.dirty && GameState.get() ? save("", "") : Promise.resolve();
     return first.then(function () {
+      pageRev = null;
       setMeta({ player: m.player, rev: 0, dirty: false, slot: slot === "debug" ? "debug" : "" });
       GameState.wipeLocal();
       location.reload();
@@ -58,7 +59,33 @@ var Sync = (function () {
   }
   // GameState.save() のたびに呼ぶ：まだ GAS に送っていない変更がある
   function markDirty() {
-    if (GameState.inSandbox && GameState.inSandbox()) return; var m = meta(); if (!m.dirty) { m.dirty = true; setMeta(m); } }
+    if (GameState.inSandbox && GameState.inSandbox()) return;
+    if (stale()) { staleNotice(); return; }   // ほかの画面が先に進めていたら、古いセーブを「送っていない変更」にしない（2026-12-27）
+    var m = meta(); if (!m.dirty) { m.dirty = true; setMeta(m); } }
+
+  // ---------- 古い画面の上書きを止める（2026-12-27） ----------
+  // GAS のセーブの版（rev）は iPad の中（bd-sync）にあり、同じ Safari のタブどうしで共有される。前は送るときにそこを読み直していたので、
+  //   前の晩から開いたままのタブが、別のタブ（今朝の魔王戦）が進めた版を自分の版として送り、今朝のセーブを上書きしてしまった。
+  //   そこで、この画面が読みこんだ（送った）ときの版を pageRev に覚え、送るときはそれを使う。iPad の中の版とちがえば、ほかの画面が先に進めている
+  var pageRev = null;
+  function stale() { return pageRev !== null && (Number(meta().rev) || 0) !== pageRev; }
+  var staleShown = false;
+  function staleNotice() {
+    if (staleShown) return;
+    staleShown = true;
+    showNotice("ほかの画面でセーブが進んでいました。新しいセーブを読みこみ直します。", function () { location.reload(); });
+  }
+  // 長いあいだ閉じていた画面にもどったら、拠点・町・地図にいるときは読みこみ直す（ほかの画面や端末で進んでいるかもしれないため。2026-12-27）
+  // Safari の「もどる」（画面の左はしから右へなぞる）などで、前に開いていた画面がそのままの中身で出てきたときも、読みこみ直す
+  window.addEventListener("pageshow", function (ev) { if (ev.persisted) location.reload(); });
+  var hiddenAt = 0, RELOAD_AFTER = 30 * 60 * 1000;
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (stale()) { staleNotice(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < RELOAD_AFTER || pageRev === null) return;
+    var calm = ["base", "town", "worldScreen"].some(function (id) { var e = $(id); return e && !e.hidden; });
+    if (calm && !(GameState.inSandbox && GameState.inSandbox()) && !meta().dirty) location.reload();
+  });
 
   // つなぎ先の画面（はじめて開いたとき・鍵が変わったとき・保護者画面から入れ直すとき）
   function showConnect(msg, then) {
@@ -85,6 +112,7 @@ var Sync = (function () {
           // はじめてつないだ・別のプレイヤーに変えた：この iPad のゲームのデータは捨てて、GAS のセーブを使う（2026-10-17 決定）
           GameState.wipeLocal();
           writeJSON(LOG_KEY, []);
+          pageRev = null;
           m = { player: r.player, rev: 0, dirty: false, slot: "" };
           setMeta(m);
         }
@@ -136,18 +164,21 @@ var Sync = (function () {
       var local = GameState.load();
       if (local && m.dirty && Number(m.rev) === Number(r.rev)) {
         // iPad の中の方が新しい（送りそこねていた）：送ってから始める
+        pageRev = Number(r.rev) || 0;
         save("", "").then(function () { done(true); });
         return;
       }
       if (r.data) {
         if (!GameState.adopt(r.data)) { showOffline("GAS のセーブを読めませんでした。保護者に知らせてください。", null); return; }
         setMeta({ player: m.player, rev: Number(r.rev) || 0, dirty: false });
+        pageRev = Number(r.rev) || 0;
         done(true);
         return;
       }
       // GAS にセーブがない：キャラクリから
       GameState.wipeLocal();
       setMeta({ player: m.player, rev: Number(r.rev) || 0, dirty: false });
+      pageRev = Number(r.rev) || 0;
       done(false);
     }, function (err) { onError(err, function () { start(done); }); });
   }
@@ -165,7 +196,9 @@ var Sync = (function () {
     var g = GameState.get();
     if (!g || !connected()) return Promise.resolve();
     var m = meta();
-    return BDApi.call("saveGame", slotParams({ data: JSON.stringify(g), base: Number(m.rev) || 0, checkpoint: label || "", summary: summary || "" }), key())
+    if (stale()) { staleNotice(); return new Promise(function () {}); }   // ほかの画面が先に進めていた：送らずに読みこみ直す
+    var base = pageRev !== null ? pageRev : (Number(m.rev) || 0);
+    return BDApi.call("saveGame", slotParams({ data: JSON.stringify(g), base: base, checkpoint: label || "", summary: summary || "" }), key())
       .then(function (r) {
         if (r.conflict) {
           // ほかの端末（や古い画面）が先に保存していた：GAS のセーブを読みこみ直す
@@ -174,6 +207,7 @@ var Sync = (function () {
           });
         }
         setMeta({ player: m.player, rev: r.rev, dirty: false });
+        pageRev = Number(r.rev) || 0;
         flushLogs();
       }, function (err) {
         // 送れなかった：「もう一度」で送り直す（送れるまで先に進めない）
@@ -216,7 +250,10 @@ var Sync = (function () {
       var g = GameState.get();
       g.today = { date: GameState.todayStr(), adventure: null };
       GameState.save();
-      return save("セーブを復元（" + label + "）", GameState.summary());
+      // 復元は保護者がえらんだことなので、ほかの画面の版とくらべずに送る（2026-12-27：古い画面で復元すると、版のちがいで読みこみ直しになり、復元が消えていた）。
+      //   しっぱいしたら「もう一度」ではなく、そのまま知らせる（保護者画面の待ちの表示に出す）
+      return BDApi.call("saveGame", slotParams({ data: JSON.stringify(g), force: true, checkpoint: "セーブを復元（" + label + "）", summary: GameState.summary() }), key(), { timeout: 90000 })
+        .then(function (r2) { setMeta({ player: meta().player, rev: r2.rev, dirty: false }); pageRev = Number(r2.rev) || 0; staleShown = false; });
     });
   }
 
@@ -278,7 +315,7 @@ var Sync = (function () {
 
   return {
     connected: connected, player: player, playerLabel: playerLabel,
-    isDebug: isDebug, debugCorrect: debugCorrect, setDebugCorrect: setDebugCorrect, saveSlots: saveSlots, rivalParty: rivalParty, switchSlot: switchSlot, moveToDebug: moveToDebug, copyToDebug: copyToDebug, url: url, markDirty: markDirty,
+    isDebug: isDebug, debugCorrect: debugCorrect, setDebugCorrect: setDebugCorrect, saveSlots: saveSlots, rivalParty: rivalParty, switchSlot: switchSlot, moveToDebug: moveToDebug, copyToDebug: copyToDebug, url: url, markDirty: markDirty, isStale: stale,
     start: start, save: save, log: log, checkpoints: checkpoints, restore: restore, checkPin: checkPin, childHistory: childHistory, childChecks: childChecks, saveChildCheck: saveChildCheck, childShelfHistory: childShelfHistory, shelfQuestions: shelfQuestions, drillQuestions: drillQuestions, image: image,
     reconnect: reconnect, showOffline: showOffline, onError: onError
   };

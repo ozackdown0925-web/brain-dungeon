@@ -240,9 +240,15 @@ var Parent = (function () {
         var b = el("button", "btn small-btn", "このセーブにもどす"); b.type = "button";
         b.onclick = function () {
           Dialog.confirm("この時のセーブにもどします。今のセーブは、一覧に残っている時点までもどります。よいですか？", function () {
-            b.disabled = true; document.getElementById("slotMsg").textContent = "コピーしています…";
-            Sync.restore(h.id, h.label).then(function () { render("セーブを復元した"); },
-              function (err) { b.disabled = false; render("復元できませんでした（" + err.message + "）"); });
+            // 終わるまで画面をおおって、目の前に結果を出す（2026-12-27：前はボタンから見えない所に出ていて、終わる前に画面を離れてしまった）
+            b.disabled = true;
+            Dialog.busy("セーブをもどしています…\n終わるまで、この画面のまま待ってください（1分ほどかかることがあります）。");
+            Sync.restore(h.id, h.label).then(function () {
+              Dialog.alert("セーブをもどしました（" + h.label + "）。\nほかに開いている画面があれば、閉じてから開き直してください。", function () { render("セーブを復元した"); });
+            }, function (err) {
+              b.disabled = false;
+              Dialog.alert("もどせませんでした（" + err.message + "）。\nもう一度ためしてください。", function () { render("復元できませんでした（" + err.message + "）"); });
+            });
           }, null, { yes: "もどす" });
         };
         row.appendChild(b);
