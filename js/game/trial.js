@@ -254,11 +254,14 @@ var Trial = (function () {
     var recent = recentCurriculum(subject);
     function wrong(q) { return !!q.testMiss || !!(h[q.id] && h[q.id].tries > 0 && h[q.id].full === 0); }
     function rank(q) { return rankOf(q, wrong(q)); }
+    // 算数は、大問1・2（計算と一行問題）を先に（2026-12-28 保護者：組分けの長い大問ばかりで「わからない」がふえたため。塾の先生も「一問一答がよい」）。
+    // 出典の「算数 1(3)」の大問の番号で見分ける。正解した回数が同じ問題の中で先にする
+    function longQ(q) { var m = /算数\s*(\d+)/.exec(String(q.source || "")); return subject === "math" && m && Number(m[1]) > 2 ? 1 : 0; }
     function notRecent(q) { return recent.indexOf(testOf(q)) >= 0 ? 0 : 1; }
     function at(q) { return testAt[q.subject + "|" + testOf(q)] || ""; }
-    // ①今日出した回数（問題が足りないとき）②正解した回数（部分点つき）が少ない ③順位 ④直近2回のカリテ ⑤新しいテスト ⑥日によって変える
+    // ①今日出した回数（問題が足りないとき）②正解した回数（部分点つき）が少ない ②'算数は大問1・2が先 ③順位 ④直近2回のカリテ ⑤新しいテスト ⑥日によって変える
     pool.sort(function (a, b) {
-      return timesToday(a) - timesToday(b) || ok(a) - ok(b) || rank(a) - rank(b) || notRecent(a) - notRecent(b) ||
+      return timesToday(a) - timesToday(b) || ok(a) - ok(b) || longQ(a) - longQ(b) || rank(a) - rank(b) || notRecent(a) - notRecent(b) ||
         (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0) || hash(a.id + today) - hash(b.id + today);
     });
     var top = pool[0], th = h[top.id];
