@@ -416,6 +416,48 @@ var Trial = (function () {
     return true;
   }
 
+  // 「わからない」のときの4択（2026-12-27 保護者「書いてみて、わからなければ4択」）：漢字の書き取りと、言葉を書く欄（算数はのぞく）。
+  // まちがいの選択肢は、同じ教科・同じ種類の欄のほかの問題の答えから（同じ字をふくむ・同じ長さ・同じ字の種類を先に）。3つ作れない欄は null
+  function mcShape(a) {
+    var t = String(a).normalize("NFKC").replace(/[\s（）()・ー]/g, "");
+    if (/^[ぁ-ゖ]+$/.test(t)) return "h";
+    if (/^[ァ-ヺ]+$/.test(t)) return "k";
+    if (/^[0-9.]+$/.test(t)) return "d";
+    return "x";
+  }
+  function mcChoices(q, cand) {
+    if (q.subject === "math") return null;
+    return cand.map(function (p) {
+      if (!p || (p.type !== "kanji" && p.type !== "text")) return null;
+      var ans = DrillCore.asList(p.answer)[0];
+      if (ans == null || String(ans).trim() === "" || /[、,]/.test(String(ans))) return null;
+      ans = String(ans).trim();
+      var seen = {}, cands = [];
+      DrillCore.asList(p.answer).concat(DrillCore.asList(p.alt)).forEach(function (a) { seen[String(a).trim()] = true; });
+      Q.forEach(function (c) {
+        if (!c || c.id === q.id || c.subject !== q.subject || c.enabled === false) return;
+        DrillCore.asList(c.parts).forEach(function (cp) {
+          if (!cp || cp.type !== p.type) return;
+          var a = DrillCore.asList(cp.answer)[0];
+          if (a == null) return;
+          a = String(a).trim();
+          if (!a || seen[a] || /[、,]/.test(a)) return;
+          if (mcShape(ans) !== "x" && mcShape(a) !== mcShape(ans)) return;
+          seen[a] = true;
+          var share = 0;
+          for (var i = 0; i < a.length; i++) if (ans.indexOf(a.charAt(i)) >= 0) share++;
+          var dl = Math.abs(a.length - ans.length);
+          cands.push({ a: a, score: (share ? 3 : 0) + (dl === 0 ? 2 : dl <= 2 ? 1 : 0) + (a.slice(-1) === ans.slice(-1) ? 1 : 0), h: hash(q.id + "|" + a) });
+        });
+      });
+      if (cands.length < 3) return null;
+      cands.sort(function (x, y) { return (y.score - x.score) || (x.h - y.h); });
+      var opts = [ans].concat(cands.slice(0, 3).map(function (x) { return x.a; }));
+      opts.sort(function (x, y) { return hash(q.id + x) - hash(q.id + y); });
+      return opts;
+    });
+  }
+
   function isDontKnow(it) { return !!it && (it.dontKnow === true || /^わからない/.test(String(it.note || ""))); }
 
   // ---------- 画面 ----------
@@ -446,11 +488,12 @@ var Trial = (function () {
     DrillCore.renderQuestion(holder, q, {
       answerRoot: ansBox, keypad: true,   // 数字の答えは、画面の数字のボタンで入れる（2026-10-19）
       requireAll: true,   // 空欄のままでは答え合わせできない（2026-11-16）
-      dontKnow: needSecs(q) ? {
+      dontKnow: (needSecs(q) || (mcChoices(q, DrillCore.asList(q.parts)) || []).some(Boolean)) ? {   // 漢字の書き取りだけの問いも、4択が作れるなら（2026-12-27）
         guard: function () {
           var secs = secsOf(current);
           return secs >= DONTKNOW_SECS ? "" : "「わからない」は、" + DONTKNOW_SECS + "秒考えてから使えるよ（今 " + secs + "秒）。まずは問題をよく読んで、メモに書いて考えてみよう。";
         },
+        choices: function (cand) { return mcChoices(q, cand); },
         done: "わからないことを正直に言えたね。おうちの人に知らせたよ。正しい答えと解説を読んでおこう。次に出たときにまたできなかったら、おうちの人といっしょに直そう。"
       } : null,
       checkGuard: function () {

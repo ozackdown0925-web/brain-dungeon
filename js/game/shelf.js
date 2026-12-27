@@ -14,6 +14,9 @@
 //   ②「○ 思い出せた」にした問題の SPOT_RATE 問に1問を、SPOT_AFTER 日あとに4択で出し直す（抜き打ち。1日 SPOT_DAILY 問まで）。
 //     まちがいの選択肢は、同じ教科のほかの問題の答えから作る。4択で×なら「まちがえた」扱いにもどす（次の日にもう1回）。
 //     記録は同じ「書庫の記録」で、parts[0].spot が true（GAS は変えない）。保護者画面に「自分で○→4択で×」の数が出る。
+// ・2026-12-27 保護者：「思い出して答える」問題も、はじめから4択で出す（塾の先生「一問一答くらいでよい」。答えられないのは
+//   まったく見当がつかないとき）。まちがいの選択肢の作り方は抜き打ちと同じ（spotQuestion）。作れない問題だけ、今までどおり自分で○×。
+//   記録は parts[0].mc が true（GAS は変えない）。自分で○×ではないので、抜き打ちのたしかめは、もう新しくは出ない。
 // ・保護者のデバッグ用の枠では、答えを GAS に送らない（この画面を開いているあいだだけ覚える）。
 // iPadOS 16 の Safari で動くように、新しい構文（?. や ?? など）は使わない。
 var Shelf = (function () {
@@ -171,6 +174,14 @@ var Shelf = (function () {
   }
   // 「思い出して答える」問題から4択の問題を作る。まちがいの選択肢は、同じ教科のほかの問題の答えから
   // （同じ単元・同じプリント・答えの最後の字が同じ（県・市・山 など）ものを先に）。作れないときは null
+  // 答えの字の種類：h ひらがなだけ・k カタカナだけ・d 数字だけ・x それ以外（漢字まじりなど）
+  function shape(a) {
+    var t = String(a).normalize("NFKC").replace(/[\s（）()・ー]/g, "");
+    if (/^[ぁ-ゖ]+$/.test(t)) return "h";
+    if (/^[ァ-ヺ]+$/.test(t)) return "k";
+    if (/^[0-9.]+$/.test(t)) return "d";
+    return "x";
+  }
   function spotQuestion(q, pool) {
     var ans = recallAnswer(q);
     if (!ans) return null;
@@ -182,7 +193,12 @@ var Shelf = (function () {
       var a = recallAnswer(c), k = normAns(a);
       if (!a || seen[k]) return;
       seen[k] = true;
-      var score = (c.unit && c.unit === q.unit ? 4 : 0) + (sheetOf(c) === sheetOf(q) ? 2 : 0) + (a.slice(-1) === tail ? 1 : 0);
+      // ひらがなだけ・カタカナだけ・数字の答えには、同じ字の種類の答えだけをまぜる（2026-12-27。「ひより／今朝」のように見た目で答えがわからないように）
+      if (shape(ans) !== "x" && shape(a) !== shape(ans)) return;
+      if (/[→]/.test(a) !== /[→]/.test(ans)) return;
+      var dl = Math.abs(a.length - ans.length);
+      var score = (c.unit && c.unit === q.unit ? 4 : 0) + (sheetOf(c) === sheetOf(q) ? 2 : 0) + (a.slice(-1) === tail ? 1 : 0) +
+        (shape(a) === shape(ans) ? 2 : 0) + (dl <= 1 ? 2 : dl <= 3 ? 1 : 0);
       cands.push({ a: a, score: score, h: hash(q.id + "|" + c.id) });
     });
     if (cands.length < 3) return null;
@@ -532,6 +548,8 @@ var Shelf = (function () {
     }
     done.hidden = true; card.hidden = false; ans.hidden = false;
     var it = queue[pos], q = it.q;
+    // 「思い出して答える」問題は4択にして出す（2026-12-27）。作れないときはそのまま
+    if (!q.kiso && !q.spot && recallAnswer(q)) { var mq = spotQuestion(q, window.Chizu && Chizu.isMapId(q.id) ? MQ : Q); if (mq) { mq.spot = false; mq.mc = true; q = mq; } }
     Hissan.memoKey("shelf:" + q.id);   // 式メモは問いごとに1枚（2026-11-29）
     var WHY = { retry: "（前にまちがえた問題）", "new": "（はじめての問題）", check: "（たしかめ）", spot: "（「思い出せた」のたしかめ・4つから選ぶ）" };
     $("shelfProgress").textContent = "今日の分 " + (pos + 1) + " / " + queue.length + WHY[it.why];
@@ -548,7 +566,7 @@ var Shelf = (function () {
       minThink: allRecall ? THINK_MS : 0,
       onFinish: function (res) {
         var parts = res.parts || [];
-        if (it.why === "spot") { parts = parts.map(function (x) { var o = {}; Object.keys(x || {}).forEach(function (k) { o[k] = x[k]; }); return o; }); if (parts[0]) parts[0].spot = true; }
+        if (it.why === "spot" || q.mc) { parts = parts.map(function (x) { var o = {}; Object.keys(x || {}).forEach(function (k) { o[k] = x[k]; }); return o; }); if (parts[0]) parts[0][it.why === "spot" ? "spot" : "mc"] = true; }
         var rec = { date: today, subject: q.subject, qid: q.id, input: (it.why === "spot" ? "4択でたしかめ：" : "") + (res.input || ""), correct: !!res.correct,
           self: parts.some(function (x) { return x && x.self; }), answeredAt: new Date().toISOString(), parts: parts };
         if (it.why === "spot") rec.spot = true;
