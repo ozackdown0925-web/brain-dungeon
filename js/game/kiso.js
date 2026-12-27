@@ -881,6 +881,39 @@ var Kiso = (function () {
     return q;
   }
 
+  // ---------- 公式の一問一答（2026-12-28 保護者「単純に公式だけ答えさせるのでもいい」「これくらいシンプルなのがいい」。塾の先生「一問一答がよい」） ----------
+  // 公式がある型は、公式に1回正解するまでは、その型の文章題のかわりに公式の1問を出す（1日の数は変えない）。
+  // 言い方は塾の学習の留意点にそろえる。記録は qid "kiso-f-<型>"（GAS は変えない）。{ q: 問い, a: 正しい答え, w: まちがい3つ }
+  var KOUSHIKI = {
+    ueki1: { q: "植木算：両はしに植えるとき、木の本数は？", a: "間の数＋1", w: ["間の数－1", "間の数", "間の数×2"] },
+    ueki2: { q: "植木算：両はしに植えないとき、木の本数は？", a: "間の数－1", w: ["間の数＋1", "間の数", "間の数÷2"] },
+    ueki3: { q: "植木算：池のまわりなど、まるく植えるとき、木の本数は？", a: "間の数", w: ["間の数＋1", "間の数－1", "間の数×2"] },
+    tousan: { q: "等差数列：N番目の数を出す公式は？", a: "はじめの数＋増える数×(N－1)", w: ["はじめの数＋増える数×N", "はじめの数×増える数×N", "増える数×(N＋1)"] },
+    tousawa: { q: "等差数列：ならべた数の和を出す公式は？", a: "(はじめの数＋さいごの数)×個数÷2", w: ["(はじめの数＋さいごの数)×個数", "(はじめの数＋さいごの数)÷2", "はじめの数×さいごの数÷2"] },
+    taiseki: { q: "直方体の体積の公式は？", a: "たて×横×高さ", w: ["(たて＋横)×2×高さ", "たて×横×高さ÷3", "たて×横＋高さ"] },
+    hyomen: { q: "直方体の表面積の公式は？", a: "(たて×横＋横×高さ＋高さ×たて)×2", w: ["たて×横×高さ", "(たて×横＋横×高さ＋高さ×たて)", "(たて＋横＋高さ)×2"] },
+    chutai: { q: "角柱・円柱の体積の公式は？", a: "底面積×高さ", w: ["底面積×高さ×1/3", "底面積×高さ÷2", "底面積＋高さ"] },
+    suitai: { q: "角すい・円すいの体積の公式は？", a: "底面積×高さ×1/3", w: ["底面積×高さ", "底面積×高さ÷2", "底面積×高さ×3"] },
+    ensui: { q: "円すいの側面積の公式は？", a: "母線×半径×3.14", w: ["母線×母線×3.14", "半径×半径×3.14", "母線×半径"] },
+    enshu: { q: "円周の長さの公式は？", a: "直径×3.14", w: ["半径×3.14", "半径×半径×3.14", "直径×直径×3.14"] },
+    enmen: { q: "円の面積の公式は？", a: "半径×半径×3.14", w: ["直径×3.14", "直径×直径×3.14", "半径×2×3.14"] },
+    ougi: { q: "おうぎ形の面積の公式は？", a: "半径×半径×3.14×中心角/360", w: ["直径×3.14×中心角/360", "半径×半径×3.14×360/中心角", "半径×半径×中心角/360"] },
+    taikaku: { q: "N角形の対角線の本数の公式は？", a: "(N－3)×N÷2", w: ["(N－3)×N", "(N－2)×N÷2", "N×N÷2"] },
+    naikaku: { q: "N角形の内角の和の公式は？", a: "180×(N－2)", w: ["180×N", "360×(N－2)", "180×(N－3)"] },
+    wariai1: { q: "割合を出す公式は？", a: "くらべる量÷もとにする量", w: ["もとにする量÷くらべる量", "くらべる量×もとにする量", "くらべる量－もとにする量"] },
+    wariai2: { q: "くらべる量を出す公式は？", a: "もとにする量×割合", w: ["もとにする量÷割合", "割合÷もとにする量", "もとにする量＋割合"] },
+    hayasa: { q: "道のりを出す公式は？", a: "速さ×時間", w: ["速さ÷時間", "時間÷速さ", "速さ＋時間"] },
+    heikin3: { q: "平均を出す公式は？", a: "合計÷個数", w: ["合計×個数", "個数÷合計", "合計－個数"] }
+  };
+  function makeKoushiki(typeId, seed) {
+    var k = KOUSHIKI[typeId], t = null;
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].id === typeId) t = TYPES[i];
+    if (!k || !t) return null;
+    var r = rng(seed);
+    return { id: PREFIX + "f-" + typeId, kiso: true, koushiki: true, type: typeId, subject: "math", name: t.name, kai: t.kai, field: t.field,
+      text: k.q, ans: k.a, steps: [{ p: "正しい公式をえらぼう", a: k.a, opts: r.shuffle([k.a].concat(k.w)), h: "", f: null, tap: false }] };
+  }
+
   // ---------- 出す順 ----------
   function isKiso(r) { return !!(r && String(r.qid || "").indexOf(PREFIX) === 0); }
   function typeOf(qid) { return String(qid || "").slice(PREFIX.length); }
@@ -940,7 +973,10 @@ var Kiso = (function () {
     var recs = (records || []).filter(isKiso);
     var st = states(recs.filter(function (r) { return r.date < today; }));
     var doneIds = {}, doneToday = 0;
-    recs.forEach(function (r) { if (r.date === today) { doneIds[typeOf(r.qid)] = true; doneToday++; } });
+    recs.forEach(function (r) { if (r.date === today) { var k0 = typeOf(r.qid); doneIds[k0] = true; if (k0.indexOf("f-") === 0) doneIds[k0.slice(2)] = true; doneToday++; } });
+    // 公式に1回でも正解した型（kiso-f-<型> の記録で○がある）
+    var knowF = {};
+    recs.forEach(function (r) { var k1 = typeOf(r.qid); if (r.correct && k1.indexOf("f-") === 0) knowF[k1.slice(2)] = true; });
     var room = Math.max(0, (daily == null ? DAILY : daily) - doneToday);
     var all = TYPES.map(function (t) { var s = st[t.id]; return { t: t, s: s, sc: score(t, s, weights, today), due: !doneIds[t.id] && due(s, today) }; });
     var avail = all.filter(function (x) { return x.due; });
@@ -970,7 +1006,13 @@ var Kiso = (function () {
     var nth = {};
     recs.forEach(function (r) { var k = typeOf(r.qid); nth[k] = (nth[k] || 0) + 1; });
     var list = picked.map(function (p) {
-      var id = p.x.t.id, q = make(id, hash(id + "|" + today + "|" + (nth[id] || 0)));
+      var id = p.x.t.id, seed = hash(id + "|" + today + "|" + (nth[id] || 0));
+      if (KOUSHIKI[id] && !knowF[id]) {
+        var fq = makeKoushiki(id, seed);
+        fq.whyText = "まず公式をおぼえよう（正解したら、次からこの型の文章題が出る）";
+        return { q: fq, why: "new", typeId: id };
+      }
+      var q = make(id, seed);
       q.whyText = p.why === "new" ? "まだ解いていない型" + (p.x.sc.why.length ? "（" + p.x.sc.why.join("・") + "）" : "") :
         p.why === "retry" ? "前にまちがえた型（数を変えてもう1回）" : (p.x.s && p.x.s.grad ? "卒業した型のたしかめ" : "練習中の型") + (p.x.sc.why.length ? "（" + p.x.sc.why.join("・") + "）" : "");
       return { q: q, why: p.why === "new" ? "new" : p.why === "retry" ? "retry" : "check", typeId: id };
@@ -1014,7 +1056,7 @@ var Kiso = (function () {
       });
       box.appendChild(ol); holder.appendChild(box);
       readLeft = Math.ceil(KATA_READ_MS / 1000);
-    } else holder.appendChild(el("p", "kiso-note", "答えの数は出さなくてよい。考え方を1つずつ選ぼう（計算は紙でやってもよい）。"));
+    } else if (!q.koushiki) holder.appendChild(el("p", "kiso-note", "答えの数は出さなくてよい。考え方を1つずつ選ぼう（計算は紙でやってもよい）。"));
     var list = el("ol", "kiso-steps"); ansRoot.appendChild(list);
     var parts = [], i = 0, allOk = true, t0 = Date.now();
     function step() {
@@ -1079,12 +1121,13 @@ var Kiso = (function () {
     }
     function finish() {
       var ng = parts.filter(function (p) { return !p.ok; }).map(function (p) { return p.label; });
-      ansRoot.appendChild(el("p", "kiso-result " + (allOk ? "ok" : "ng"), allOk ? "全部のステップができた！" : "ステップ " + ng.join("・") + " をまちがえた。次の日に、数を変えてもう1回出る。"));
+      ansRoot.appendChild(el("p", "kiso-result " + (allOk ? "ok" : "ng"), q.koushiki ? (allOk ? "公式をおぼえた！ 次からこの型の文章題が出る。" : "次の日に、もう1回この公式が出る。") :
+        allOk ? "全部のステップができた！" : "ステップ " + ng.join("・") + " をまちがえた。次の日に、数を変えてもう1回出る。"));
       if (opts.onFinish) opts.onFinish({ correct: allOk, input: q.name + "：" + (allOk ? "全部○" : "×のステップ " + ng.join("・")) + "（" + Math.round((Date.now() - t0) / 1000) + "秒）", parts: parts });
     }
     step();
   }
 
-  return { TYPES: TYPES, make: make, plan: plan, states: states, report: report, render: render, isKiso: isKiso, DAILY: DAILY, PREFIX: PREFIX, score: score };
+  return { TYPES: TYPES, KOUSHIKI: KOUSHIKI, makeKoushiki: makeKoushiki, make: make, plan: plan, states: states, report: report, render: render, isKiso: isKiso, DAILY: DAILY, PREFIX: PREFIX, score: score };
 })();
 if (typeof module !== "undefined") module.exports = Kiso;
