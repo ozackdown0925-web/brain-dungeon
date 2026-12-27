@@ -848,6 +848,11 @@ var Kiso = (function () {
   var KAI_ORDER = function (k) { var m = /(上|下)(\d+)/.exec(k); return m ? (m[1] === "下" ? 100 : 0) + Number(m[2]) : 999; };
 
   // 1問を作る：選択肢をまぜて、同じ文字をのぞく
+  // 「解き方を見て式を選ぶ」形（2026-12-27 保護者・塾の先生「算数はまだ説明は難しいので、型から入るのでよい」）。
+  // 手順の言葉を聞くステップ（「どちらの線にそろえる」など）でつまずく型だけ、最後の式の前までのステップを「解き方」として答えつきで見せ、
+  // 最後の答えの式だけを選ばせる。読まずに押さないように、解き方を KATA_READ_MS 見てから選べる。まずはこの型だけで試す。
+  var KATA_TYPES = { heikin2: true, tsurukame: true, wasa2: true, wasa3: true, gyakusan: true, mahou: true, soatari: true, daisho: true };
+  var KATA_READ_MS = 5000;
   function make(typeId, seed) {
     var t = byType[typeId];
     if (!t) return null;
@@ -865,7 +870,15 @@ var Kiso = (function () {
       [s.a].concat(s.w).forEach(function (o) { if (o && !seen[o]) { seen[o] = true; opts.push(o); } });
       return { p: s.p, a: s.a, opts: r.shuffle(opts), h: s.h, f: s.f, tap: !!s.tap };
     });
-    return { id: PREFIX + typeId, kiso: true, type: typeId, subject: "math", name: t.name, kai: t.kai, field: t.field, text: g.text, ans: g.ans, steps: steps };
+    var kata = null;
+    if (KATA_TYPES[typeId] && steps.length > 1) {
+      kata = steps.slice(0, -1).map(function (s) { return { p: s.p, a: s.a, h: s.h }; });
+      var last = steps[steps.length - 1];
+      steps = [{ p: "解き方を見て、答えの式をえらぼう", a: last.a, opts: last.opts, h: last.h, f: last.f, tap: false }];
+    }
+    var q = { id: PREFIX + typeId, kiso: true, type: typeId, subject: "math", name: t.name, kai: t.kai, field: t.field, text: g.text, ans: g.ans, steps: steps };
+    if (kata) q.kata = kata;
+    return q;
   }
 
   // ---------- 出す順 ----------
@@ -988,7 +1001,20 @@ var Kiso = (function () {
     if (q.whyText) head.appendChild(el("span", "kiso-why", q.whyText));
     holder.appendChild(head);
     holder.appendChild(el("p", "kiso-text", q.text));
-    holder.appendChild(el("p", "kiso-note", "答えの数は出さなくてよい。考え方を1つずつ選ぼう（計算は紙でやってもよい）。"));
+    var readLeft = 0;
+    if (q.kata) {
+      var box = el("div", "kiso-kata"); box.appendChild(el("p", "kiso-kata-h", "解き方（塾の手順）"));
+      var ol = el("ol", "kiso-kata-list");
+      q.kata.forEach(function (k) {
+        var li0 = el("li", "");
+        li0.appendChild(el("span", "", k.p.replace(/？$/, "") + " → "));
+        li0.appendChild(el("b", "kiso-kata-a", k.a));
+        if (k.h) li0.appendChild(el("span", "kiso-kata-why", k.h));
+        ol.appendChild(li0);
+      });
+      box.appendChild(ol); holder.appendChild(box);
+      readLeft = Math.ceil(KATA_READ_MS / 1000);
+    } else holder.appendChild(el("p", "kiso-note", "答えの数は出さなくてよい。考え方を1つずつ選ぼう（計算は紙でやってもよい）。"));
     var list = el("ol", "kiso-steps"); ansRoot.appendChild(list);
     var parts = [], i = 0, allOk = true, t0 = Date.now();
     function step() {
@@ -1038,6 +1064,17 @@ var Kiso = (function () {
       var idk = el("button", "dq-btn ghost small kiso-idk", "わからない"); idk.type = "button";
       idk.addEventListener("click", function () { pick("", true); });
       row.appendChild(idk); btns.push(idk);
+      if (readLeft > 0) {   // 解き方を読む時間（このあいだは選べない）
+        var wait = el("p", "kiso-wait", ""); li.insertBefore(wait, row);
+        btns.forEach(function (b) { b.disabled = true; });
+        var tick = function () {
+          if (done) return;
+          if (readLeft <= 0) { wait.remove(); btns.forEach(function (b) { b.disabled = false; }); start = Date.now(); return; }
+          wait.textContent = "まず解き方を読もう（あと " + readLeft + " 秒）";
+          readLeft--; setTimeout(tick, 1000);
+        };
+        tick();
+      }
       try { li.scrollIntoView({ block: "nearest" }); } catch (e) { /* そのまま */ }
     }
     function finish() {

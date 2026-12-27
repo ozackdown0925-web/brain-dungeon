@@ -122,6 +122,12 @@ input, textarea, .qcard, .notice { -webkit-user-select: text; user-select: text;
 .kiso-opt.kiso-right { border-color: var(--ok); background: var(--ok); color: var(--sheet); opacity: 1; }
 .kiso-opt.kiso-wrong { border-color: var(--ng); color: var(--ng); opacity: 1; }
 .kiso-hint { margin: 4px 0 6px; padding: 6px 10px; border-left: 4px solid #d8b56a; background: rgba(216,181,106,0.15); line-height: 1.6; }
+.kiso-kata { margin: 8px 0 0; padding: 8px 12px; border: 2px solid #e6c65c; border-radius: 10px; background: #fffbea; color: #333; }
+.kiso-kata-h { margin: 0 0 4px; font-weight: bold; color: #8a6400; }
+.kiso-kata-list { margin: 0; padding-left: 1.4em; line-height: 1.7; }
+.kiso-kata-a { color: #a33; }
+.kiso-kata-why { display: block; font-size: 0.85rem; color: #666; }
+.kiso-wait { margin: 4px 0; color: #8a6400; font-weight: bold; }
 .kiso-result { font-weight: 700; margin: 8px 0; }
 .kiso-fig { display: block; width: 100%; max-width: 440px; margin: 2px 0 8px; background: #fffdf6; border-radius: 8px; }
 .kiso-fig text { font-size: 14px; fill: #222; }
