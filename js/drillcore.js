@@ -604,13 +604,51 @@
       });
       action.append(dkBtn);
     }
+    // opts.dontKnow.choices(parts)：「わからない」を押したとき、答えられなかった欄を4択で考えさせる（2026-12-27 保護者：
+    //   漢字や言葉は、見当がつかないときに書けない。まず書いてみて、わからなければ4択）。parts のうち4択にしたい欄に
+    //   選択肢の配列（正しい答えをふくむ）を返す（ほかは null）。4択で当たっても、問題は「わからない」の×のまま
+    var mcRes = [], mcAsked = false;
+    function askChoices(list) {
+      mcAsked = true;
+      ws.forEach(function (w) { w.lock(); });
+      if (myKp.node && myKp.node.parentNode) myKp.node.parentNode.removeChild(myKp.node);
+      if (dkBtn) dkBtn.remove();
+      checkBtn.remove();
+      var box = el("div", "dq-mc");
+      box.append(el("p", "dq-note dq-dontknow-note", "4つの中に答えがあるよ。どれだと思う？"));
+      var left = 0;
+      list.forEach(function (opts4, i) {
+        if (!opts4) return;
+        left++;
+        var row = el("div", "dq-row"), lab = parts[i].label || parts[i].prompt || "";
+        if (list.filter(Boolean).length > 1 && lab) box.append(el("b", null, lab));
+        var ans4 = String(asList(parts[i].answer)[0]);
+        var bs = opts4.map(function (o) {
+          return btn("dq-opt", o, function () {
+            var ok = o === ans4;
+            mcRes[i] = { pick: o, ok: ok };
+            bs.forEach(function (b) { b.disabled = true; if (b.textContent === o) b.setAttribute("aria-pressed", "true"); });
+            row.append(el("span", "dq-mark " + (ok ? "ok" : "ng"), ok ? "○" : "×"));
+            if (--left === 0) setTimeout(function () { action.textContent = ""; dontKnow(); }, 400);
+          });
+        });
+        bs.forEach(function (b) { row.append(b); });
+        box.append(row);
+      });
+      action.append(box);
+    }
     function dontKnow() {
       emptyNote.remove();
+      if (!mcAsked && opts.dontKnow.choices) {
+        var cand = parts.map(function (p, i) { return SELF[p.type] || isEmpty(p, ws[i].get()) ? p : null; });
+        var list = opts.dontKnow.choices(cand) || [];
+        if (list.some(Boolean)) { askChoices(list); return; }
+      }
       ws.forEach(function (w) { w.lock(); });
       if (myKp.node && myKp.node.parentNode) myKp.node.parentNode.removeChild(myKp.node);
       var results = parts.map(function (p, i) {
         var v = ws[i].get(), r;
-        if (SELF[p.type] || isEmpty(p, v)) r = { correct: false, value: v, note: "わからない" };
+        if (SELF[p.type] || isEmpty(p, v)) r = { correct: false, value: v, note: mcRes[i] ? "わからない（4択で" + (mcRes[i].ok ? "○" : "×") + "）" : "わからない" };
         else { r = checkPart(p, v); r.value = v; }
         showPartResult(i, r, v); return r;
       });
@@ -623,11 +661,12 @@
         });
         return;
       }
+      if (mcRes.some(function (m) { return m && m.ok; })) ans.appendChild(el("p", "dq-note dq-dontknow-note", "4つの中からは選べたね。次は自分で書けるように、正しい答えを見ておこう。"));
       if (opts.dontKnow.done) ans.appendChild(el("p", "dq-note dq-dontknow-note", opts.dontKnow.done));
       var rec = {
         correct: false, dontKnow: true, note: "わからない",
         input: "わからない：" + parts.map(function (p, i) { return (p.label ? p.label + " " : "") + inputText(p, results[i].value); }).join(" / "),
-        parts: parts.map(function (p, i) { var o = { label: p.label || "", value: results[i].value, correct: !!results[i].correct, note: results[i].note || "" }; if (SELF[p.type]) o.self = true; return o; })
+        parts: parts.map(function (p, i) { var o = { label: p.label || "", value: results[i].value, correct: !!results[i].correct, note: results[i].note || "" }; if (SELF[p.type]) o.self = true; if (mcRes[i]) { o.mc = mcRes[i].pick; o.mcOk = mcRes[i].ok; } return o; })
       };
       if (opts.onFinish) opts.onFinish(rec);
     }
@@ -686,7 +725,7 @@
         var rec = {
           correct: all,
           input: parts.map(function (p, i) { return (p.label ? p.label + " " : "") + inputText(p, results[i].value); }).join(" / "),
-          parts: parts.map(function (p, i) { var o = { label: p.label || "", value: results[i].value, correct: !!results[i].correct, note: results[i].note || "" }; if (SELF[p.type]) o.self = true; return o; })
+          parts: parts.map(function (p, i) { var o = { label: p.label || "", value: results[i].value, correct: !!results[i].correct, note: results[i].note || "" }; if (SELF[p.type]) o.self = true; if (mcRes[i]) { o.mc = mcRes[i].pick; o.mcOk = mcRes[i].ok; } return o; })
         };
         var note = results.map(function (r) { return r.note; }).filter(Boolean)[0];
         if (note) rec.note = note;
