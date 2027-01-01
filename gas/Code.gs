@@ -39,6 +39,9 @@ const SOUND_FOLDER_NAME = 'Brain Dungeon の音（配布禁止の素材）';
 // ゲーム（段階G-1）
 const SAVE_SHEET = 'セーブ';
 const SAVE_HEADERS = ['プレイヤー', '保存日時', '版', '大きさ', 'データ（右の列へ続く）'];
+// Brain Dungeon2（続編）のセーブ（2027-01-01）：プレイヤーごとに3つの枠。行の名前は「プレイヤー#枠の番号」（child#1 など）
+const BD2_SAVE_SHEET = 'BD2セーブ';
+const BD2_SLOTS = 3;
 const CHECKPOINT_SHEET = 'セーブの控え';
 const CHECKPOINT_HEADERS = ['ID', '日時', 'プレイヤー', '区切り', 'まとめ', '大きさ', 'データ（右の列へ続く）'];
 const CHECKPOINT_MAX = 10;          // プレイヤーごとに残す控えの数
@@ -158,6 +161,9 @@ const PLAYER_ACTIONS = {
   saveSlots: function (p, role, player) { return saveSlots_(player); },
   moveSaveToDebug: function (p, role, player) { return moveSaveToDebug_(player); },
   copySaveToDebug: function (p, role, player) { return copySaveToDebug_(player, String(p.from || '')); },
+  // Brain Dungeon2 のセーブ（2027-01-01）：1人3つの枠。デバッグ用（mode: 'debug'）のセーブは保護者の鍵だけ
+  bd2Slots: function (p, role, player) { return { slots: bd2Slots_(player), player: player }; },
+  bd2Save: function (p, role, player) { return bd2Save_(player, p); },
   // 闘技場（2026-10-30）：相手のパーティ（子ども→保護者の対戦用、保護者→子ども）。3人の仲間だけを返す
   rivalParty: function (p, role, player) { return rivalParty_(player); },
   logAdventure: function (p, role, player) { logAdventure_(player, p.entry); return {}; },
@@ -382,6 +388,50 @@ function copySaveToDebug_(player, from) {
   const label = from === 'child' ? '子どものセーブからコピー' : '対戦用からコピー';
   return saveGame_(debug, { data: data, force: true, checkpoint: label, summary: '' });
 }
+// ---------- Brain Dungeon2 のセーブ（2027-01-01） ----------
+// 3つの枠の中身をまとめて返す（タイトルの一覧で使う。data は JSON の文字列のまま）
+function bd2Slots_(player) {
+  const sheet = getSheet_(BD2_SAVE_SHEET, SAVE_HEADERS);
+  const out = [];
+  for (let n = 1; n <= BD2_SLOTS; n++) {
+    const row = findRow_(sheet, 1, player + '#' + n);
+    if (!row) { out.push({ n: n, data: null, savedAt: '', rev: 0 }); continue; }
+    const r = sheet.getRange(row, 1, 1, sheet.getLastColumn()).getDisplayValues()[0];
+    out.push({ n: n, data: unchunk_(r.slice(4)) || null, savedAt: r[1], rev: Number(r[2]) || 0 });
+  }
+  return out;
+}
+// p：{ n（枠 1〜3）, data（JSON の文字列）, base（画面が持っている版。ちがえば上書きしない）, force }
+function bd2Save_(player, p) {
+  const n = Number(p.n);
+  if (!(n >= 1 && n <= BD2_SLOTS && Math.floor(n) === n)) throw new Error('bad slot');
+  const data = p.data;
+  if (typeof data !== 'string' || !data) throw new Error('bad save');
+  if (data.length > SAVE_MAX) throw new Error('save too large');
+  let g;
+  try { g = JSON.parse(data); } catch (err) { throw new Error('bad save'); }
+  if (!g || typeof g !== 'object' || !g.ver || !Array.isArray(g.party)) throw new Error('bad save');
+  if (g.mode === 'debug' && player !== 'parent') throw new Error('debug is parent only');
+  const name = player + '#' + n;
+  return withLock_(() => {
+    const sheet = getSheet_(BD2_SAVE_SHEET, SAVE_HEADERS);
+    let row = findRow_(sheet, 1, name);
+    const cur = row ? Number(sheet.getRange(row, 3).getValue()) || 0 : 0;
+    if (p.base != null && !p.force && Number(p.base) !== cur) {
+      return { conflict: true, rev: cur, savedAt: row ? sheet.getRange(row, 2).getDisplayValue() : '' };
+    }
+    const rev = cur + 1;
+    const at = nowStr_();
+    const parts = chunks_(data);
+    if (!row) row = sheet.getLastRow() + 1;
+    const width = Math.max(sheet.getLastColumn(), 4 + parts.length);
+    const values = [name, at, String(rev), String(data.length)].concat(parts);
+    while (values.length < width) values.push('');
+    sheet.getRange(row, 1, 1, width).setNumberFormat('@').setValues([values]);
+    return { rev: rev, savedAt: at };
+  });
+}
+
 // セーブ：プレイヤーごとに1行。返す data は JSON の文字列のまま（画面で読む）
 function loadGame_(player) {
   const sheet = getSheet_(SAVE_SHEET, SAVE_HEADERS);
